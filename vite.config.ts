@@ -268,7 +268,8 @@ export default defineConfig({
 			'bun.lockb',
 			'/static/',
 			'/drizzle/',
-			'/src/locales/'
+			'/src/locales/',
+			'/src/lib/content/__fixtures__/'
 		]
 	},
 	plugins: lazyPlugins(() => [
@@ -302,6 +303,10 @@ export default defineConfig({
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					exclude: ['src/lib/server/**'],
 					setupFiles: ['src/e2e/vitest-setup-client.ts']
+				},
+				optimizeDeps: {
+					// pre-bundle so the first browser run does not reload mid-test
+					include: ['@vercel/analytics', 'bits-ui', '@humanspeak/svelte-motion']
 				}
 			},
 

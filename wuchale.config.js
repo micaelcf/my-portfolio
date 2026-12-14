@@ -17,7 +17,8 @@ export default defineConfig({
 					'src/lib/components/admin/**',
 					'src/lib/admin/**',
 					'src/**/*.spec.ts',
-					'src/**/*.svelte.spec.ts'
+					'src/**/*.svelte.spec.ts',
+					'src/**/__smoke__/**'
 				]
 			}
 		})

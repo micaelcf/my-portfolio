@@ -1,5 +1,6 @@
 // Asserts properties of the production build output. Usage: node scripts/verify-build.ts <mode>
 // Modes: runtime | isr | media-isr | js-budget   (run after `bun run build`)
+//        html-guard                               (source gate, no build needed)
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -7,6 +8,9 @@ import { gzipSync } from 'node:zlib';
 const FUNCTIONS = '.vercel/output/functions';
 const CLIENT = '.svelte-kit/output/client';
 const JS_BUDGET_BYTES = 200 * 1024;
+// The only component allowed to render raw HTML: it renders sanitized `renderMarkdown` output.
+// oxlint's svelte jsPlugin does not enforce `svelte/no-at-html-tags` on templates, so this gate does.
+const RAW_HTML_ALLOWED = join('src', 'lib', 'components', 'Prose.svelte');
 const FIRST_LOAD_SOURCES = [
 	'src/routes/+layout.svelte',
 	'src/routes/[[lang=lang]]/+layout.svelte',
@@ -60,6 +64,16 @@ const checks: Record<string, () => string> = {
 		const config = readJson<PrerenderConfig>(path);
 		if (config.expiration !== false) fail(`media: expiration ${config.expiration}`);
 		return 'media endpoint is ISR with expiration false';
+	},
+	'html-guard'() {
+		const offenders = walk('src').filter(
+			(p) =>
+				p.endsWith('.svelte') &&
+				p !== RAW_HTML_ALLOWED &&
+				readFileSync(p, 'utf8').includes('{@html')
+		);
+		if (offenders.length > 0) fail(`{@html} outside Prose.svelte: ${offenders.join(', ')}`);
+		return '{@html} appears only in Prose.svelte';
 	},
 	'js-budget'() {
 		const manifest = readJson<Record<string, ManifestChunk>>(join(CLIENT, '.vite/manifest.json'));
