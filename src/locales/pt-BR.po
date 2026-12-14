@@ -8,14 +8,6 @@ msgstr ""
 "Plural-Forms: nplurals=3\n"
 "X-Plurals-Order: one, many, other\n"
 
-#: src/lib/vitest-examples/Welcome.svelte
-msgid "SvelteKit"
-msgstr ""
-
-#: src/lib/vitest-examples/Welcome.svelte
-msgid "Vitest"
-msgstr ""
-
 #: src/routes/[[lang=lang]]/+page.svelte
 msgid "Portfolio under construction"
 msgstr "Portfólio em construção"
@@ -24,61 +16,10 @@ msgstr "Portfólio em construção"
 msgid "Something good is on the way."
 msgstr "Algo bom está a caminho."
 
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Sign out"
-msgstr ""
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to light theme"
+msgstr "Mudar para o tema claro"
 
-#. 0: data.user.name
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Hi, {0}!"
-msgstr ""
-
-#. 0: data.user.id
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Your user ID is {0}."
-msgstr ""
-
-#: src/routes/demo/DemoLinks.svelte
-msgid "sv addon demos"
-msgstr ""
-
-#: src/routes/demo/DemoLinks.svelte
-msgid "home"
-msgstr ""
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Email <0/>"
-msgstr ""
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Password <0/>"
-msgstr ""
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Name (for registration) <0/>"
-msgstr ""
-
-#: src/routes/demo/better-auth/login/+page.svelte
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Login"
-msgstr ""
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Register"
-msgstr ""
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Smoke"
-msgstr ""
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Dialog body"
-msgstr ""
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Open dialog"
-msgstr ""
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "motion"
-msgstr ""
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to dark theme"
+msgstr "Mudar para o tema escuro"

@@ -116,3 +116,27 @@ Every bucket-2 item above is recorded in the contract files with its evidence. T
 **Would reopen if.** Obscura fails more than a handful of non-`@chromium` e2e checks for engine reasons (then move those to the `edge` project and note it per check).
 
 **Also settled.** Local proofs fake the external boundaries now. A deployment smoke check (OAuth, Resend, live ISR, Speed Insights) runs later, only with the owner's go-ahead.
+
+## Wave 0 landed (2026-12-14) — S0 green, R1 spike passed
+
+Commits: `385d249` (feature base, scaffold), `5300630` (docs), `fbbf75f` (S0), `757f2fa` (docs).
+Checks closed: C1–C11, all proofs run after the last edit.
+
+- C1/C2: `verify-build.ts runtime|isr`: 10 functions on nodejs24.x, and the `[[lang=lang]]` page plus `__data.json` are ISR.
+- C3/C4/C6: Playwright on Obscura, 4/4 passing.
+- C5: two consecutive `bun run build` runs on Windows exit 0 and leave `src/locales` clean. **R1 holds; wuchale stays.**
+- C7–C11: `vp test`, 17/17 passing.
+
+Discovered while building (none changes a decision):
+
+- **wuchale rewrites strings in components under test.** The Vitest client project loads the English catalog through `src/e2e/vitest-setup-client.ts`. Without it, strings render as `[i18n-404:n]`.
+- **Obscura on Podman/WSL**:
+  - It refuses a non-loopback bind without `OBSCURA_CDP_TOKEN` (≥ 32 bytes, sent as `Authorization: Bearer`).
+  - It returns 403 when the container port differs from the published port, so both are 9223.
+  - `host.containers.internal` resolves to the rootless gateway, which does not reach Windows. Browser contexts use the Windows host's WSL vSwitch IPv4, read at runtime in `src/e2e/fixtures.ts` (`OBSCURA_APP_URL` overrides it).
+  - The host-side `request` fixture keeps `localhost`.
+- **Generated wuchale files** (`src/locales/*.js`) are excluded from fmt and lint. `src/locales/.wuchale/` is gitignored.
+- **`verify-build` is TypeScript** (`node scripts/verify-build.ts`, Node 25 strips types natively). `scripts/` was added to `tsconfig.json`.
+- **The local `.vercel/output` embeds absolute Windows handler paths**, so it is not deployable from this machine. Vercel rebuilds on Linux, so this is fine.
+- **`CI=1` is set in this shell**, so Playwright's `reuseExistingServer` is false and every e2e run rebuilds (~90 s).
+- **Known leftovers owned by S2**: `src/routes/demo/**` (fails `svelte-check`) and `src/lib/vitest-examples/Welcome.svelte.spec.ts` (fails lint).

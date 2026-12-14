@@ -8,14 +8,6 @@ msgstr ""
 "Plural-Forms: nplurals=2\n"
 "X-Plurals-Order: one, other\n"
 
-#: src/lib/vitest-examples/Welcome.svelte
-msgid "SvelteKit"
-msgstr "SvelteKit"
-
-#: src/lib/vitest-examples/Welcome.svelte
-msgid "Vitest"
-msgstr "Vitest"
-
 #: src/routes/[[lang=lang]]/+page.svelte
 msgid "Portfolio under construction"
 msgstr "Portfolio under construction"
@@ -24,61 +16,10 @@ msgstr "Portfolio under construction"
 msgid "Something good is on the way."
 msgstr "Something good is on the way."
 
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Sign out"
-msgstr "Sign out"
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to light theme"
+msgstr "Switch to light theme"
 
-#. 0: data.user.name
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Hi, {0}!"
-msgstr "Hi, {0}!"
-
-#. 0: data.user.id
-#: src/routes/demo/better-auth/+page.svelte
-msgid "Your user ID is {0}."
-msgstr "Your user ID is {0}."
-
-#: src/routes/demo/DemoLinks.svelte
-msgid "sv addon demos"
-msgstr "sv addon demos"
-
-#: src/routes/demo/DemoLinks.svelte
-msgid "home"
-msgstr "home"
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Email <0/>"
-msgstr "Email <0/>"
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Password <0/>"
-msgstr "Password <0/>"
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Name (for registration) <0/>"
-msgstr "Name (for registration) <0/>"
-
-#: src/routes/demo/better-auth/login/+page.svelte
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Login"
-msgstr "Login"
-
-#: src/routes/demo/better-auth/login/+page.svelte
-msgid "Register"
-msgstr "Register"
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Smoke"
-msgstr "Smoke"
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Dialog body"
-msgstr "Dialog body"
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "Open dialog"
-msgstr "Open dialog"
-
-#: src/lib/motion/__smoke__/Smoke.svelte
-msgid "motion"
-msgstr "motion"
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to dark theme"
+msgstr "Switch to dark theme"

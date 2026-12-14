@@ -103,7 +103,7 @@ Per-slice ownership is each slice file's `Owns:` line. Shared files and their in
 
 | Slice | Outcome                                                        | Wave | Status | File                                                                         | Checks    |
 | ----- | -------------------------------------------------------------- | ---- | ------ | ---------------------------------------------------------------------------- | --------- |
-| S0    | platform skeleton + compatibility spike                        | 0    | todo   | [slices/S0-platform-spike.md](slices/S0-platform-spike.md)                   | C1–C11    |
+| S0    | platform skeleton + compatibility spike                        | 0    | done   | [slices/S0-platform-spike.md](slices/S0-platform-spike.md)                   | C1–C11    |
 | S1    | schema, doc types, completeness                                | 1    | todo   | [slices/S1-schema-core.md](slices/S1-schema-core.md)                         | C12–C21   |
 | S2    | owner-only auth, secrets, cleanup                              | 1    | todo   | [slices/S2-auth-secrets.md](slices/S2-auth-secrets.md)                       | C22–C30   |
 | S3    | Markdown pipeline                                              | 1    | todo   | [slices/S3-markdown.md](slices/S3-markdown.md)                               | C31–C39   |
