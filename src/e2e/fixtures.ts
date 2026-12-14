@@ -19,7 +19,23 @@ function obscuraBaseUrl(): string {
 	return `http://${ipv4}:4173`;
 }
 
-export const test = base.extend<object, object>({
+type SessionCookie = {
+	name: string;
+	value: string;
+	path: string;
+	httpOnly: boolean;
+	secure: boolean;
+	sameSite: 'Lax';
+	expires: number;
+};
+
+/**
+ * `test.use({ asOwner: true })` signs every browser context in as the seeded owner: the cookie from
+ * `.data/e2e-session.json` (written by `scripts/seed.ts --target e2e` in global setup) is added for
+ * the origin that context actually browses (Obscura's vSwitch URL or localhost for Edge).
+ */
+export const test = base.extend<{ asOwner: boolean }, object>({
+	asOwner: [false, { option: true }],
 	browser: [
 		async ({ playwright }, use, workerInfo) => {
 			const browser =
@@ -34,28 +50,20 @@ export const test = base.extend<object, object>({
 		},
 		{ scope: 'worker' }
 	],
-	context: async ({ context, browser, contextOptions }, use, testInfo) => {
-		if (testInfo.project.name !== 'obscura') return use(context);
-		const obscuraContext = await browser.newContext({
-			...contextOptions,
-			baseURL: obscuraBaseUrl()
-		});
-		await use(obscuraContext);
-		await obscuraContext.close();
+	context: async ({ context, browser, contextOptions, baseURL, asOwner }, use, testInfo) => {
+		const obscura = testInfo.project.name === 'obscura';
+		const origin = obscura ? obscuraBaseUrl() : (baseURL ?? 'http://localhost:4173');
+		const active = obscura
+			? await browser.newContext({ ...contextOptions, baseURL: origin })
+			: context;
+		if (asOwner) {
+			const cookie = JSON.parse(readFileSync('.data/e2e-session.json', 'utf8')) as SessionCookie;
+			const { path: _path, ...rest } = cookie;
+			await active.addCookies([{ ...rest, url: origin }]);
+		}
+		await use(active);
+		if (obscura) await active.close();
 	}
 });
 
 export { expect };
-
-/** Owner session cookie written by `scripts/seed.ts --target e2e`, for admin e2e. */
-export function ownerSessionCookie(url: string) {
-	const cookie = JSON.parse(readFileSync('.data/e2e-session.json', 'utf8')) as {
-		name: string;
-		value: string;
-		httpOnly: boolean;
-		secure: boolean;
-		sameSite: 'Lax';
-		expires: number;
-	};
-	return { ...cookie, url };
-}

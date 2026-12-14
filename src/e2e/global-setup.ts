@@ -4,7 +4,6 @@ import { execFileSync } from 'node:child_process';
 export default function globalSetup() {
 	execFileSync('vpx', ['scripts/seed.ts', '--target', 'e2e'], {
 		stdio: 'inherit',
-		env: process.env,
-		shell: process.platform === 'win32'
+		env: process.env
 	});
 }

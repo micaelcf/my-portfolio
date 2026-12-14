@@ -28,7 +28,10 @@ export default defineConfig({
 	globalSetup: './src/e2e/global-setup.ts',
 	webServer: {
 		// Bind on all interfaces so the Obscura container can reach it over the WSL vSwitch.
-		command: `bun run build && vp preview --port ${port} --host 0.0.0.0`,
+		// E2E_DEV=1: dev server for fast iteration; proofs of record run on build + preview.
+		command: process.env.E2E_DEV
+			? `vp dev --port ${port} --host 0.0.0.0 --strictPort`
+			: `bun run build && vp preview --port ${port} --host 0.0.0.0`,
 		port,
 		env: e2eEnv,
 		reuseExistingServer: !process.env.CI,
