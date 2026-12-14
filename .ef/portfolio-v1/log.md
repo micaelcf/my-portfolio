@@ -140,3 +140,75 @@ Discovered while building (none changes a decision):
 - **The local `.vercel/output` embeds absolute Windows handler paths**, so it is not deployable from this machine. Vercel rebuilds on Linux, so this is fine.
 - **`CI=1` is set in this shell**, so Playwright's `reuseExistingServer` is false and every e2e run rebuilds (~90 s).
 - **Known leftovers owned by S2**: `src/routes/demo/**` (fails `svelte-check`) and `src/lib/vitest-examples/Welcome.svelte.spec.ts` (fails lint).
+
+## Wave 1 landed (2026-12-14) — S1–S4 green
+
+Commits: `bf06bda` (boundary config), `150494f` (S1), `206e5f6` (S2), `d2e2447` (S3), `4abffe0` (S4), `e281699` (catalogs).
+Checks closed: C12–C46. Gates at the boundary, all after the last edit:
+
+- `vp check`: 0 errors (10 warnings: spec style).
+- `vp run check` (svelte-check): 0 errors.
+- `vp test --run`: 124/124.
+- `verify-build.ts html-guard`: passing.
+- C12 re-check: `drizzle-kit generate` reports no changes and the tree is clean.
+
+Builder decisions worth knowing (in their reports; none moves a contract):
+
+- **S1** `createTestDb()` returns `TestDb = { db; close() }` and drops its database with `force`. Draft schemas check shape only. Completeness paths use dots (`metrics.0.label`, `cover.alt`).
+- **S2**
+  - Kit 3 `redirect()` needs `{ external: ['https://github.com'] }` for the OAuth redirect.
+  - `decryptSecret` rejects any segment that does not re-encode to exactly the same text, which defeats base64 single-character malleability.
+  - `@better-auth/core@1.7.30` is a devDependency, used for `runWithEndpointContext` in specs.
+- **S3**
+  - Any absolute http(s) link is external; the renderer stays isomorphic and never reads `ORIGIN`.
+  - The `<picture>`/lazy enhancement of Markdown images moves to `toProjectPageVM` (S5); it needs the media index.
+- **S4**
+  - Geist variable WOFF2 (latin + latin-ext) is self-hosted in `static/fonts`. `--faint` changed to `#7c7c7c` (dark) and `#6b6b6b` (light) to clear 4.5:1.
+  - `InkCursor` takes a `pathname` prop. `setCursorEnabled()` lives in `#lib/motion/cursor.ts`.
+  - Under reduced motion `GooPortrait` shows no satellites at all, instead of frozen ones.
+
+Discovered at the boundary:
+
+- **oxlint does not enforce `svelte/no-at-html-tags` on templates.** I added the `verify-build.ts html-guard` source gate, which allows `{@html}` only in `Prose.svelte`, and added it to the boundary gates.
+- **wuchale extracted the SVG keyword `SourceGraphic`.** The redundant `in` attribute (the default for the first primitive) was removed from both goo filters.
+- **wuchale left a stray `src/locales/main.loader.svelte.js.<hex>`** temp file (non-atomic rename, the #514 family) after concurrent dev/test runs. Deleted. Watch for it at boundaries.
+- **First browser-spec runs reloaded mid-test while Vite optimized deps.** Fixed with `optimizeDeps.include` for `@vercel/analytics`, `bits-ui` and `@humanspeak/svelte-motion`.
+
+## Wave 2 landed (2026-12-14) — S5–S7 green
+
+Commits: `321cae9` (boundary config), `5506ae9` (S5), `ceb147d` (S6), `e678141` (S7).
+Checks closed: C47–C81. Gates at the boundary, all after the last edit:
+
+- `vp check`: 0 errors. I fixed 18 boundary errors myself: `require-await` and unsafe-`any` in specs, plus the wuchale config typing.
+- `vp run check`: 0 errors.
+- `vp test --run`: 225/225.
+- `html-guard`: passing.
+- `bun run build` succeeds.
+- `verify-build.ts`: `media-isr` passes (closes C65); `runtime` reports 14 functions on nodejs24.x; `isr` passes.
+
+Contract deviations accepted (they are additive or forced, and none weakens a requirement):
+
+- **S5**
+  - `PublishResult` on success is `{ ok: true; failed: string[] }`, and `unpublish`, `reorder` and `setFeatured` return `{ failed }`. The S9 toast uses it.
+  - `Change.projectSlugs` keeps `pathsFor` synchronous. `revalidateAll` = profile plus all project slugs.
+  - New optional inputs: `toProjectCardVM(…, experience?)`, `HomeInput.experienceById?` and `toProjectPageVM(…, bodyImages?)`, the last built by `bodyImagesFromIndex`.
+  - View models emit no words: "Present" and the work-mode labels are UI strings for S8.
+  - `getHomeData`/`getResumeData` throw when no profile is published.
+  - Not enforced, because the contract has no failure reason for them: media references existing at publish, and unpublishing an experience that published projects link to (those reads return `experience: null`). **Stage 5 should weigh both.**
+- **S6**
+  - Re-ingesting identical bytes returns the existing `assetId`.
+  - The upload route answers 400, 413, 415 and 401.
+  - The client downscale target is `MAX_FILE_BYTES` (4 MiB − 64 KiB), so the multipart body stays under the route's cap; S10 uses it for PDFs too.
+  - `downscale` returns files already within limits untouched (keeps PNG alpha).
+- **S7**
+  - `sendContact` is `form('unchecked', …)`, validating with `contactSchema()` inside `runWithLocale(hidden locale)`. The contract's `form(contactSchema, …)` would freeze the server's messages to the module-load locale.
+  - The honeypot and token accept any string, so bots reach the silent `{ ok: true }`.
+  - `ContactForm` takes an injectable `getToken` prop. The browser spec fakes only `fetch` against the real Kit client form.
+
+Discovered at the boundary:
+
+- **@wuchale/svelte gives `.svelte.ts` files no runtime inside functions.** Its default `runtime.initReactive` special-cases only `.svelte.js`, so strings in functions fail with `ReferenceError: _w_runtime_ is not defined`. Fixed in `wuchale.config.js` by mapping `.svelte.ts` → `.svelte.js` for both reactive deciders. Vitest kept serving stale transforms until its cache was cleared.
+- **The shell carries `DATABASE_URL=…localhost:5432/local`** (the EdgeDNS stack), which wins over `.env`. `playwright.config.ts` now builds the e2e server env from `.env` plus explicit overrides (`portfolio_e2e`, `ORIGIN=http://localhost:4173`) and seeds through `globalSetup`. Gates run with `DATABASE_URL`, `ORIGIN` and `BETTER_AUTH_SECRET` unset.
+- **The seed runs outside Vite**, with `node:module.registerHooks` serving `$app/env/private` and no-op OG. Seeded entries have no OG images until they are republished.
+- **nft lists sharp's optional platform binaries as unresolved** on Windows (only `sharp-win32-x64` is installed). The Vercel Linux build must resolve `@img/sharp-linux-x64`; this goes on the deploy smoke checklist.
+- S7 filled pt-BR for its own msgids under a one-off lead exception, and the lead reviewed them. All catalog strings are translated.

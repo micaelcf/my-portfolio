@@ -9,7 +9,7 @@ Sources:
 
 Feature base: no commits yet (the scaffold is untracked). Stage 4 commits the scaffold as-is first; that commit's SHA becomes the feature base.
 
-Gates: the repo has no `ef-harness` block and no CI, so these are **proposed** from `package.json` scripts and Vite+ docs (see `contract/bindings.md`). Order at each wave boundary: `vp check` → `vp run check` → `vp test` → `bunx playwright test` (from wave 3 on).
+Gates: the repo has no `ef-harness` block and no CI, so these are **proposed** from `package.json` scripts and Vite+ docs (see `contract/bindings.md`). Order at each wave boundary: `vp check` → `vp run check` → `vp test` → `node scripts/verify-build.ts html-guard` → `bunx playwright test` (from wave 3 on).
 Browsers (I2): e2e runs on **Obscura** in Podman (`127.0.0.1:9223`) through `connectOverCDP`. `@chromium`-tagged tests, Vitest browser mode and Lighthouse use the installed Edge. Nothing is downloaded.
 Test database: local **Podman** Postgres, container `my-portfolio-db` on `127.0.0.1:54329` (I1, `log.md`). `TEST_DATABASE_URL` points at it, and specs create and drop their own database through `createTestDb()`.
 
@@ -104,13 +104,13 @@ Per-slice ownership is each slice file's `Owns:` line. Shared files and their in
 | Slice | Outcome                                                        | Wave | Status | File                                                                         | Checks    |
 | ----- | -------------------------------------------------------------- | ---- | ------ | ---------------------------------------------------------------------------- | --------- |
 | S0    | platform skeleton + compatibility spike                        | 0    | done   | [slices/S0-platform-spike.md](slices/S0-platform-spike.md)                   | C1–C11    |
-| S1    | schema, doc types, completeness                                | 1    | todo   | [slices/S1-schema-core.md](slices/S1-schema-core.md)                         | C12–C21   |
-| S2    | owner-only auth, secrets, cleanup                              | 1    | todo   | [slices/S2-auth-secrets.md](slices/S2-auth-secrets.md)                       | C22–C30   |
-| S3    | Markdown pipeline                                              | 1    | todo   | [slices/S3-markdown.md](slices/S3-markdown.md)                               | C31–C39   |
-| S4    | tokens, fonts, UI + motion primitives                          | 1    | todo   | [slices/S4-design-system.md](slices/S4-design-system.md)                     | C40–C46   |
-| S5    | content service, public reads, revalidation, view models, seed | 2    | todo   | [slices/S5-content-services.md](slices/S5-content-services.md)               | C47–C60   |
-| S6    | media, résumé alias, OG                                        | 2    | todo   | [slices/S6-media.md](slices/S6-media.md)                                     | C61–C70   |
-| S7    | contact pipeline, integrations                                 | 2    | todo   | [slices/S7-contact-integrations.md](slices/S7-contact-integrations.md)       | C71–C81   |
+| S1    | schema, doc types, completeness                                | 1    | done   | [slices/S1-schema-core.md](slices/S1-schema-core.md)                         | C12–C21   |
+| S2    | owner-only auth, secrets, cleanup                              | 1    | done   | [slices/S2-auth-secrets.md](slices/S2-auth-secrets.md)                       | C22–C30   |
+| S3    | Markdown pipeline                                              | 1    | done   | [slices/S3-markdown.md](slices/S3-markdown.md)                               | C31–C39   |
+| S4    | tokens, fonts, UI + motion primitives                          | 1    | done   | [slices/S4-design-system.md](slices/S4-design-system.md)                     | C40–C46   |
+| S5    | content service, public reads, revalidation, view models, seed | 2    | done   | [slices/S5-content-services.md](slices/S5-content-services.md)               | C47–C60   |
+| S6    | media, résumé alias, OG                                        | 2    | done   | [slices/S6-media.md](slices/S6-media.md)                                     | C61–C70   |
+| S7    | contact pipeline, integrations                                 | 2    | done   | [slices/S7-contact-integrations.md](slices/S7-contact-integrations.md)       | C71–C81   |
 | S8    | public site                                                    | 3    | todo   | [slices/S8-public-site.md](slices/S8-public-site.md)                         | C82–C96   |
 | S9    | backoffice editors, preview, publish, translate                | 3    | todo   | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md)           | C97–C107  |
 | S10   | backoffice media, résumé, inbox, integrations                  | 3    | todo   | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
