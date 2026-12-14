@@ -9,7 +9,7 @@
 	},
 	"scripts": {
 		"dev": "vp dev",
-		"build": "vp build",
+		"build": "wuchale && vp build",
 		"preview": "vp preview",
 		"prepare": "vp config && svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
@@ -17,18 +17,21 @@
 		"lint": "vp fmt --check . && vp lint .",
 		"format": "vp fmt .",
 		"test:unit": "vp test",
-		"test": "npm run test:unit -- --run && npm run test:e2e",
-		"test:e2e": "playwright install && playwright test",
-		"db:start": "docker compose up",
+		"test": "vp test --run && playwright test",
+		"test:e2e": "playwright test",
+		"db:start": "podman compose up -d db",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
-		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes"
+		"auth:schema": "auth generate --config src/lib/server/auth.ts --output src/lib/server/db/auth.schema.ts --yes",
+		"i18n": "wuchale",
+		"browser:start": "podman compose up -d obscura",
+		"services:start": "podman compose up -d"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@playwright/test": "^1.65.1",
-		"@sveltejs/adapter-bun": "^1.0.1",
 		"@sveltejs/enhanced-img": "^1.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
@@ -37,10 +40,12 @@
 		"@vitest/browser-playwright": "5.0.5",
 		"auth": "^1.7.25",
 		"better-auth": "^1.7.25",
+		"chrome-launcher": "^1.2.3",
 		"drizzle-kit": "^0.31.11",
 		"drizzle-orm": "^0.45.4",
 		"eslint-plugin-svelte": "^3.24.1",
 		"globals": "^17.14.0",
+		"lighthouse": "^13.8.0",
 		"playwright": "^1.65.1",
 		"postgres": "^4.1.1",
 		"svelte": "^5.57.3",
@@ -48,9 +53,10 @@
 		"tailwindcss": "^4.3.5",
 		"typescript": "^6.0.3",
 		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+		"vite-plus": "1.4.0",
 		"vitest": "5.0.5",
 		"vitest-browser-svelte": "^3.1.0",
-		"vite-plus": "1.4.0"
+		"yaml": "^2.9.1"
 	},
 	"devEngines": {
 		"packageManager": {
@@ -62,5 +68,34 @@
 	"overrides": {
 		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
 		"vitest": "5.0.5"
+	},
+	"dependencies": {
+		"@fontsource/geist-mono": "^5.3.1",
+		"@fontsource/geist-sans": "^5.3.1",
+		"@humanspeak/svelte-motion": "^15.0.2",
+		"@internationalized/date": "^3.12.4",
+		"@shikijs/langs": "^4.6.1",
+		"@shikijs/rehype": "^4.6.1",
+		"@shikijs/themes": "^4.6.1",
+		"@sveltejs/adapter-vercel": "^7.0.5",
+		"@vercel/analytics": "^2.0.1",
+		"@vercel/speed-insights": "^2.1.1",
+		"@wuchale/svelte": "^0.21.4",
+		"bits-ui": "^2.24.1",
+		"hast-util-to-string": "^3.0.1",
+		"rehype-external-links": "^3.0.0",
+		"rehype-sanitize": "^6.0.0",
+		"rehype-stringify": "^10.0.1",
+		"remark-gfm": "^4.0.1",
+		"remark-parse": "^11.0.0",
+		"remark-rehype": "^11.1.2",
+		"satori": "^0.65.0",
+		"sharp": "^0.35.6",
+		"shiki": "^4.6.1",
+		"svelte-sonner": "^1.2.3",
+		"unified": "^11.0.5",
+		"unist-util-visit": "^5.2.0",
+		"valibot": "^1.6.0",
+		"wuchale": "^0.26.7"
 	}
 }

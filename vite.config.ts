@@ -2,7 +2,8 @@ import { enhancedImages } from '@sveltejs/enhanced-img';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
-import adapter from '@sveltejs/adapter-bun';
+import adapter from '@sveltejs/adapter-vercel';
+import { wuchale } from 'wuchale/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
@@ -48,6 +49,7 @@ export default defineConfig({
 			'**/vite.config.js.timestamp-*',
 			'**/vite.config.ts.timestamp-*',
 			'**/test-results',
+			'src/locales/**',
 			'!**/.vscode/',
 			'!.vscode/settings.json',
 			'!.vscode/extensions.json'
@@ -265,10 +267,12 @@ export default defineConfig({
 			'bun.lock',
 			'bun.lockb',
 			'/static/',
-			'/drizzle/'
+			'/drizzle/',
+			'/src/locales/'
 		]
 	},
 	plugins: lazyPlugins(() => [
+		wuchale(),
 		enhancedImages(),
 		tailwindcss(),
 		sveltekit({
@@ -278,7 +282,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				experimental: { async: true }
 			},
-			adapter: adapter(),
+			adapter: adapter({ runtime: 'nodejs24.x' }),
 			experimental: { remoteFunctions: true }
 		})
 	]),
@@ -291,11 +295,13 @@ export default defineConfig({
 					name: 'client',
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						// I2: use the installed Edge; never download Playwright browsers
+						provider: playwright({ launchOptions: { channel: 'msedge' } }),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					exclude: ['src/lib/server/**']
+					exclude: ['src/lib/server/**'],
+					setupFiles: ['src/e2e/vitest-setup-client.ts']
 				}
 			},
 
