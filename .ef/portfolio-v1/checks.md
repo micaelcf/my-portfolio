@@ -111,9 +111,9 @@ Per-slice ownership is each slice file's `Owns:` line. Shared files and their in
 | S5    | content service, public reads, revalidation, view models, seed | 2    | done   | [slices/S5-content-services.md](slices/S5-content-services.md)               | C47–C60   |
 | S6    | media, résumé alias, OG                                        | 2    | done   | [slices/S6-media.md](slices/S6-media.md)                                     | C61–C70   |
 | S7    | contact pipeline, integrations                                 | 2    | done   | [slices/S7-contact-integrations.md](slices/S7-contact-integrations.md)       | C71–C81   |
-| S8    | public site                                                    | 3    | todo   | [slices/S8-public-site.md](slices/S8-public-site.md)                         | C82–C96   |
-| S9    | backoffice editors, preview, publish, translate                | 3    | todo   | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md)           | C97–C107  |
-| S10   | backoffice media, résumé, inbox, integrations                  | 3    | todo   | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
+| S8    | public site                                                    | 3    | done   | [slices/S8-public-site.md](slices/S8-public-site.md)                         | C82–C96   |
+| S9    | backoffice editors, preview, publish, translate                | 3    | done   | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md)           | C97–C107  |
+| S10   | backoffice media, résumé, inbox, integrations                  | 3    | done   | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
 | S11   | a11y, performance gate, backups                                | 4    | todo   | [slices/S11-quality-gates.md](slices/S11-quality-gates.md)                   | C113–C117 |
 
 ## Out of scope

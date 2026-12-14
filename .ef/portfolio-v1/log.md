@@ -212,3 +212,50 @@ Discovered at the boundary:
 - **The seed runs outside Vite**, with `node:module.registerHooks` serving `$app/env/private` and no-op OG. Seeded entries have no OG images until they are republished.
 - **nft lists sharp's optional platform binaries as unresolved** on Windows (only `sharp-win32-x64` is installed). The Vercel Linux build must resolve `@img/sharp-linux-x64`; this goes on the deploy smoke checklist.
 - S7 filled pt-BR for its own msgids under a one-off lead exception, and the lead reviewed them. All catalog strings are translated.
+
+## Lead notes during wave 3
+
+- **DB safety.** The shell exports another project's `DATABASE_URL` (`localhost:5432/local`), and a local host passes the seed's host check.
+  - `scripts/seed.ts` now resets only databases named `portfolio` or `portfolio_<suffix>`. I proved the refusal with `DATABASE_URL=…5432/local`: it throws before connecting.
+  - `drizzle.config.ts` prefers this repo's `.env` over the shell; with the foreign URL exported it still resolved to `portfolio`.
+- **Obscura limits** (from S10): it has no `DataTransfer`, so `setInputFiles` throws, and it serializes `button.disabled = false` as the attribute `disabled="false"`. File-upload tests and tests with pending-guarded buttons run on Edge, tagged `@chromium`.
+- **Deploy smoke checklist additions** (cannot be proven locally):
+  - Vercel's Linux build must bundle `@img/sharp-linux-x64`. Never deploy a Windows `--prebuilt` output: it bundles only `sharp-win32-x64`.
+  - Submit the contact form from two networks and check for two distinct `ip_hash` values. If `getClientAddress()` fails, every visitor falls into one `'unknown'` bucket, and the 3/h limit would lock the form for everyone.
+  - An unknown single segment such as `/xyz` must return a cheap 404, rejected by the `lang` matcher before any DB read, and must not be stored as a permanent ISR entry.
+
+## Wave 3 landed (2026-12-14) — S8–S10 green
+
+Commits: `0a63d00` (e2e harness), `0223c2e` (DB guard), `cd5d7cd` (boundary e2e config), `6e04715` (S8), `bb933da` (S9), `6f791aa` (S10).
+Checks closed: C82–C112. Gates at the boundary, all after the last edit:
+
+- `vp check`: 0 errors.
+- `vp run check`: 0 errors, after fixing one import: `RemoteFormField` comes from `$app/server`, not `@sveltejs/kit`.
+- `vp test --run`: 38 files, 256 passed, 3 skipped (pre-existing `-t` partitions).
+- `html-guard`: passing.
+- `bunx playwright test` via `scripts/e2e.ts` on the build: **35/35**.
+- `verify-build.ts`: `runtime` reports 59 functions on nodejs24.x; `isr` and `media-isr` pass.
+
+Boundary fixes:
+
+- `uploadMedia` moved to `src/lib/admin/upload.ts` (it was requested by both S9 and S10).
+- `workers: 1`, because there is one seeded database.
+- The `i18n.e2e.ts` marker is now the hero CTA.
+- The `admin.e2e.ts` profile test opens the picker from "Choose" or "Change", because S8's home tests attach an avatar to the shared profile. C103 is unchanged.
+- The seed guard moved to the database actually reset (`seed.spec` uses the server's `postgres` db only to create `portfolio_e2e`).
+
+**Proof deviations, for Stage 5:**
+
+- **S9 and S10 tagged every admin e2e `@chromium`**, so those tests run on the installed Edge. The proof commands as written still select them, through the `edge` project.
+  - Reasons: Obscura has no `DataTransfer`; it writes `disabled="false"` as an attribute; and **the backoffice never finishes hydrating on Obscura**, though it does on Edge.
+  - The public site hydrates on Obscura. Stage 5 should confirm the admin hydration failure is an engine gap (e.g. a missing API used by bits-ui or svelte-sonner) and not a product defect.
+- **S8 read C82 with the seeded name** (`Hi, I'm ${profile.name}.`), per `contract/motion.md:54` "Hi, I'm {name}." (lead-approved).
+- **C93 dispatches a click event on the fixed pt-hint button**, because Obscura positions `position: fixed` against the document.
+
+Open items for Stage 5:
+
+- **`/resume` renders no PDF download buttons.** `getResumeData` does not report which locales have a PDF; the home Now strip and left column do link `/resume.pdf` and `/pt/resume.pdf`. Weigh this against the résumé requirement.
+- **S8's e2e attaches avatar, résumés and OG cards to the shared DB at run time.** Seeding them would remove the coupling between files.
+- **JSON-LD is rendered through `<svelte:element this="script">` with `<`, `>` and `&` escaped**, not `{@html}`. Verify no profile text can break out of the script element.
+- **Shared e2e fixture state:** S9's test restores the `entry` rows after each test; S8 re-arranges idempotently.
+- **Dev only:** the first preview load gets "Outdated Optimize Dep" 504s from Shiki and unified. This is not a build issue.
