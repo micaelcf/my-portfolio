@@ -1,6 +1,6 @@
 import { expect, test } from '../e2e/fixtures.ts';
 
-const MARKER = { en: 'Something good is on the way.', pt: 'Algo bom está a caminho.' };
+const MARKER = { en: 'Get in touch', pt: 'Fale comigo' };
 
 test('ssr locale: / renders English and /pt renders pt-BR', async ({ request }) => {
 	const en = await (await request.get('/')).text();

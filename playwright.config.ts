@@ -25,6 +25,8 @@ Object.assign(process.env, e2eEnv);
 
 export default defineConfig({
 	testMatch: '**/*.e2e.{ts,js}',
+	// One seeded database: admin tests briefly change what public pages show.
+	workers: 1,
 	globalSetup: './src/e2e/global-setup.ts',
 	webServer: {
 		// Bind on all interfaces so the Obscura container can reach it over the WSL vSwitch.
