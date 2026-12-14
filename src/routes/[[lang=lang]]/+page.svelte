@@ -1,5 +1,196 @@
-<!-- S0 placeholder, replaced by S8 (home: hero → split). -->
-<main>
-	<h1>Portfolio under construction</h1>
-	<p data-testid="marker">Something good is on the way.</p>
-</main>
+<!--
+	Home (P1/P2): goo-portrait hero → split view. The portrait docks into the left column (top bar
+	on narrow screens) as the hero scrolls away; the index follows the section in view.
+-->
+<script lang="ts">
+	import ContactForm from '#lib/components/public/ContactForm.svelte';
+	import ContactLinks from '#lib/components/public/ContactLinks.svelte';
+	import ExperienceItem from '#lib/components/public/ExperienceItem.svelte';
+	import Hero from '#lib/components/public/Hero.svelte';
+	import HomeAside, { type SectionId } from '#lib/components/public/HomeAside.svelte';
+	import ProjectCard from '#lib/components/public/ProjectCard.svelte';
+	import Seo from '#lib/components/public/Seo.svelte';
+	import Chip from '#lib/components/ui/Chip.svelte';
+	import { whenIdle } from '#lib/components/public/idle.ts';
+	import { pageHref, pagePath } from '#lib/components/public/links.ts';
+	import { personJsonLd } from '#lib/components/public/seo.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	const vm = $derived(data.vm);
+	const profile = $derived(vm.profile);
+
+	const sections = $derived<{ id: SectionId; label: string }[]>([
+		{ id: 'about', label: 'About' },
+		{ id: 'experience', label: 'Experience' },
+		{ id: 'work', label: 'Work' },
+		{ id: 'toolkit', label: 'Toolkit' },
+		{ id: 'contact', label: 'Contact' }
+	]);
+
+	let active = $state<SectionId | null>(null);
+	let dock = $state(0);
+
+	// Scrollspy: the section crossing a line at 35% of the viewport is current. Sections tile the
+	// right column (padding, no margins), so at most one crosses it. An IntersectionObserver keeps
+	// the set of on-screen sections; a passive, rAF-throttled scroll pass measures only those.
+	$effect(() => {
+		const visible: Record<string, boolean> = {};
+		let frame = 0;
+		const pick = () => {
+			frame = 0;
+			const line = window.innerHeight * 0.35;
+			let found: SectionId | null = null;
+			for (const section of sections) {
+				const el = document.getElementById(section.id);
+				if (!el || !visible[section.id]) continue;
+				const r = el.getBoundingClientRect();
+				if (r.top <= line && r.bottom > line) found = section.id;
+			}
+			active = found;
+		};
+		const request = () => {
+			if (!frame) frame = requestAnimationFrame(pick);
+		};
+		const observer = new IntersectionObserver((entries) => {
+			for (const entry of entries) visible[entry.target.id] = entry.isIntersecting;
+			request();
+		});
+		for (const section of sections) {
+			const el = document.getElementById(section.id);
+			if (el) observer.observe(el);
+		}
+		window.addEventListener('scroll', request, { passive: true });
+		window.addEventListener('resize', request, { passive: true });
+		return () => {
+			observer.disconnect();
+			window.removeEventListener('scroll', request);
+			window.removeEventListener('resize', request);
+			if (frame) cancelAnimationFrame(frame);
+		};
+	});
+
+	// Portrait dock controller: its own chunk, after idle.
+	$effect(() => {
+		const hero = document.querySelector<HTMLElement>('[data-hero]');
+		const heroSlot = document.querySelector<HTMLElement>('[data-hero-slot]');
+		const dockSlot = document.querySelector<HTMLElement>('[data-dock-slot]');
+		const portrait = document.querySelector<HTMLElement>('[data-dock-portrait]');
+		if (!hero || !heroSlot || !dockSlot || !portrait) return;
+		let stop: (() => void) | undefined;
+		let cancelled = false;
+		const cancelIdle = whenIdle(() => {
+			void import('#lib/components/public/dock.ts').then(({ startDock }) => {
+				if (cancelled) return;
+				stop = startDock({ hero, heroSlot, dockSlot, portrait }, (progress) => (dock = progress));
+			});
+		});
+		return () => {
+			cancelled = true;
+			cancelIdle();
+			stop?.();
+		};
+	});
+
+	const homeUrl = $derived(new URL(pagePath({ route: 'home' }, data.locale), data.origin).href);
+</script>
+
+<Seo
+	origin={data.origin}
+	locale={data.locale}
+	page={{ route: 'home' }}
+	title={`${profile.name} · ${profile.headline}`}
+	description={profile.bio}
+	image={data.ogImage}
+	type="profile"
+	jsonLd={personJsonLd(profile, homeUrl, data.origin)}
+/>
+
+<Hero {vm} locale={data.locale} settled={dock >= 0.98} springPaused={dock > 0 && dock < 1} />
+
+<div
+	class="split mx-auto w-full max-w-310 lg:grid lg:grid-cols-[minmax(18rem,0.8fr)_1.2fr] lg:gap-18 lg:px-8"
+>
+	<HomeAside {profile} resumeLocales={vm.resumeLocales} locale={data.locale} {sections} {active} />
+
+	<div
+		data-home-right
+		class="right px-5 pt-10 pb-24 sm:px-8 lg:px-0 lg:pt-14 [&>section]:scroll-mt-20 [&>section]:pb-24 lg:[&>section]:scroll-mt-10"
+	>
+		<section id="about" aria-labelledby="about-title">
+			<h2 id="about-title" class="eyebrow" data-cursor-zone>About</h2>
+			<p class="max-w-2xl text-lg leading-relaxed text-pretty text-fg sm:text-xl">{profile.bio}</p>
+		</section>
+
+		<section id="experience" aria-labelledby="experience-title">
+			<h2 id="experience-title" class="eyebrow" data-cursor-zone>Experience</h2>
+			<div class="-mx-4 grid gap-2 sm:-mx-5">
+				{#each vm.experiences as experience, i (i)}
+					<ExperienceItem vm={experience} />
+				{/each}
+			</div>
+			<a
+				href={pageHref({ route: 'resume' }, data.locale)}
+				class="mt-6 inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline"
+				>Full résumé →</a
+			>
+		</section>
+
+		<section id="work" aria-labelledby="work-title">
+			<h2 id="work-title" class="eyebrow" data-cursor-zone>Work</h2>
+			<div class="grid gap-4">
+				{#each vm.featuredProjects as project (project.slug)}
+					<ProjectCard vm={project} locale={data.locale} />
+				{/each}
+			</div>
+			<a
+				href={pageHref({ route: 'projects' }, data.locale)}
+				class="mt-6 inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline"
+				>All projects →</a
+			>
+		</section>
+
+		<section id="toolkit" aria-labelledby="toolkit-title">
+			<h2 id="toolkit-title" class="eyebrow" data-cursor-zone>Toolkit</h2>
+			<div class="grid gap-6 sm:grid-cols-2">
+				{#each vm.skills as group, i (i)}
+					<div class="grid content-start gap-2">
+						<h3 class="text-sm text-muted">{group.name}</h3>
+						<div class="flex flex-wrap gap-1.5">
+							{#each group.skills as skill (skill)}
+								<Chip>{skill}</Chip>
+							{/each}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</section>
+
+		<section id="contact" aria-labelledby="contact-title">
+			<h2 id="contact-title" class="eyebrow" data-cursor-zone>Contact</h2>
+			<p class="mb-6 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">
+				Let's build something.
+			</p>
+			<ContactLinks
+				email={profile.email}
+				linkedinUrl={profile.linkedinUrl}
+				githubUrl={profile.githubUrl}
+			/>
+			<div class="mt-10 max-w-xl">
+				<ContactForm locale={data.locale} />
+			</div>
+		</section>
+	</div>
+</div>
+
+<style>
+	.eyebrow {
+		margin-bottom: 1.25rem;
+		color: var(--faint);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+</style>

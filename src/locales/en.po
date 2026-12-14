@@ -8,13 +8,11 @@ msgstr ""
 "Plural-Forms: nplurals=2\n"
 "X-Plurals-Order: one, other\n"
 
-#: src/routes/[[lang=lang]]/+page.svelte
-msgid "Portfolio under construction"
-msgstr "Portfolio under construction"
+#~ msgid "Portfolio under construction"
+#~ msgstr "Portfolio under construction"
 
-#: src/routes/[[lang=lang]]/+page.svelte
-msgid "Something good is on the way."
-msgstr "Something good is on the way."
+#~ msgid "Something good is on the way."
+#~ msgstr "Something good is on the way."
 
 #: src/lib/components/ui/ThemeToggle.svelte
 msgid "Switch to light theme"
@@ -95,3 +93,259 @@ msgstr "Sending…"
 #: src/lib/components/public/ContactForm.svelte
 msgid "Send message"
 msgstr "Send message"
+
+#: src/routes/[[lang=lang]]/+error.svelte
+#: src/routes/[[lang=lang]]/+error.svelte
+msgid "Page not found"
+msgstr "Page not found"
+
+#: src/routes/[[lang=lang]]/+error.svelte
+#: src/routes/[[lang=lang]]/+error.svelte
+msgid "Something went wrong"
+msgstr "Something went wrong"
+
+#: src/routes/[[lang=lang]]/+error.svelte
+msgid "This page doesn't exist or has moved."
+msgstr "This page doesn't exist or has moved."
+
+#: src/routes/[[lang=lang]]/+error.svelte
+msgid "An unexpected error happened. Please try again in a moment."
+msgstr "An unexpected error happened. Please try again in a moment."
+
+#: src/routes/[[lang=lang]]/+error.svelte
+msgid "Back to home"
+msgstr "Back to home"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Projects"
+msgstr "Projects"
+
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/NowStrip.svelte
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Résumé"
+msgstr "Résumé"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Home"
+msgstr "Home"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Primary"
+msgstr "Primary"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Designed and built with SvelteKit."
+msgstr "Designed and built with SvelteKit."
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Skip to content"
+msgstr "Skip to content"
+
+#: src/lib/components/public/CursorToggle.svelte
+msgid "<0/> Ink cursor"
+msgstr "<0/> Ink cursor"
+
+#: src/lib/components/public/LocaleSwitch.svelte
+msgid "Language"
+msgstr "Language"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "About"
+msgstr "About"
+
+#: src/lib/components/public/ResumePage.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Experience"
+msgstr "Experience"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Work"
+msgstr "Work"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Toolkit"
+msgstr "Toolkit"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Contact"
+msgstr "Contact"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Full résumé →"
+msgstr "Full résumé →"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "All projects →"
+msgstr "All projects →"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Let's build something."
+msgstr "Let's build something."
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Copied"
+msgstr "Copied"
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Copy email"
+msgstr "Copy email"
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Email address copied to the clipboard."
+msgstr "Email address copied to the clipboard."
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Could not copy. Select the address instead."
+msgstr "Could not copy. Select the address instead."
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "LinkedIn ↗"
+msgstr "LinkedIn ↗"
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "GitHub ↗"
+msgstr "GitHub ↗"
+
+#: src/lib/components/public/Period.svelte
+msgid "Present"
+msgstr "Present"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "Remote"
+msgstr "Remote"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "Hybrid"
+msgstr "Hybrid"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "On-site"
+msgstr "On-site"
+
+#. 0: vm.profile.name
+#: src/lib/components/public/Hero.svelte
+msgid "Hi, I'm {0}."
+msgstr "Hi, I'm {0}."
+
+#: src/lib/components/public/Hero.svelte
+msgid "See the work <0/>"
+msgstr "See the work <0/>"
+
+#: src/lib/components/public/Hero.svelte
+msgid "Get in touch"
+msgstr "Get in touch"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Now"
+msgstr "Now"
+
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/NowStrip.svelte
+msgid "local time"
+msgstr "local time"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Based in"
+msgstr "Based in"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Status"
+msgstr "Status"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "PDF download"
+msgstr "PDF download"
+
+#: src/lib/components/public/ResumeLinks.svelte
+msgid "Résumé in Portuguese (PDF)"
+msgstr "Résumé in Portuguese (PDF)"
+
+#: src/lib/components/public/ResumeLinks.svelte
+msgid "Résumé in English (PDF)"
+msgstr "Résumé in English (PDF)"
+
+#. 0: name
+#. 0: name
+#: src/lib/components/public/Portrait.svelte
+#: src/lib/components/public/Portrait.svelte
+msgid "Portrait of {0}"
+msgstr "Portrait of {0}"
+
+#: src/lib/components/public/HomeAside.svelte
+msgid "Sections"
+msgstr "Sections"
+
+#: src/lib/components/public/ProjectCard.svelte
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Confidential"
+msgstr "Confidential"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Role"
+msgstr "Role"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Company"
+msgstr "Company"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Stack"
+msgstr "Stack"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Live site ↗"
+msgstr "Live site ↗"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Source code ↗"
+msgstr "Source code ↗"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "This work is under NDA, so names and details are anonymized and there are no public links."
+msgstr "This work is under NDA, so names and details are anonymized and there are no public links."
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "Education"
+msgstr "Education"
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "View credential ↗"
+msgstr "View credential ↗"
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "Certifications"
+msgstr "Certifications"
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "Skills"
+msgstr "Skills"
+
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Case studies of products I designed and built, with the problem, my role and the outcome."
+msgstr "Case studies of products I designed and built, with the problem, my role and the outcome."
+
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "No projects published yet."
+msgstr "No projects published yet."
+
+#. 0: data.vm.profile.name
+#: src/routes/[[lang=lang]]/resume/+page.svelte
+msgid "Résumé · {0}"
+msgstr "Résumé · {0}"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "<0/>All projects"
+msgstr "<0/>All projects"

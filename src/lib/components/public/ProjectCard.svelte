@@ -1,0 +1,98 @@
+<!--
+	Project card linking to its case study. View-transition names are assigned at click time only
+	(never statically: a project listed twice would duplicate them and abort the transition).
+-->
+<script lang="ts">
+	import type { ProjectCardVM } from '#lib/content/view-models.ts';
+	import type { Locale } from '#lib/i18n/locale.ts';
+	import Chip from '#lib/components/ui/Chip.svelte';
+	import { pageHref } from './links.ts';
+	import Period from './Period.svelte';
+	import Picture from './Picture.svelte';
+
+	let { vm, locale }: { vm: ProjectCardVM; locale: Locale } = $props();
+
+	function nameForMorph(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
+		if (event.defaultPrevented || event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		const card = event.currentTarget;
+		const title = card.querySelector<HTMLElement>('[data-morph="title"]');
+		const cover = card.querySelector<HTMLElement>('[data-morph="cover"]');
+		if (title) title.style.viewTransitionName = 'cs-title';
+		if (cover && vm.cover) cover.style.viewTransitionName = 'cs-cover';
+	}
+</script>
+
+<a
+	href={pageHref({ route: 'project', slug: vm.slug }, locale)}
+	class="group grid gap-4 rounded-2xl border border-border bg-surface p-3 transition-colors duration-200 hover:border-accent/50 sm:grid-cols-[11rem_1fr] sm:gap-5"
+	data-project-card={vm.slug}
+	onclick={nameForMorph}
+>
+	<div
+		data-morph="cover"
+		class={[
+			'thumb aspect-[4/3] overflow-hidden rounded-xl bg-surface-2',
+			{ confidential: vm.confidential }
+		]}
+	>
+		{#if vm.cover}
+			<Picture
+				image={vm.cover}
+				sizes="(min-width: 40rem) 11rem, 100vw"
+				class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+			/>
+		{/if}
+	</div>
+	<div class="grid content-start gap-2 p-1">
+		<div class="flex flex-wrap items-center gap-2 font-mono text-xs text-faint">
+			<Period period={vm.period} />
+			{#if vm.confidential}
+				<span class="rounded-full border border-border px-2 py-0.5">Confidential</span>
+			{/if}
+		</div>
+		<h3 class="text-lg font-medium text-fg group-hover:text-accent">
+			<span data-morph="title" class="inline-block">{vm.title}</span>
+		</h3>
+		<p class="text-sm text-muted">{vm.pitch}</p>
+		<p class="text-xs text-faint">
+			<span>{vm.role}</span>{#if vm.company}<span class="mx-1.5" aria-hidden="true">·</span><span
+					>{vm.company}</span
+				>{/if}
+		</p>
+		{#if vm.stack.length > 0}
+			<div class="flex flex-wrap gap-1.5 pt-1">
+				{#each vm.stack as tech (tech)}
+					<Chip>{tech}</Chip>
+				{/each}
+			</div>
+		{/if}
+	</div>
+</a>
+
+<style>
+	.thumb:not(:has(img)) {
+		background:
+			radial-gradient(
+				circle at 30% 30%,
+				color-mix(in srgb, var(--accent) 45%, transparent),
+				transparent 55%
+			),
+			radial-gradient(
+				circle at 75% 70%,
+				color-mix(in srgb, var(--accent-2) 40%, transparent),
+				transparent 55%
+			),
+			var(--surface-2);
+	}
+
+	.thumb.confidential:not(:has(img)) {
+		background:
+			repeating-linear-gradient(
+				135deg,
+				transparent 0 12px,
+				color-mix(in srgb, var(--fg) 7%, transparent) 12px 13px
+			),
+			var(--surface-2);
+	}
+</style>

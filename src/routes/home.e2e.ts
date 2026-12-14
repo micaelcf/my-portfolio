@@ -1,0 +1,322 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { request as playwrightRequest } from '@playwright/test';
+import postgres from 'postgres';
+import sharp from 'sharp';
+import { fixtureDoc } from '../lib/content/__fixtures__/docs.ts';
+import { expect, test } from '../e2e/fixtures.ts';
+
+// The e2e seed (scripts/seed.ts) publishes the fixture profile without an avatar and uploads no
+// résumé. These tests need both, so they arrange them through the real upload endpoint as the
+// owner, then attach them with SQL. Idempotent: global setup reseeds before every run, and a
+// retried worker may run this again.
+
+const profile = fixtureDoc('profile');
+const experience = fixtureDoc('experience');
+const SECTIONS = ['about', 'experience', 'work', 'toolkit', 'contact'];
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function ownerCookie(): string {
+	const cookie = JSON.parse(readFileSync('.data/e2e-session.json', 'utf8')) as {
+		name: string;
+		value: string;
+	};
+	return `${cookie.name}=${cookie.value}`;
+}
+
+async function upload(bytes: Buffer, name: string, mimeType: string): Promise<string> {
+	const origin = process.env.ORIGIN ?? 'http://localhost:4173';
+	const api = await playwrightRequest.newContext({
+		baseURL: origin,
+		extraHTTPHeaders: { cookie: ownerCookie(), origin }
+	});
+	try {
+		const response = await api.post('/api/admin/media', {
+			multipart: { file: { name, mimeType, buffer: bytes } }
+		});
+		expect(response.status(), await response.text()).toBe(200);
+		const { assetId } = (await response.json()) as { assetId: string };
+		return assetId;
+	} finally {
+		await api.dispose();
+	}
+}
+
+async function arrangeAvatarAndResumes() {
+	const sql = postgres(process.env.DATABASE_URL ?? '', { max: 1, onnotice: () => {} });
+	try {
+		const [row] = await sql<{ avatar: unknown }[]>`
+			select published->'avatar' as avatar from entry where kind = 'profile'`;
+		if (!row?.avatar) {
+			const png = await sharp({
+				create: { width: 900, height: 900, channels: 3, background: '#4d7c0f' }
+			})
+				.png()
+				.toBuffer();
+			const assetId = await upload(png, 'portrait.png', 'image/png');
+			const ref = { assetId, alt: { en: 'Portrait', 'pt-BR': 'Retrato' } };
+			await sql`
+				update entry
+				set published = jsonb_set(published, '{avatar}', ${sql.json(ref)}::jsonb),
+					draft = jsonb_set(draft, '{avatar}', ${sql.json(ref)}::jsonb)
+				where kind = 'profile'`;
+		}
+		const present = new Set(
+			(await sql<{ locale: string }[]>`select locale from resume_file`).map((r) => r.locale)
+		);
+		for (const locale of ['en', 'pt-BR'].filter((l) => !present.has(l))) {
+			const pdf = Buffer.from(`%PDF-1.4\n% e2e résumé ${locale}\n%%EOF\n`, 'utf8');
+			const assetId = await upload(pdf, `resume-${locale}.pdf`, 'application/pdf');
+			await sql`
+				insert into resume_file (locale, asset_id) values (${locale}, ${assetId})
+				on conflict (locale) do nothing`;
+		}
+	} finally {
+		await sql.end();
+	}
+}
+
+test.beforeAll(async () => {
+	await arrangeAvatarAndResumes();
+});
+
+/** Waits until the page is hydrated (the Now strip clock only renders client-side). */
+async function hydrated(page: Page) {
+	await expect(page.locator('[data-now-strip] [data-local-time]')).not.toHaveText('--:--');
+}
+
+async function box(page: Page, selector: string): Promise<Box> {
+	return page.locator(selector).evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		return { x: r.x, y: r.y, width: r.width, height: r.height };
+	});
+}
+
+function within1px(a: Box, b: Box): boolean {
+	return (
+		Math.abs(a.x - b.x) <= 1 &&
+		Math.abs(a.y - b.y) <= 1 &&
+		Math.abs(a.width - b.width) <= 1 &&
+		Math.abs(a.height - b.height) <= 1
+	);
+}
+
+async function scrollTo(page: Page, top: number) {
+	await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
+	// Let the scroll-linked controller run its rAF.
+	await page.evaluate(() => {
+		const { promise, resolve } = Promise.withResolvers<void>();
+		requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+		return promise;
+	});
+}
+
+test('hero: greeting, seeded headline and CTAs in EN; pt-BR greeting and headline on /pt', async ({
+	page
+}) => {
+	await page.goto('/');
+	const h1 = page.locator('h1');
+	await expect(h1).toHaveCount(1);
+	await expect(h1).toHaveAttribute('aria-label', `Hi, I'm ${profile.name}.`);
+	const hero = page.locator('[data-hero]');
+	await expect(hero.locator('h1')).toHaveCount(1);
+	await expect(hero).toContainText(profile.headline.en);
+	await expect(hero.locator('a[href="#work"]')).toHaveCount(1);
+	await expect(hero.locator('a[href="#contact"]')).toHaveCount(1);
+
+	await page.goto('/pt');
+	await expect(page.locator('h1')).toHaveAttribute('aria-label', `Olá, eu sou ${profile.name}.`);
+	await expect(page.locator('[data-hero]')).toContainText(profile.headline['pt-BR']);
+	await expect(page.locator('[data-hero]')).not.toContainText(profile.headline.en);
+});
+
+test('portrait lcp: explicit size, high fetch priority, fully opaque at load', async ({ page }) => {
+	// Read as soon as `load` resolves (Obscura drops init scripts under concurrent contexts, so no
+	// in-page load listener).
+	await page.goto('/', { waitUntil: 'load' });
+	const atLoad = await page
+		.locator('[data-hero] [data-dock-portrait] img')
+		.evaluate((img: HTMLImageElement) => ({
+			ready: document.readyState,
+			width: img.getAttribute('width'),
+			height: img.getAttribute('height'),
+			priority: img.getAttribute('fetchpriority'),
+			opacity: getComputedStyle(img).opacity
+		}));
+	expect(atLoad.ready).toBe('complete');
+	expect(Number(atLoad.width)).toBeGreaterThan(0);
+	expect(Number(atLoad.height)).toBeGreaterThan(0);
+	expect(atLoad.priority).toBe('high');
+	expect(atLoad.opacity).toBe('1');
+});
+
+test('split: right column sections in order after the hero; left column identity and links', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1366, height: 860 });
+	await page.goto('/');
+	const order = await page.evaluate(() => {
+		const hero = document.querySelector('[data-hero]');
+		const right = document.querySelector('[data-home-right]');
+		return {
+			afterHero:
+				!!hero &&
+				!!right &&
+				!!(hero.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING),
+			ids: [...(right?.querySelectorAll(':scope > section') ?? [])].map((s) => s.id)
+		};
+	});
+	expect(order.afterHero).toBe(true);
+	expect(order.ids).toEqual(SECTIONS);
+
+	const left = page.locator('[data-home-aside]');
+	await expect(left).toContainText(profile.name);
+	await expect(left).toContainText(profile.location.en);
+	await expect(left).toContainText(profile.headline.en);
+	const hrefs = await left
+		.locator('a')
+		.evaluateAll((links: HTMLAnchorElement[]) => links.map((a) => a.href));
+	const paths = hrefs.map((href) => new URL(href).pathname);
+	expect(paths.some((p) => p === '/resume.pdf' || p === '/pt/resume.pdf')).toBe(true);
+	expect(hrefs).toContain(new URL(profile.githubUrl).href);
+	expect(hrefs).toContain(new URL(profile.linkedinUrl).href);
+});
+
+test('scrollspy: #work in view marks only the Work index link', async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 860 });
+	await page.goto('/');
+	await hydrated(page);
+	await page
+		.locator('#work')
+		.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+	const current = page.locator('[data-home-aside] nav a[aria-current="true"]');
+	await expect(current).toHaveCount(1);
+	await expect(current).toHaveAttribute('href', '#work');
+	await expect(page.locator('[data-home-aside] nav a')).toHaveCount(SECTIONS.length);
+});
+
+for (const viewport of [
+	{ width: 1366, height: 860 },
+	{ width: 390, height: 844 }
+]) {
+	test(`dock lands on the dock slot at ${viewport.width}×${viewport.height}`, async ({ page }) => {
+		await page.setViewportSize(viewport);
+		await page.goto('/');
+		await expect(page.locator('[data-dock-portrait][data-dock="ready"]')).toHaveCount(1);
+		const hero = await box(page, '[data-hero-slot]');
+		await scrollTo(page, viewport.height * 1.5);
+		await expect
+			.poll(async () => {
+				const [portrait, slot] = await Promise.all([
+					box(page, '[data-dock-portrait]'),
+					box(page, '[data-dock-slot]')
+				]);
+				return within1px(portrait, slot) && slot.width > 0 && slot.width < hero.width;
+			})
+			.toBe(true);
+	});
+}
+
+test.describe('reduced motion', () => {
+	test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+	test('dock reduced: the portrait is on the hero slot or the dock slot, never in between', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1366, height: 860 });
+		await page.goto('/');
+		expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
+			true
+		);
+		await expect(page.locator('[data-dock-portrait][data-dock="ready"]')).toHaveCount(1);
+		const heroHeight = await page
+			.locator('[data-hero]')
+			.evaluate((el) => el.getBoundingClientRect().height);
+		for (const fraction of [0.3, 0.1, 0.45, 0.6, 0.9]) {
+			await scrollTo(page, heroHeight * fraction);
+			const [portrait, heroSlot, dockSlot] = await Promise.all([
+				box(page, '[data-dock-portrait]'),
+				box(page, '[data-hero-slot]'),
+				box(page, '[data-dock-slot]')
+			]);
+			expect(
+				within1px(portrait, heroSlot) || within1px(portrait, dockSlot),
+				`at ${fraction} of the hero: ${JSON.stringify({ portrait, heroSlot, dockSlot })}`
+			).toBe(true);
+			if (fraction === 0.3) expect(within1px(portrait, heroSlot)).toBe(true);
+		}
+	});
+});
+
+test('now strip: current role and company, location, local time, résumé links', async ({
+	page
+}) => {
+	await page.goto('/');
+	const strip = page.locator('[data-now-strip]');
+	await expect(strip.locator('[data-now-role]')).toHaveText(experience.title.en);
+	await expect(strip.locator('[data-now-company]')).toHaveText(experience.company);
+	await expect(strip.locator('[data-now-location]')).toHaveText(profile.location.en);
+
+	const time = strip.locator('[data-local-time]');
+	await expect(time).toHaveText(/^\d{2}:\d{2}$/);
+	const shown = (await time.textContent()) ?? '';
+	const expected = [0, 60_000].map((offset) =>
+		new Intl.DateTimeFormat('en-GB', {
+			hour: '2-digit',
+			minute: '2-digit',
+			hourCycle: 'h23',
+			timeZone: profile.timezone
+		}).format(Date.now() - offset)
+	);
+	expect(expected).toContain(shown);
+
+	const paths = await strip
+		.locator('a')
+		.evaluateAll((links: HTMLAnchorElement[]) => links.map((a) => new URL(a.href).pathname));
+	expect(paths).toEqual(expect.arrayContaining(['/resume.pdf', '/pt/resume.pdf']));
+});
+
+test.describe('clipboard', () => {
+	test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+	test('copy email writes the seeded email and shows Copied @chromium', async ({ page }) => {
+		await page.goto('/');
+		await hydrated(page);
+		const control = page.locator('[data-copy-email]');
+		await expect(control).not.toContainText('Copied');
+		await control.click();
+		await expect(control).toHaveText('Copied');
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(profile.email);
+	});
+});
+
+test.describe('without JavaScript', () => {
+	test.use({ contextOptions: { javaScriptEnabled: false } });
+
+	for (const viewport of [
+		{ width: 1366, height: 860 },
+		{ width: 390, height: 844 }
+	]) {
+		test(`no hidden content in the hero or first viewport at ${viewport.width}×${viewport.height}`, async ({
+			page
+		}) => {
+			await page.setViewportSize(viewport);
+			await page.goto('/', { waitUntil: 'load' });
+			// JS really is off: the client-only clock never rendered.
+			await expect(page.locator('[data-now-strip] [data-local-time]')).toHaveText('--:--');
+			const hidden = await page.evaluate(() => {
+				const hero = document.querySelector('[data-hero]');
+				return [...document.body.querySelectorAll('*')]
+					.filter((el) => {
+						const r = el.getBoundingClientRect();
+						const inFirstViewport = r.bottom > 0 && r.top < window.innerHeight;
+						return (hero?.contains(el) || inFirstViewport) && getComputedStyle(el).opacity === '0';
+					})
+					.map((el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
+			});
+			expect(hidden).toEqual([]);
+			await expect(page.locator('[data-hero] h1')).toHaveCount(1);
+		});
+	}
+});

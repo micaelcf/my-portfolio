@@ -1,7 +1,118 @@
+<!--
+	Public shell: header (home, projects, résumé, locale switch, theme), footer, pt hint, the
+	card → case-study View Transition and the ink cursor (loaded after idle). `/admin` never renders
+	this layout, so the cursor never mounts there.
+-->
 <script lang="ts">
+	import type { Component } from 'svelte';
+	import { onNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
+	import CursorToggle from '#lib/components/public/CursorToggle.svelte';
+	import LocaleSwitch from '#lib/components/public/LocaleSwitch.svelte';
+	import PtHint from '#lib/components/public/PtHint.svelte';
+	import { whenIdle } from '#lib/components/public/idle.ts';
+	import { pageFromRoute, pageHref } from '#lib/components/public/links.ts';
+	import { prefersReducedMotion } from '#lib/motion/preferences.ts';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
+
+	const current = $derived(pageFromRoute(page.route.id, page.params));
+
+	let Cursor = $state<Component<{ pathname: string }>>();
+
+	$effect(() => {
+		let cancelled = false;
+		const cancel = whenIdle(() => {
+			void import('#lib/motion/InkCursor.svelte').then((module) => {
+				if (!cancelled) Cursor = module.default;
+			});
+		});
+		return () => {
+			cancelled = true;
+			cancel();
+		};
+	});
+
+	// Native View Transitions only (motion.md): the clicked card names its title/cover just before
+	// navigating and the case-study header carries the same names. Same-page (hash) moves skip it.
+	onNavigate((nav) => {
+		if (!document.startViewTransition || prefersReducedMotion()) return;
+		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
+		const { promise, resolve } = Promise.withResolvers<void>();
+		document.startViewTransition(async () => {
+			resolve();
+			await nav.complete;
+		});
+		return promise;
+	});
+
+	const nav = $derived([
+		{ page: { route: 'projects' as const }, label: 'Projects' },
+		{ page: { route: 'resume' as const }, label: 'Résumé' }
+	]);
 </script>
 
-{@render children()}
+<div class="site flex min-h-dvh flex-col">
+	<a
+		href="#content"
+		class="sr-only z-50 rounded-full bg-accent px-4 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+		>Skip to content</a
+	>
+	<header
+		class="relative z-40 mx-auto flex h-16 w-full max-w-310 items-center gap-2 px-5 sm:gap-4 sm:px-8"
+	>
+		<a
+			href={pageHref({ route: 'home' }, data.locale)}
+			class="mr-auto inline-flex size-10 items-center justify-center rounded-full text-fg hover:bg-surface-2"
+			aria-label="Home"
+		>
+			<svg viewBox="0 0 32 32" class="size-7" aria-hidden="true">
+				<path
+					fill="var(--accent)"
+					d="M16 3c6.6 0 12.5 4.4 12.5 11.6S23.6 29 16.4 29 3.5 24.4 3.5 16.9 9.4 3 16 3Z"
+				/>
+				<circle cx="21.5" cy="9.5" r="2.6" fill="var(--bg)" />
+			</svg>
+		</a>
+		<nav aria-label="Primary" class="flex items-center gap-1 text-sm">
+			{#each nav as item (item.page.route)}
+				<a
+					href={pageHref(item.page, data.locale)}
+					aria-current={current.route === item.page.route ? 'page' : undefined}
+					class={[
+						'rounded-full px-3 py-1.5 transition-colors duration-150 hover:text-fg',
+						current.route === item.page.route ? 'text-fg' : 'text-muted'
+					]}>{item.label}</a
+				>
+			{/each}
+		</nav>
+		<LocaleSwitch locale={data.locale} page={current} />
+		<ThemeToggle />
+	</header>
+
+	<main id="content" class="flex-1">
+		{@render children()}
+	</main>
+
+	<footer
+		class="mx-auto flex w-full max-w-310 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-faint sm:px-8"
+	>
+		<span>Designed and built with SvelteKit.</span>
+		<CursorToggle />
+	</footer>
+</div>
+
+<PtHint locale={data.locale} page={current} />
+
+{#if Cursor}
+	<Cursor pathname={page.url.pathname} />
+{/if}
+
+<style>
+	/* Clip (not hide) horizontal overflow from the goo effects: `clip` keeps sticky children working. */
+	.site {
+		overflow-x: clip;
+	}
+</style>

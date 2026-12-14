@@ -5,6 +5,7 @@ import type {
 	EducationDoc,
 	EntryKind,
 	ExperienceDoc,
+	Localized,
 	MediaRef,
 	ProfileDoc,
 	ProjectDoc,
@@ -222,6 +223,39 @@ export async function getResumeData(): Promise<ResumeInput & { mediaIndex: Media
 			...experiences.flatMap((r) => refsOf(r.doc))
 		])
 	};
+}
+
+/**
+ * `/media/<hash>.png` of the published entry's OG card per locale (regenerated on publish), or
+ * null when the entry is unpublished or has no complete pair of cards. Never selects bytes.
+ */
+export async function ogImages(
+	target: { kind: 'profile' } | { kind: 'project'; slug: string }
+): Promise<Localized<string> | null> {
+	const [row] = await db
+		.select({ og: entry.ogAssets })
+		.from(entry)
+		.where(
+			and(
+				eq(entry.kind, target.kind),
+				isNotNull(entry.published),
+				target.kind === 'project' ? eq(entry.slug, target.slug) : undefined
+			)
+		)
+		.limit(1);
+	const og = row?.og;
+	if (!og) return null;
+	const blobs = await db
+		.select({ assetId: mediaBlob.assetId, hash: mediaBlob.hash })
+		.from(mediaBlob)
+		.where(and(inArray(mediaBlob.assetId, [og.en, og['pt-BR']]), eq(mediaBlob.format, 'png')));
+	const path = (assetId: string) => {
+		const blob = blobs.find((b) => b.assetId === assetId);
+		return blob && `/media/${blob.hash}.png`;
+	};
+	const en = path(og.en);
+	const pt = path(og['pt-BR']);
+	return en && pt ? { en, 'pt-BR': pt } : null;
 }
 
 type IndexedAsset = MediaIndex[string];

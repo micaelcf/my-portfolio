@@ -11,6 +11,7 @@ import {
 	getProjectBySlug,
 	getResumeData,
 	listProjects,
+	ogImages,
 	resolverFromIndex
 } from './public.ts';
 import { createEntry, publish, saveDraft, unpublish } from './service.ts';
@@ -175,5 +176,53 @@ describe('public reads', () => {
 			/^\/media\/[0-9a-f]{64}\.avif 640w, \/media\/[0-9a-f]{64}\.avif 1280w$/
 		);
 		expect(portrait?.fallback).toBe(`/media/${avatar.hashes[3]}.webp`);
+	});
+
+	it('og images: per-locale PNG paths of the published entry, null when unset or unpublished', async () => {
+		async function ogAsset(name: string) {
+			const [asset] = await db
+				.insert(mediaAsset)
+				.values({ kind: 'og', originalName: name, width: 1200, height: 630 })
+				.returning({ id: mediaAsset.id });
+			const bytes = Buffer.from(`og-${name}`);
+			const hash = createHash('sha256').update(bytes).digest('hex');
+			await db
+				.insert(mediaBlob)
+				.values({ hash, assetId: asset.id, format: 'png', width: 1200, size: bytes.length, bytes });
+			return { id: asset.id, path: `/media/${hash}.png` };
+		}
+		const [en, pt, profileEn, profilePt] = await Promise.all(
+			['en', 'pt', 'profile-en', 'profile-pt'].map(ogAsset)
+		);
+		const profileId = await entryOf('profile', { ...fixtureDoc('profile'), avatar: null });
+		const withOg = await entryOf('project', project('with-og'));
+		await entryOf('project', project('without-og'));
+		const draftOnly = await entryOf('project', project('draft-only'), false);
+		await db
+			.update(entry)
+			.set({ ogAssets: { en: en.id, 'pt-BR': pt.id } })
+			.where(eq(entry.id, withOg));
+		await db
+			.update(entry)
+			.set({ ogAssets: { en: profileEn.id, 'pt-BR': profilePt.id } })
+			.where(eq(entry.id, profileId));
+		await db
+			.update(entry)
+			.set({ ogAssets: { en: en.id, 'pt-BR': pt.id } })
+			.where(eq(entry.id, draftOnly));
+
+		h.queries.length = 0;
+		expect(await ogImages({ kind: 'project', slug: 'with-og' })).toEqual({
+			en: en.path,
+			'pt-BR': pt.path
+		});
+		expect(await ogImages({ kind: 'profile' })).toEqual({
+			en: profileEn.path,
+			'pt-BR': profilePt.path
+		});
+		expect(await ogImages({ kind: 'project', slug: 'without-og' })).toBeNull();
+		expect(await ogImages({ kind: 'project', slug: 'draft-only' })).toBeNull();
+		expect(await ogImages({ kind: 'project', slug: 'nope' })).toBeNull();
+		expect(h.queries.filter((q) => q.includes('"bytes"'))).toEqual([]);
 	});
 });
