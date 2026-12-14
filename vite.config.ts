@@ -5,6 +5,12 @@ import { playwright } from 'vite-plus/test/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { wuchale } from 'wuchale/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
+import { existsSync } from 'node:fs';
+
+// Every test project (node and browser) and Kit's remote-module transform read server env from
+// `process.env`. Load this repo's .env without overriding what is already set, so explicit
+// overrides (Playwright's `portfolio_e2e`, CI) still win.
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
 	staged: {
