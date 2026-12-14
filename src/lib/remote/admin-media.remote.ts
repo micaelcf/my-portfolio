@@ -8,7 +8,7 @@ import { requireOwner } from '#lib/server/auth/guard.ts';
 import { db } from '#lib/server/db/index.ts';
 import { entry, mediaAsset, mediaBlob, resumeFile } from '#lib/server/db/schema.ts';
 import { resumeStaleness } from '#lib/server/media/resume.ts';
-import { revalidate } from '#lib/server/revalidate.ts';
+import { localizedPages, revalidate } from '#lib/server/revalidate.ts';
 
 export type MediaListItem = {
 	assetId: string;
@@ -32,8 +32,11 @@ export type ResumeSlot = {
 const assetId = v.pipe(v.string(), v.uuid());
 const locale = v.picklist(LOCALES);
 
-/** Pages whose résumé links depend on which locales have a PDF (`HomeVM.resumeLocales`). */
-const RESUME_LINK_PATHS = ['/', '/pt', '/resume', '/pt/resume'];
+/**
+ * Pages whose résumé links depend on which locales have a PDF (`HomeVM.resumeLocales`), in both
+ * locales and with their `__data.json` twins (client navigation reads those, F-02).
+ */
+const RESUME_LINK_PATHS = localizedPages(['/', '/resume']);
 
 const KIND_LABEL: Record<EntryKind, string> = {
 	project: 'project',

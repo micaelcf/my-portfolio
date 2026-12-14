@@ -2,9 +2,9 @@ import { count, eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { completeness } from '#lib/content/completeness.ts';
 import { emptyDoc, type DocByKind, type EntryKind } from '#lib/content/docs.ts';
-import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
+import { FIXTURE_ASSET_IDS, fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { db } from '#lib/server/db/index.ts';
-import { entry } from '#lib/server/db/schema.ts';
+import { entry, mediaAsset } from '#lib/server/db/schema.ts';
 import type { TestDb } from '#lib/server/db/test-db.ts';
 import { generateOg } from '#lib/server/og/generate.ts';
 import { pathsFor, revalidate } from '#lib/server/revalidate.ts';
@@ -44,7 +44,22 @@ afterAll(async () => {
 beforeEach(async () => {
 	vi.clearAllMocks();
 	await db.delete(entry);
+	await db.delete(mediaAsset);
+	// The fixture docs reference these assets; publish checks that they exist.
+	await db.insert(mediaAsset).values(
+		Object.values(FIXTURE_ASSET_IDS).map((id) => ({
+			id,
+			kind: 'image' as const,
+			originalName: id
+		}))
+	);
 });
+
+/** A page in both locales with its `__data.json` twins (written from the check, not the code). */
+function page(en: string): string[] {
+	if (en === '/') return ['/', '/__data.json', '/pt', '/pt/__data.json'];
+	return [en, `${en}/__data.json`, `/pt${en}`, `/pt${en}/__data.json`];
+}
 
 async function draftEntry<K extends EntryKind>(kind: K, doc: DocByKind[K] = fixtureDoc(kind)) {
 	const id = await createEntry(kind);
@@ -111,6 +126,43 @@ describe('content service', () => {
 		expect(generateOg).not.toHaveBeenCalled();
 	});
 
+	it('publish gate refuses media references whose asset no longer exists', async () => {
+		await db.delete(mediaAsset);
+		await db
+			.insert(mediaAsset)
+			.values({ id: FIXTURE_ASSET_IDS.gallery, kind: 'image', originalName: 'kept' });
+		const doc = fixtureDoc('project');
+		doc.gallery.push({
+			assetId: '00000000-0000-4000-8000-00000000dead',
+			alt: { en: 'Gone', 'pt-BR': 'Removida' }
+		});
+		const id = await draftEntry('project', doc);
+
+		expect(await publish(id)).toEqual({
+			ok: false,
+			reason: 'incomplete',
+			missing: [
+				{ path: 'cover.assetId', locale: null },
+				{ path: 'gallery.1.assetId', locale: null }
+			]
+		});
+		expect((await row(id)).published).toBeNull();
+		expect(revalidate).not.toHaveBeenCalled();
+
+		const profile = await draftEntry('profile');
+		expect(await publish(profile)).toEqual({
+			ok: false,
+			reason: 'incomplete',
+			missing: [{ path: 'avatar.assetId', locale: null }]
+		});
+		const experience = await draftEntry('experience');
+		expect(await publish(experience)).toEqual({
+			ok: false,
+			reason: 'incomplete',
+			missing: [{ path: 'companyLogo.assetId', locale: null }]
+		});
+	});
+
 	it('publish copies a complete draft into published, with publishedAt and slug', async () => {
 		const doc = fixtureDoc('project');
 		const id = await draftEntry('project', doc);
@@ -173,7 +225,7 @@ describe('content service', () => {
 	describe('transitions', () => {
 		it('unpublish nulls published, publishedAt and slug', async () => {
 			const id = await publishedEntry('project');
-			await unpublish(id);
+			expect(await unpublish(id)).toEqual({ ok: true, failed: [] });
 			const after = await row(id);
 			expect(after.published).toBeNull();
 			expect(after.publishedAt).toBeNull();
@@ -204,8 +256,42 @@ describe('content service', () => {
 			expect(await row(id)).toBeDefined();
 
 			await unpublish(id);
-			await deleteEntry(id);
+			expect(await deleteEntry(id)).toEqual({ ok: true });
 			expect(await row(id)).toBeUndefined();
+		});
+
+		it('refuses to unpublish or delete an experience that published projects link to', async () => {
+			const experienceId = await publishedEntry('experience');
+			const linked = fixtureDoc('project');
+			linked.experienceId = experienceId;
+			const projectId = await publishedEntry('project', linked);
+			vi.clearAllMocks();
+
+			const refused = { ok: false, reason: 'linked_projects', slugs: ['edge-dns-console'] };
+			expect(await unpublish(experienceId)).toEqual(refused);
+			expect((await row(experienceId)).published).toEqual(fixtureDoc('experience'));
+			expect(revalidate).not.toHaveBeenCalled();
+
+			// A pre-fix state: the experience is unpublished while a published project still links it.
+			await db
+				.update(entry)
+				.set({ published: null, publishedAt: null })
+				.where(eq(entry.id, experienceId));
+			expect(await deleteEntry(experienceId)).toEqual(refused);
+			expect(await row(experienceId)).toBeDefined();
+
+			await unpublish(projectId);
+			expect(await deleteEntry(experienceId)).toEqual({ ok: true });
+			expect(await row(experienceId)).toBeUndefined();
+		});
+
+		it('unpublishes an experience once no published project links it', async () => {
+			const experienceId = await publishedEntry('experience');
+			const linked = fixtureDoc('project');
+			linked.experienceId = experienceId;
+			await draftEntry('project', linked); // draft link only
+			expect(await unpublish(experienceId)).toEqual({ ok: true, failed: [] });
+			expect((await row(experienceId)).published).toBeNull();
 		});
 	});
 
@@ -215,9 +301,21 @@ describe('content service', () => {
 			await publish(id);
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			expect(revalidate).toHaveBeenCalledWith(
-				pathsFor({ kind: 'project', slug: 'edge-dns-console', previousSlug: null })
+				pathsFor({ kind: 'project', slug: 'edge-dns-console', previousSlug: null }),
+				{ gone: [] }
 			);
 			expect(generateOg).toHaveBeenCalledWith(id);
+		});
+
+		it('unpublish revalidates the old paths and expects the project page to be gone', async () => {
+			const id = await publishedEntry('project');
+			vi.clearAllMocks();
+
+			await unpublish(id);
+			expect(revalidate).toHaveBeenCalledTimes(1);
+			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
+			expect(paths).toEqual(pathsFor({ kind: 'project', slug: 'edge-dns-console' }));
+			expect([...(options?.gone ?? [])].sort()).toEqual(page('/projects/edge-dns-console').sort());
 		});
 
 		it('includes the previous slug when a published project changes slug', async () => {
@@ -235,7 +333,9 @@ describe('content service', () => {
 			});
 			expect(expected).toContain('/pt/projects/edge-dns-console');
 			expect(revalidate).toHaveBeenCalledTimes(1);
-			expect(revalidate).toHaveBeenCalledWith(expected);
+			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
+			expect(paths).toEqual(expected);
+			expect([...(options?.gone ?? [])].sort()).toEqual(page('/projects/edge-dns-console').sort());
 		});
 
 		it('includes the pages of published projects linked to an experience', async () => {
@@ -248,7 +348,8 @@ describe('content service', () => {
 			await publish(experienceId);
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			expect(revalidate).toHaveBeenCalledWith(
-				pathsFor({ kind: 'experience', projectSlugs: ['edge-dns-console'] })
+				pathsFor({ kind: 'experience', projectSlugs: ['edge-dns-console'] }),
+				{ gone: [] }
 			);
 		});
 
@@ -315,7 +416,7 @@ describe('content service', () => {
 			expect((await row(id)).featured).toBe(true);
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			expect([...vi.mocked(revalidate).mock.calls[0][0]].sort()).toEqual(
-				['/', '/pt', '/projects', '/pt/projects'].sort()
+				[...page('/'), ...page('/projects')].sort()
 			);
 
 			await setFeatured(id, false);

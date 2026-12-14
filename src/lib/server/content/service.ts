@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { completeness, type MissingField } from '#lib/content/completeness.ts';
 import {
@@ -6,13 +6,22 @@ import {
 	emptyDoc,
 	type DocByKind,
 	type EntryKind,
+	type ExperienceDoc,
+	type MediaRef,
+	type ProfileDoc,
 	type ProjectDoc
 } from '#lib/content/docs.ts';
 import { publishedProjectSlugs } from '#lib/server/content/public.ts';
 import { db } from '#lib/server/db/index.ts';
-import { entry } from '#lib/server/db/schema.ts';
+import { entry, mediaAsset } from '#lib/server/db/schema.ts';
 import { generateOg } from '#lib/server/og/generate.ts';
-import { pathsFor, revalidate, type Change } from '#lib/server/revalidate.ts';
+import {
+	gonePathsFor,
+	localizedPages,
+	pathsFor,
+	revalidate,
+	type Change
+} from '#lib/server/revalidate.ts';
 
 // Draft → published → unpublished under the completeness gate (contract/boundaries.md "Publish").
 // DB work happens in one transaction; OG and revalidation run after commit and never roll back.
@@ -27,8 +36,13 @@ export type PublishResult =
 	| { ok: false; reason: 'incomplete'; missing: MissingField[] }
 	| { ok: false; reason: 'slug_taken' | 'experience_unpublished' };
 
+/** An experience that published projects still link to cannot be unpublished or deleted. */
+export type LinkedProjects = { ok: false; reason: 'linked_projects'; slugs: string[] };
+export type UnpublishResult = ({ ok: true } & Revalidation) | LinkedProjects;
+export type DeleteResult = { ok: true } | LinkedProjects;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PROJECT_LIST_PATHS = ['/', '/pt', '/projects', '/pt/projects'];
+const PROJECT_LIST_PATHS = localizedPages(['/', '/projects']);
 const SLUG_INDEX = 'entry_project_slug_uq';
 
 export async function createEntry<K extends EntryKind>(kind: K): Promise<string> {
@@ -76,13 +90,58 @@ async function affectedProjectSlugs(tx: Tx, kind: EntryKind, id: string) {
 	return [];
 }
 
+/** Published projects linking this experience; unpublish/delete must leave none dangling. */
+async function linkedProjects(tx: Tx, kind: EntryKind, id: string): Promise<LinkedProjects | null> {
+	if (kind !== 'experience') return null;
+	const slugs = await publishedProjectSlugs(id, tx);
+	return slugs.length > 0 ? { ok: false, reason: 'linked_projects', slugs } : null;
+}
+
 async function isPublishedExperience(tx: Tx, id: string): Promise<boolean> {
 	if (!UUID.test(id)) return false;
+	// FOR SHARE: a concurrent unpublish of the experience (FOR UPDATE) cannot interleave.
 	const [row] = await tx
 		.select({ id: entry.id })
 		.from(entry)
-		.where(and(eq(entry.id, id), eq(entry.kind, 'experience'), isNotNull(entry.published)));
+		.where(and(eq(entry.id, id), eq(entry.kind, 'experience'), isNotNull(entry.published)))
+		.for('share');
 	return row !== undefined;
+}
+
+function mediaRefs(kind: EntryKind, doc: DocByKind[EntryKind]): [string, MediaRef | null][] {
+	if (kind === 'project') {
+		const project = doc as ProjectDoc;
+		return [
+			['cover', project.cover],
+			...project.gallery.map((ref, i): [string, MediaRef] => [`gallery.${i}`, ref])
+		];
+	}
+	if (kind === 'experience') return [['companyLogo', (doc as ExperienceDoc).companyLogo]];
+	if (kind === 'profile') return [['avatar', (doc as ProfileDoc).avatar]];
+	return [];
+}
+
+/** `<path>.assetId` for every MediaRef whose asset does not exist (e.g. deleted in another tab). */
+async function missingMedia(
+	tx: Tx,
+	kind: EntryKind,
+	doc: DocByKind[EntryKind]
+): Promise<MissingField[]> {
+	const refs = mediaRefs(kind, doc).flatMap(([path, ref]) => (ref ? [{ path, ref }] : []));
+	const ids = [...new Set(refs.map(({ ref }) => ref.assetId).filter((id) => UUID.test(id)))];
+	// FOR SHARE: the media delete guard (FOR UPDATE) waits for this publish, then sees the reference.
+	const found =
+		ids.length === 0
+			? []
+			: await tx
+					.select({ id: mediaAsset.id })
+					.from(mediaAsset)
+					.where(inArray(mediaAsset.id, ids))
+					.for('share');
+	const present = new Set(found.map((row) => row.id));
+	return refs
+		.filter(({ ref }) => !present.has(ref.assetId))
+		.map(({ path }) => ({ path: `${path}.assetId`, locale: null }));
 }
 
 /** A concurrent publish took the slug between our check and our commit. */
@@ -98,11 +157,11 @@ function isSlugConflict(error: unknown): boolean {
 	);
 }
 
-async function revalidateSafely(paths: string[]): Promise<string[]> {
+async function revalidateSafely(paths: string[], gone: string[] = []): Promise<string[]> {
 	try {
-		return (await revalidate(paths)).failed;
+		return (await revalidate(paths, { gone })).failed;
 	} catch (error) {
-		console.error('Revalidation failed', error);
+		console.error(`Revalidation failed for: ${paths.join(', ')}`, error);
 		return paths;
 	}
 }
@@ -114,6 +173,8 @@ export async function publish(id: string): Promise<PublishResult> {
 			const row = await lockEntry(tx, id);
 			const gate = completeness(row.kind, row.draft);
 			if (!gate.ok) return { ok: false, reason: 'incomplete', missing: gate.missing } as const;
+			const missing = await missingMedia(tx, row.kind, row.draft);
+			if (missing.length > 0) return { ok: false, reason: 'incomplete', missing } as const;
 
 			let slug: string | null = null;
 			if (row.kind === 'project') {
@@ -155,24 +216,33 @@ export async function publish(id: string): Promise<PublishResult> {
 	} catch (error) {
 		console.error(`OG generation failed for entry ${id}`, error);
 	}
-	return { ok: true, failed: await revalidateSafely(pathsFor(change)) };
+	return { ok: true, failed: await revalidateSafely(pathsFor(change), gonePathsFor(change)) };
 }
 
-/** Removes the public snapshot (and the project slug), then revalidates the old paths. */
-export async function unpublish(id: string): Promise<Revalidation> {
-	const change = await db.transaction(async (tx) => {
+/**
+ * Removes the public snapshot (and the project slug), then revalidates the old paths. Refused for
+ * an experience that published projects still link to.
+ */
+export async function unpublish(id: string): Promise<UnpublishResult> {
+	const outcome = await db.transaction(async (tx) => {
 		const row = await lockEntry(tx, id);
+		const linked = await linkedProjects(tx, row.kind, id);
+		if (linked) return linked;
 		await tx
 			.update(entry)
 			.set({ published: null, publishedAt: null, slug: null })
 			.where(eq(entry.id, id));
-		return {
+		const change: Change = {
 			kind: row.kind,
 			slug: row.slug,
+			unpublished: true,
 			projectSlugs: await affectedProjectSlugs(tx, row.kind, id)
 		};
+		return { ok: true, change } as const;
 	});
-	return { failed: await revalidateSafely(pathsFor(change)) };
+	if (!outcome.ok) return outcome;
+	const { change } = outcome;
+	return { ok: true, failed: await revalidateSafely(pathsFor(change), gonePathsFor(change)) };
 }
 
 /** Resets the working copy to the published snapshot. */
@@ -213,11 +283,17 @@ export async function setFeatured(id: string, featured: boolean): Promise<Revali
 	return { failed: await revalidateSafely(PROJECT_LIST_PATHS) };
 }
 
-/** Deletes an entry that has no published snapshot; published entries must be unpublished first. */
-export async function deleteEntry(id: string): Promise<void> {
-	await db.transaction(async (tx) => {
+/**
+ * Deletes an entry that has no published snapshot; published entries must be unpublished first.
+ * Refused for an experience that published projects still link to.
+ */
+export async function deleteEntry(id: string): Promise<DeleteResult> {
+	return db.transaction(async (tx) => {
 		const row = await lockEntry(tx, id);
 		if (row.published !== null) throw new Error(`Entry ${id} is published; unpublish it first`);
+		const linked = await linkedProjects(tx, row.kind, id);
+		if (linked) return linked;
 		await tx.delete(entry).where(eq(entry.id, id));
+		return { ok: true } as const;
 	});
 }
