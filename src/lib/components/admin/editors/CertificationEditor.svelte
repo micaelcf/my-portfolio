@@ -1,0 +1,61 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { untrack } from 'svelte';
+	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
+	import EntryEditor from '../EntryEditor.svelte';
+	import LocalizedField from '../LocalizedField.svelte';
+	import TextField from '../TextField.svelte';
+
+	let { entry }: { entry: EditorEntry<'certification'> } = $props();
+
+	let doc = $state(untrack(() => structuredClone(entry.draft)));
+</script>
+
+<EntryEditor
+	id={entry.id}
+	kind="certification"
+	bind:doc
+	published={entry.published}
+	title={doc.name.en || doc.issuer || 'Untitled certification'}
+>
+	{#snippet back()}
+		<a href={resolve('/admin/certifications')} class="text-sm text-muted hover:text-fg"
+			>← Certifications</a
+		>
+	{/snippet}
+
+	<section class="grid gap-4 rounded-lg border border-border bg-surface p-5">
+		<LocalizedField bind:value={doc.name} label="Name" path="name" />
+		<TextField
+			id="field-issuer"
+			label="Issuer"
+			bind:value={() => doc.issuer, (next) => (doc.issuer = next ?? '')}
+		/>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<TextField
+				id="field-issued-at"
+				label="Issued"
+				placeholder="YYYY-MM"
+				inputmode="numeric"
+				bind:value={() => doc.issuedAt, (next) => (doc.issuedAt = next ?? '')}
+			/>
+			<TextField
+				id="field-expires-at"
+				label="Expires"
+				placeholder="YYYY-MM"
+				inputmode="numeric"
+				nullable
+				hint="Leave empty if it does not expire."
+				bind:value={doc.expiresAt}
+			/>
+		</div>
+		<TextField
+			id="field-credential-url"
+			label="Credential URL"
+			type="url"
+			placeholder="https://"
+			nullable
+			bind:value={doc.credentialUrl}
+		/>
+	</section>
+</EntryEditor>
