@@ -490,6 +490,21 @@ The scouts checked these against the actual libraries. Each one corrects the dec
 - **Q20**: wuchale's client runtime has one global locale, so the preview shows one locale at a time with a toggle.
 - **OG images (interviewer decision)**: satori → sharp. resvg is dropped.
 
+## Amendments — Stage 4 build and Stage 5 audit (2026-12-14)
+
+These came from building the feature and from audit round 1, which the owner closed without a verify round. Each entry corrects the decision it names. Details, commits and proofs are in `.ef/portfolio-v1/log.md`.
+
+- **Q1 / P2**: the letter spring springs only the **name** (not the whole greeting) and loads after idle, with a fine pointer and no reduced motion. The greeting is "Hi, I'm {name}." from `ProfileDoc.name`, not a hard-coded "Micael".
+- **Q6 / R1**: wuchale stays. @wuchale/svelte gives `.svelte.ts` files no runtime inside functions, so `wuchale.config.js` maps `.svelte.ts` to `.svelte.js` for both reactive deciders. SVG keywords like `SourceGraphic` must not be extracted.
+- **Q9**: the budget is now **enforced in CI**: `.github/workflows/ci.yml` runs the gates, unit tests on Postgres 17, js-budget and Lighthouse on every push. The latest local run: first-load JS 159.4 KB gzip; `/` perf 98 with LCP 2.0 s; the case study perf 100. The local gate never had a real avatar, so re-measure after the first deploy.
+- **Q11**: `/resume` links the résumé PDFs that exist, as well as the home Now strip.
+- **Q14**: **supersedes "token from a remote `query`".** The token comes from a remote **`command`**: a cached query read could return a stale token. The form never submits before the token reaches the 3 s minimum, refreshes it hourly while open, and renders only after hydration; a `<noscript>` notice points to the email link. `sendContact` is `form('unchecked')`, validating inside the visitor's locale.
+- **Q18**: analytics was wired but never injected. The root layout now calls `inject()` and `injectSpeedInsights()` (not the `/sveltekit` entries, which need the removed `$app/stores`). `/admin` traffic is dropped before sending.
+- **Q20**: the live preview covers **every** content kind (profile → Hero + Now strip; experience; education, certification and skill sections), with an error boundary.
+- **Q21**: revalidation must hit each page's `__data.json` twin as well, because adapter-vercel caches it as its own ISR entry. Experience changes also refresh `/projects`. Expected 404s (unpublish, old slug) are not failures. Publish refuses missing media references, and unpublishing or deleting an experience still linked by published projects is refused (`linked_projects`).
+- **Testing (I2)**: Obscura has no `DataTransfer`, no sequential focus navigation, no `:focus-visible`, writes `disabled="false"` as an attribute, and does not hydrate the backoffice. Admin, upload, keyboard and axe e2e run on the installed Edge (`@chromium`).
+- **Local safety (machine)**: shells here export another project's `DATABASE_URL`. The seed resets only `portfolio*` databases, and drizzle and e2e read this repo's `.env` first; an explicit `DIRECT_DATABASE_URL` wins for production migrations.
+
 ## Decision matrix
 
 | Q    | Topic                                          | Stage 2 anchor                                      |

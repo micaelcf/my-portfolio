@@ -53,3 +53,11 @@ Everything here needs the owner's go-ahead. These are the items no local proof c
 
 - [ ] Run `backup.yml` manually (`workflow_dispatch`) and download the artifact.
 - [ ] Decrypt it with `gpg --decrypt`, then `pg_restore --list` it to confirm the dump is readable.
+
+## 6. Added by the Stage 5 audit
+
+- [ ] **Client navigation after publish (F-02).** Publish a title change, then without reloading navigate client-side (header nav, locale switch, card click). The new title must show, which proves the `__data.json` twins were revalidated.
+- [ ] **Unpublished case study is really gone (F-10).** After an unpublish, `curl -I https://micaelcf.tech/projects/<slug>` and `…/__data.json` must not be a cached 200. This matters most for NDA work.
+- [ ] **CI's first run (F-11).** Check that the runner has Chrome at `/usr/bin/google-chrome` and Edge for the browser unit tests, that Bun 1.4.5 installs, and that Lighthouse passes headless. If Chrome's sandbox fails, add a CI-only flag in `scripts/lighthouse.mjs`.
+- [ ] **Backups on a public repo (Q-2).** GitHub disables scheduled workflows after 60 days of no activity. Either keep the repo private or add a keepalive.
+- [ ] **LCP with the real portrait.** Local LCP on `/` reached 2.0 s without an avatar. Re-check on production with the real photo; the budget is < 2.5 s.

@@ -282,3 +282,76 @@ Notes:
 - **The backup workflow passes the passphrase via `--passphrase-fd 3`**, never on the command line.
 - **`drizzle.config.ts` URL precedence:** an explicit `DIRECT_DATABASE_URL` comes first, then `.env`, then the ambient `DATABASE_URL`. This makes production migrations possible without letting a foreign shell `DATABASE_URL` win.
 - I wrote `deploy-smoke.md`; it needs the owner's go-ahead.
+
+## Stage 5 — audit round 1 (2026-12-14) — FAIL, 3 blockers
+
+Auditor: a separate `reviewer` agent (`Stage5Audit`), read-only, over `385d249..HEAD` and every RF. The full report is the agent's output. It recomputed the Coverage join: all 44 RFs have checks, and every `-g`/`-t` filter matches its spec.
+
+| Id   | Rank    | Finding                                                                                                                                                                                 | Owner           |
+| ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| F-01 | blocker | ContactForm submits right after a token refresh; the server sees a token under 3 s old, so a real message is silently dropped as a bot. No-JS posts an empty token. C81's fake hides it | S7              |
+| F-02 | blocker | `pathsFor` never revalidates the `__data.json` ISR twin, so client navigation stays stale after a publish. C53 pins the incomplete sets                                                 | S5              |
+| F-03 | blocker | Vercel Analytics and Speed Insights are never injected; `window.va` is undefined, so all events are no-ops. C46 mocked the SDK                                                          | lead            |
+| F-04 | major   | experience changes don't revalidate `/projects` (company on cards)                                                                                                                      | S5              |
+| F-05 | major   | `<html lang>` doesn't follow a client-side locale switch                                                                                                                                | S8              |
+| F-06 | major   | `/resume` offers no PDF download                                                                                                                                                        | S8              |
+| F-07 | major   | live preview exists for projects only (1 of 6 kinds), against Q20 / RF-026                                                                                                              | S9              |
+| F-08 | minor   | unpublishing or deleting an experience linked by published projects breaks the schema invariant                                                                                         | S5 (+ S9 toast) |
+| F-09 | minor   | publish doesn't verify that MediaRef assets exist                                                                                                                                       | S5              |
+| F-10 | minor   | expected 404s (unpublish, slug change) reported as revalidation failures                                                                                                                | S5              |
+| F-11 | minor   | RF-009 "enforced in CI", but there is no CI workflow                                                                                                                                    | S11             |
+| F-12 | minor   | `@sveltejs/kit` was `^3.2.0`, not exactly `3.5.2`                                                                                                                                       | lead            |
+| F-13 | minor   | revalidation failures are not logged, although the Swept observability row claims they are                                                                                              | S5              |
+| F-14 | nit     | LetterSpring is in first load and springs the whole greeting, not only the name                                                                                                         | S8              |
+
+Questions, not acted on:
+
+- **Q-1:** Obscura admin hydration. Probably an engine gap; no product defect found.
+- **Q-2:** GitHub disables scheduled workflows on public repos after 60 days without activity. The repo has no remote yet; this goes on the deploy checklist.
+
+Lead fixes:
+
+- **F-03:** `src/routes/+layout.svelte` calls `inject()` and `injectSpeedInsights()` on mount (not the `/sveltekit` entries, which need the removed `$app/stores`). A `beforeSend` drops `/admin` traffic. The guard `src/routes/analytics.e2e.ts` asserts `window.va` and `window.si` are functions after hydration.
+- **F-12:** Kit is pinned to `3.5.2`.
+
+Remediation went back to the owning builders, which still have their slice context. The verdict goes to the orchestrator, never to a builder; builders received findings only.
+
+## Stage 5 — remediation of round 1 (2026-12-14); verify round skipped at the owner's request
+
+The owner said "no need for ef audit now", so no verify round ran. **The fixes below are proven by their own guards and the gates, not by an independent audit.** Status per finding:
+
+| Id   | Status                | Fix and guard                                                                                                                                                                                                                                     | Commit               |
+| ---- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| F-01 | fixed (self-reported) | `contactToken` is a `command`; the form waits out `MIN_FILL_MS`, refreshes hourly and renders only after hydration. Guard: a ContactForm browser spec with a fake endpoint that applies the real age rule; it fails 4/6 against the old component | `f836462`            |
+| F-02 | fixed                 | `localizedPages()` adds every page's `__data.json` twin; C53 asserts the twins. The résumé revalidation in `admin-media.remote.ts` uses it too                                                                                                    | `df50673`            |
+| F-03 | fixed                 | root layout `inject()` + `injectSpeedInsights()`; guard `analytics.e2e.ts` (`window.va`/`window.si`)                                                                                                                                              | `4b64832`            |
+| F-04 | fixed                 | `pathsFor('experience')` includes `/projects`                                                                                                                                                                                                     | `df50673`            |
+| F-05 | fixed                 | `[[lang=lang]]/+layout.svelte` syncs `documentElement.lang`; C92 asserts it after client-side switches                                                                                                                                            | `05c7502`            |
+| F-06 | fixed                 | `resumeLocales` in `ResumeVM`; `/resume` renders `ResumeLinks`; C91 covers present and absent                                                                                                                                                     | `05c7502`            |
+| F-07 | fixed                 | `PreviewPane` covers all six kinds; three new e2e tests (profile, experience, skill group)                                                                                                                                                        | `e7d87ee`            |
+| F-08 | fixed                 | `linked_projects` refusal in the service, plus an admin toast; spec + e2e                                                                                                                                                                         | `df50673`, `e7d87ee` |
+| F-09 | fixed                 | publish verifies MediaRef assets under `FOR SHARE`                                                                                                                                                                                                | `df50673`            |
+| F-10 | fixed                 | `revalidate(paths, { gone })` accepts a 404 only on gone paths                                                                                                                                                                                    | `df50673`            |
+| F-11 | fixed (unrun)         | `.github/workflows/ci.yml`; `verify-workflows.mjs` checks 13 clauses. **It has never run on GitHub Actions**                                                                                                                                      | `a1f78dd`            |
+| F-12 | fixed                 | Kit pinned to `3.5.2`                                                                                                                                                                                                                             | `4b64832`            |
+| F-13 | fixed                 | `revalidate()` logs failed paths once per call                                                                                                                                                                                                    | `df50673`            |
+| F-14 | fixed                 | only the name springs; LetterSpring loads after idle                                                                                                                                                                                              | `05c7502`            |
+
+Gates after the last edit:
+
+- `vp check`: 0 errors. I fixed 3 spec lint errors and a JSDoc type error at the boundary.
+- `vp run check`: 0 errors over 2715 files.
+- `vp test --run`: 38 files, 270/270.
+- `html-guard`: passing.
+- `verify-workflows.mjs`: backup 12/12, ci 13/13.
+- Full Playwright on the build: **51/51**.
+- `verify-build.ts`: runtime (59 functions), isr, media-isr, and js-budget (**159.4 KB** gzip, up from 151.7 KB because of the analytics loaders and previews).
+- Lighthouse: `/` perf 98 with **LCP 2013 ms** (budget 2500; earlier runs 0.9–1.85 s); the case study perf 100 with LCP 904 ms.
+
+Boundary fix: `vite.config.ts` loads `.env` into `process.env` without overriding. Kit's remote transform in the browser test project failed with `env_invalid` on a cold cache, and `test-db` failed intermittently with "TEST_DATABASE_URL is not set". Explicit overrides (Playwright's `portfolio_e2e`, CI) still win.
+
+Still open:
+
+- **Q-1:** Obscura admin hydration. Probably an engine gap.
+- **Q-2:** backup schedule keepalive if the repo becomes public.
+- Both are in `deploy-smoke.md`, along with the audit's deploy-only checks.
