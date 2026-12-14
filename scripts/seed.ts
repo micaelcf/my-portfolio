@@ -48,6 +48,13 @@ if (!LOCAL_HOSTS.includes(serverUrl.hostname)) {
 }
 const targetUrl = new URL(serverUrl);
 if (target === 'e2e') targetUrl.pathname = `/${E2E_DATABASE}`;
+// Shells on this machine export other projects' DATABASE_URL (a local 5432 passes the host check):
+// only ever reset this project's databases.
+for (const url of [serverUrl, targetUrl]) {
+	if (!/^\/portfolio(_[a-z0-9]+)?$/.test(url.pathname)) {
+		throw new Error(`Refusing to reset "${url.pathname.slice(1)}": not a portfolio database`);
+	}
+}
 
 async function withSql<T>(url: URL, run: (sql: postgres.Sql) => Promise<T>): Promise<T> {
 	const sql = postgres(url.href, { max: 1, onnotice: () => {} });
