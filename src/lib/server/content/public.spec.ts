@@ -165,6 +165,9 @@ describe('public reads', () => {
 		expect(home.featured).toEqual([first, second]);
 		expect(home.skills).toEqual([skills]);
 		expect(home.resumeLocales).toEqual(['pt-BR']);
+		expect((await getResumeData()).resumeLocales).toEqual(['pt-BR']);
+		await db.delete(resumeFile);
+		expect((await getResumeData()).resumeLocales).toEqual([]);
 		for (const asset of [avatar, logo, coverA, coverB]) {
 			expect(home.mediaIndex[asset.id]?.blobs.map((b) => b.hash).sort()).toEqual(
 				[...asset.hashes].sort()

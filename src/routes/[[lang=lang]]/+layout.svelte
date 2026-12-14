@@ -20,6 +20,11 @@
 
 	const current = $derived(pageFromRoute(page.route.id, page.params));
 
+	// SSR sets `<html lang>` (hooks); client-side locale switches must keep it in sync (WCAG 3.1.1).
+	$effect(() => {
+		document.documentElement.lang = data.locale;
+	});
+
 	let Cursor = $state<Component<{ pathname: string }>>();
 
 	$effect(() => {

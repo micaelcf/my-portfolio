@@ -205,19 +205,22 @@ export async function listProjects(): Promise<{
 }
 
 export async function getResumeData(): Promise<ResumeInput & { mediaIndex: MediaIndex }> {
-	const [profile, experiences, education, certifications, skills] = await Promise.all([
+	const [profile, experiences, education, certifications, skills, resumeRows] = await Promise.all([
 		publishedProfile(),
 		publishedOf('experience'),
 		publishedOf('education'),
 		publishedOf('certification'),
-		publishedOf('skill_group')
+		publishedOf('skill_group'),
+		db.select({ locale: resumeFile.locale }).from(resumeFile)
 	]);
+	const present = new Set(resumeRows.map((r) => r.locale));
 	return {
 		profile,
 		experiences: docs<ExperienceDoc>(experiences),
 		education: docs<EducationDoc>(education),
 		certifications: docs<CertificationDoc>(certifications),
 		skills: docs<SkillGroupDoc>(skills),
+		resumeLocales: LOCALES.filter((locale) => present.has(locale)),
 		mediaIndex: await mediaIndexFor([
 			...refsOf(profile),
 			...experiences.flatMap((r) => refsOf(r.doc))

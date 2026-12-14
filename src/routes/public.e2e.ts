@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { request as playwrightRequest } from '@playwright/test';
 import postgres from 'postgres';
 import sharp from 'sharp';
 import { fixtureDoc } from '../lib/content/__fixtures__/docs.ts';
@@ -8,6 +10,7 @@ import { expect, test } from '../e2e/fixtures.ts';
 declare global {
 	interface Window {
 		__viewTransitions?: number;
+		__clientNav?: boolean;
 	}
 }
 
@@ -105,8 +108,68 @@ test('projects: index lists published only, case study renders, unknown slug is 
 	await expect(page.locator('[data-error-page] h1')).toHaveText('Página não encontrada');
 });
 
+/** Uploads a PDF through the real endpoint as the seeded owner; returns its asset id. */
+async function uploadPdf(bytes: Buffer, name: string): Promise<string> {
+	const cookie = JSON.parse(readFileSync('.data/e2e-session.json', 'utf8')) as {
+		name: string;
+		value: string;
+	};
+	const api = await playwrightRequest.newContext({
+		baseURL: ORIGIN,
+		extraHTTPHeaders: { cookie: `${cookie.name}=${cookie.value}`, origin: ORIGIN }
+	});
+	try {
+		const response = await api.post('/api/admin/media', {
+			multipart: { file: { name, mimeType: 'application/pdf', buffer: bytes } }
+		});
+		expect(response.status(), await response.text()).toBe(200);
+		const { assetId } = (await response.json()) as { assetId: string };
+		return assetId;
+	} finally {
+		await api.dispose();
+	}
+}
+
 test('resume: experiences, education, the certification and skill groups', async ({ page }) => {
-	await page.goto('/resume');
+	// Download links follow `resume_file`: none while no PDF exists, one per uploaded locale after.
+	// Rows are removed and put back (same assets) so the test does not depend on run order.
+	const sql = postgres(process.env.DATABASE_URL ?? '', { max: 1, onnotice: () => {} });
+	type ResumeRow = { locale: string; asset_id: string; uploaded_at: Date };
+	const saved = await sql<ResumeRow[]>`
+		delete from resume_file returning locale, asset_id, uploaded_at`;
+	let restored = false;
+	const restore = async (rows: ResumeRow[]) => {
+		if (rows.length > 0) {
+			await sql`insert into resume_file ${sql(rows, 'locale', 'asset_id', 'uploaded_at')}
+				on conflict (locale) do nothing`;
+		}
+		restored = true;
+	};
+	try {
+		await page.goto('/resume');
+		await expect(page.locator('[data-resume-section="experience"]')).toBeVisible();
+		await expect(page.locator('[data-resume-downloads]')).toHaveCount(0);
+
+		if (saved.length === 2) await restore(saved);
+		else {
+			const fresh: ResumeRow[] = [];
+			for (const locale of ['en', 'pt-BR']) {
+				const pdf = Buffer.from(`%PDF-1.4\n% e2e résumé ${locale}\n%%EOF\n`, 'utf8');
+				const assetId = await uploadPdf(pdf, `resume-${locale}.pdf`);
+				fresh.push({ locale, asset_id: assetId, uploaded_at: new Date() });
+			}
+			await restore(fresh);
+		}
+		await page.goto('/resume');
+		const paths = await page
+			.locator('[data-resume-downloads] a')
+			.evaluateAll((links: HTMLAnchorElement[]) => links.map((a) => new URL(a.href).pathname));
+		expect(paths.toSorted(byText)).toEqual(['/pt/resume.pdf', '/resume.pdf']);
+	} finally {
+		if (!restored) await restore(saved);
+		await sql.end();
+	}
+
 	const experience = page.locator('[data-resume-section="experience"]');
 	for (const company of ['Acme Cloud', 'Northwind Payments', 'Globex']) {
 		await expect(experience).toContainText(company);
@@ -157,9 +220,15 @@ test('locale links: switcher maps to the same project; hreflang and canonical ar
 		canonical: [en]
 	});
 
+	// Client-side switch (the marker survives only without a full reload): `<html lang>` must follow.
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await page.waitForLoadState('networkidle');
+	await page.evaluate(() => (window.__clientNav = true));
 	await toPt.click();
 	await expect(page).toHaveURL(new RegExp(`/pt/projects/${SLUG}$`));
 	await expect(page.locator('h1')).toHaveText(project.title['pt-BR']);
+	expect(await page.evaluate(() => window.__clientNav)).toBe(true);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
 	expect(await head()).toEqual({
 		alternates: { en, 'pt-BR': pt, 'x-default': en },
 		canonical: [pt]
@@ -168,6 +237,11 @@ test('locale links: switcher maps to the same project; hreflang and canonical ar
 	expect(await toEn.evaluate((a: HTMLAnchorElement) => new URL(a.href).pathname)).toBe(
 		`/projects/${SLUG}`
 	);
+	await toEn.click();
+	await expect(page).toHaveURL(new RegExp(`/projects/${SLUG}$`));
+	await expect(page.locator('h1')).toHaveText(project.title.en);
+	expect(await page.evaluate(() => window.__clientNav)).toBe(true);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
 test.describe('pt browser', () => {

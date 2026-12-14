@@ -4,14 +4,16 @@
 	only, so docking never shifts layout). The Now strip forms its bottom edge.
 -->
 <script lang="ts">
+	import type { Component } from 'svelte';
 	import type { HomeVM } from '#lib/content/view-models.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
 	import Pill from '#lib/components/ui/Pill.svelte';
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
-	import LetterSpring from '#lib/motion/LetterSpring.svelte';
 	import { magnetic } from '#lib/motion/magnetic.ts';
+	import { finePointerQuery, reducedMotionQuery } from '#lib/motion/preferences.ts';
 	import NowStrip from './NowStrip.svelte';
 	import Portrait from './Portrait.svelte';
+	import { whenIdle } from './idle.ts';
 
 	interface Props {
 		vm: HomeVM;
@@ -25,6 +27,27 @@
 	let { vm, locale, settled = false, springPaused = false }: Props = $props();
 
 	const greeting = $derived(`Hi, I'm ${vm.profile.name}.`);
+	const nameWords = $derived(vm.profile.name.split(/\s+/).filter((word) => word.length > 0));
+
+	type SpringComponent = Component<{ text: string; as?: 'span'; paused?: boolean }>;
+	let Spring = $state<SpringComponent>();
+
+	// RF-054: only the name springs. The effect is its own chunk, loaded after idle and only where
+	// it can run (fine pointer, no reduced motion). Until then the server-rendered letters (same
+	// structure and metrics as LetterSpring's) stay as they are, so the swap never shifts layout.
+	$effect(() => {
+		if (Spring || !finePointerQuery.current || reducedMotionQuery.current) return;
+		let cancelled = false;
+		const cancel = whenIdle(() => {
+			void import('#lib/motion/LetterSpring.svelte').then((module) => {
+				if (!cancelled) Spring = module.default;
+			});
+		});
+		return () => {
+			cancelled = true;
+			cancel();
+		};
+	});
 </script>
 
 <section class="hero relative flex min-h-[calc(100svh-4rem)] flex-col" data-hero>
@@ -36,11 +59,22 @@
 				<Pill tone="accent">{vm.profile.availability}</Pill>
 			{/if}
 			<div data-cursor-zone>
-				<LetterSpring
-					text={greeting}
-					paused={springPaused}
+				<h1
+					aria-label={greeting}
 					class="text-[clamp(2.6rem,7vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-fg"
-				/>
+				>
+					<span aria-hidden="true"
+						>Hi, I'm <span class="name"
+							>{#if Spring}<Spring
+									as="span"
+									text={vm.profile.name}
+									paused={springPaused}
+								/>{:else}{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}<span class="word"
+										>{#each [...word] as char, c (c)}<span class="letter">{char}</span>{/each}</span
+									>{/each}{/if}</span
+						>.</span
+					>
+				</h1>
 			</div>
 			<p class="max-w-xl text-lg text-pretty text-muted sm:text-xl" data-hero-headline>
 				{vm.profile.headline}
@@ -81,6 +115,16 @@
 </section>
 
 <style>
+	/* Mirrors LetterSpring's word/letter metrics so the post-idle swap is pixel-identical. */
+	.name .word {
+		display: inline-block;
+		white-space: nowrap;
+	}
+
+	.name .letter {
+		display: inline-block;
+	}
+
 	.slot {
 		position: absolute;
 		inset: 10%;

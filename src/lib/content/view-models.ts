@@ -112,6 +112,7 @@ export type ResumeInput = {
 	education: EducationDoc[];
 	certifications: CertificationDoc[];
 	skills: SkillGroupDoc[];
+	resumeLocales: Locale[];
 };
 export type ResumeVM = {
 	profile: ProfileVM;
@@ -119,6 +120,7 @@ export type ResumeVM = {
 	education: EducationVM[];
 	certifications: CertificationVM[];
 	skills: SkillGroupVM[];
+	resumeLocales: Locale[]; // locales with a resume_file row
 };
 
 const monthFormats = new Map<Locale, Intl.DateTimeFormat>();
@@ -272,7 +274,8 @@ export function toResumeVM(input: ResumeInput, locale: Locale, media: MediaResol
 		experiences: input.experiences.map((doc) => toExperienceVM(doc, locale, media)),
 		education: input.education.map((doc) => toEducationVM(doc, locale)),
 		certifications: input.certifications.map((doc) => toCertificationVM(doc, locale)),
-		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale))
+		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale)),
+		resumeLocales: input.resumeLocales
 	};
 }
 
