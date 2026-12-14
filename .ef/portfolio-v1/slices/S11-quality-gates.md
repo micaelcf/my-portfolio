@@ -16,7 +16,7 @@ Proof: `bunx playwright test src/routes/a11y.e2e.ts -g "keyboard"`
 Proof: `vp run build && vpx scripts/lighthouse.mjs`
 
 **C116** · RF-009 — first-load JS for `/` (entry + its static imports, gzip) ≤ 200 KB, read from the client build manifest
-Proof: `vp run build && node scripts/verify-build.mjs js-budget`
+Proof: `vp run build && node scripts/verify-build.ts js-budget`
 
 **C117** · RF-042 — `.github/workflows/backup.yml` is valid YAML with a weekly `schedule.cron`, a `pg_dump` step reading `secrets.DIRECT_DATABASE_URL`, encryption of the dump with `secrets.BACKUP_PASSPHRASE`, and an upload-artifact step
 Proof: `node scripts/verify-workflows.mjs`

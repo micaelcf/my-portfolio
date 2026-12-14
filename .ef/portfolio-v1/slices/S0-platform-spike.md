@@ -1,6 +1,6 @@
 # S0 — platform skeleton + compatibility spike (lead) · ~25 files · new
 
-Owns: `package.json`, `bun.lock`, `vite.config.ts`, `wuchale.config.js`, `compose.yaml`, `drizzle.config.ts`, `playwright.config.ts`, `.env.example`, `.gitignore`, `src/env.ts`, `src/app.d.ts`, `src/app.html`, `src/params.ts`, `src/hooks.server.ts`, `src/hooks.server.spec.ts`, `src/env.spec.ts`, `src/locales/**`, `src/lib/i18n/**`, `src/routes/+layout.svelte`, `src/routes/+page.svelte`, `src/routes/[[lang=lang]]/+layout.server.ts`, `src/routes/[[lang=lang]]/+layout.ts`, `src/routes/i18n.e2e.ts`, `src/routes/theme.e2e.ts`, `src/e2e/**`, `src/lib/motion/smoke.svelte.spec.ts`, `scripts/verify-build.mjs`
+Owns: `package.json`, `bun.lock`, `vite.config.ts`, `wuchale.config.js`, `compose.yaml`, `drizzle.config.ts`, `playwright.config.ts`, `.env.example`, `.gitignore`, `src/env.ts`, `src/app.d.ts`, `src/app.html`, `src/params.ts`, `src/hooks.server.ts`, `src/hooks.server.spec.ts`, `src/env.spec.ts`, `src/locales/**`, `src/lib/i18n/**`, `src/routes/+layout.svelte`, `src/routes/+page.svelte`, `src/routes/[[lang=lang]]/+layout.server.ts`, `src/routes/[[lang=lang]]/+layout.ts`, `src/routes/i18n.e2e.ts`, `src/routes/theme.e2e.ts`, `src/e2e/**`, `src/lib/motion/smoke.svelte.spec.ts`, `src/lib/motion/__smoke__/**`, `scripts/verify-build.ts`, `src/lib/index.ts`
 Reads: contract/bindings.md, contract/naming.md, contract/boundaries.md, contract/i18n.md, contract/motion.md
 
 Installs every dependency the feature needs (single owner of `package.json`), so no later slice edits it.
@@ -11,10 +11,10 @@ Also sets up I2: an `obscura` service in `compose.yaml`, `src/e2e/fixtures.ts` (
 Outcome: the stack builds on Windows and produces Vercel output; `/` and `/pt` render per-locale SSR; hooks pipeline enforces auth/admin boundaries; theme has no flash. If C3–C5 fail → R1 fallback (Paraglide) before wave 1.
 
 **C1** · RF-041 — `vp run build` emits `.vercel/output/functions/**/.vc-config.json` whose `runtime` is `nodejs24.x` for every function
-Proof: `vp run build && node scripts/verify-build.mjs runtime`
+Proof: `vp run build && node scripts/verify-build.ts runtime`
 
 **C2** · RF-010 — the build output contains a prerender config for the `[[lang=lang]]` page with `expiration: false` and a `bypassToken`, so `/pt/...` is an ISR path
-Proof: `vp run build && node scripts/verify-build.mjs isr`
+Proof: `vp run build && node scripts/verify-build.ts isr`
 
 **C3** · RF-003 — SSR of `/` returns `<html lang="en">` and a translated marker string in English; `/pt` returns `<html lang="pt-BR">` and the pt-BR marker
 Proof: `bunx playwright test src/routes/i18n.e2e.ts -g "ssr locale"`

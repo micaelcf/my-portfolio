@@ -18,7 +18,7 @@ Proof: `vp test src/lib/server/media/ingest.spec.ts -t "pdf"`
 Proof: `vp test src/routes/media/[file]/server.spec.ts`
 
 **C65** · RF-016 — `src/routes/media/[file]/+server.ts` exports `config.isr.expiration === false`
-Proof: `vp run build && node scripts/verify-build.mjs media-isr`
+Proof: `vp run build && node scripts/verify-build.ts media-isr`
 
 **C66** · RF-028 — `POST /api/admin/media` with an owner session and a 1 MB JPEG returns `{ assetId }`; with `content-length` > 4 MiB → 413; without session → 401
 Proof: `vp test src/routes/api/admin/media/server.spec.ts`

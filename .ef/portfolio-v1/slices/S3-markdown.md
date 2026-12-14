@@ -21,7 +21,7 @@ Proof: `vp test src/lib/content/markdown.spec.ts -t "colon prose"`
 **C35** · RF-027 — `> [!NOTE]\n> body` renders `<aside class="callout callout-note">` whose title is `Note` for `en` and `Nota` for `pt-BR`; `TIP` and `WARNING` map to `callout-tip`/`callout-warning`; an unknown `[!FOO]` stays a plain blockquote
 Proof: `vp test src/lib/content/markdown.spec.ts -t "callouts"`
 
-**C36** · RF-027 — a ```` ```ts ```` fence renders `<pre class="shiki …">` with token `<span>`s whose `style` uses `--shiki-` variables; an unknown language renders as plain text without throwing
+**C36** · RF-027 — a ` ```ts ` fence renders `<pre class="shiki …">` with token `<span>`s whose `style` uses `--shiki-` variables; an unknown language renders as plain text without throwing
 Proof: `vp test src/lib/content/markdown.spec.ts -t "highlighting"`
 
 **C37** · RF-027 — an `https://example.com` link gets `rel="noopener noreferrer"` and `target="_blank"`; a `/projects/x` link gets neither

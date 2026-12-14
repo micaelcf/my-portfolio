@@ -1,7 +1,7 @@
 # S4 — tokens, fonts, UI primitives, motion primitives · ~20 files · new
 
 Owns: `src/routes/layout.css`, `static/fonts/**`, `src/lib/components/ui/**`, `src/lib/motion/**`, `src/lib/analytics.ts`, `src/lib/analytics.spec.ts`, `src/lib/tokens.spec.ts`
-Except: `src/lib/motion/smoke.svelte.spec.ts`
+Except: `src/lib/motion/smoke.svelte.spec.ts`, `src/lib/motion/__smoke__/**`
 Reads: contract/bindings.md, contract/naming.md, contract/motion.md
 
 Outcome: the design language exists as reusable pieces the public site and backoffice compose: tokens for both themes, Geist fonts, buttons/pill/chip/input primitives, ThemeToggle, and motion primitives — `Goo` (bounded SVG goo field), `GooPortrait` (wobble + satellites), `LetterSpring`, `InkCursor`, `Reveal`, `Magnetic`, `prefersReducedMotion()`/`pointerFine()` helpers. No page composition (that is S8/S9).

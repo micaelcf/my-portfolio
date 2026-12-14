@@ -7,25 +7,28 @@ Append-only.
 The owner skipped Stage 2 (RFC/PRD), so the grill-decisions document is the doc set, and amendments are made there.
 
 ### Step 1: anchor check
-| Claim (grill-decisions) | Verdict | Evidence |
-|---|---|---|
-| `src/lib/server/auth.ts:12` enables `emailAndPassword` | VERIFIED | line 12: `emailAndPassword: { enabled: true },` |
-| Demo `signUpEmail` action is public | VERIFIED | `src/routes/demo/better-auth/login/+page.server.ts:40` |
-| `adapter-bun` in `vite.config.ts` | VERIFIED | `:5` import, `:281` `adapter: adapter()` |
-| demo `task` table at `schema.ts:3` | VERIFIED | `src/lib/server/db/schema.ts:3` |
-| `src/app.html` has no theme handling | VERIFIED | no `data-theme`/class or inline script |
-| no mail dependency or env var | VERIFIED | grep `package.json`, `src/env.ts` |
-| package manager is bun 1.4.5 | VERIFIED | `package.json:56-58`, `bun.lock` |
-| vitest `client`/`server` projects | VERIFIED | `vite.config.ts:291,305` |
-| `#lib` import alias | VERIFIED | `package.json:7-8` |
-| `ORIGIN` empty in `.env.example` | VERIFIED | `.env.example:4` |
-| `enhanced-img` plugin registered | VERIFIED | `vite.config.ts:1,272` |
+
+| Claim (grill-decisions)                                | Verdict  | Evidence                                               |
+| ------------------------------------------------------ | -------- | ------------------------------------------------------ |
+| `src/lib/server/auth.ts:12` enables `emailAndPassword` | VERIFIED | line 12: `emailAndPassword: { enabled: true },`        |
+| Demo `signUpEmail` action is public                    | VERIFIED | `src/routes/demo/better-auth/login/+page.server.ts:40` |
+| `adapter-bun` in `vite.config.ts`                      | VERIFIED | `:5` import, `:281` `adapter: adapter()`               |
+| demo `task` table at `schema.ts:3`                     | VERIFIED | `src/lib/server/db/schema.ts:3`                        |
+| `src/app.html` has no theme handling                   | VERIFIED | no `data-theme`/class or inline script                 |
+| no mail dependency or env var                          | VERIFIED | grep `package.json`, `src/env.ts`                      |
+| package manager is bun 1.4.5                           | VERIFIED | `package.json:56-58`, `bun.lock`                       |
+| vitest `client`/`server` projects                      | VERIFIED | `vite.config.ts:291,305`                               |
+| `#lib` import alias                                    | VERIFIED | `package.json:7-8`                                     |
+| `ORIGIN` empty in `.env.example`                       | VERIFIED | `.env.example:4`                                       |
+| `enhanced-img` plugin registered                       | VERIFIED | `vite.config.ts:1,272`                                 |
 
 Counts: VERIFIED 11 · MOVED 0 · CHANGED 0 · FICTION 0 · N/A 0.
 New fact: Kit 3 config lives in `vite.config.ts` `sveltekit({...})`, and there is no `svelte.config.js`.
 
 ### Step 2: scout fan-out
+
 Run because the libraries' behaviour on this exact stack could not be named in advance. Six disjoint axes, each with its own lens:
+
 - KitConventions (evidence-audit)
 - HostingData (pre-mortem)
 - AuthSecurity (red-team)
@@ -36,7 +39,9 @@ Run because the libraries' behaviour on this exact stack could not be named in a
 Full reports are at `agent://<name>`.
 
 ### Step 3: triage
+
 Contradictions, ranked by consequence:
+
 1. **wuchale #485/#514**: production builds run in dev mode and write catalogs, and that fails with EPERM on Windows. Matches Q6's "Would reopen if". → bucket 3 → R1.
 2. **ISR × locale routing**: `reroute` breaks typed `resolve()`, loses the locale on split deploys, and is reported to 404 under Vercel ISR (C). → bucket 2: `[[lang=lang]]` plus a `defineParams` matcher. Verified `src/params.ts` exporting `params` (`kit/src/core/sync/write_client_manifest.js:190`).
 3. **Remote functions bypass ISR** (adapter-vercel 7.0.5). → bucket 2: public data comes only from `load`.
@@ -70,6 +75,7 @@ Bucket 2 is empty after the answers above, and bucket 3 holds only R1.
 **Decision.** Keep wuchale, gated. Extraction runs as an explicit step (`wuchale && vp build`), with `ai: null` and committed catalogs. The first Stage 4 slice (S-spike) proves the Windows build, SSR locale isolation and `[[lang]]` under ISR. If that fails, switch to Paraglide before any UI copy exists.
 
 **Why.**
+
 1. The owner wants the zero-wrapper authoring that wuchale gives.
 2. Its SSR model (AsyncLocalStorage `runWithLocale`) is the correct per-request isolation (A, source).
 3. The maintainers' own workaround and planned fix both converge on "extract before build", which this adopts now.
@@ -82,7 +88,9 @@ Bucket 2 is empty after the answers above, and bucket 3 holds only R1.
 **Supersedes.** Q6's implicit "plugin-driven extraction".
 
 ### Decisions taken in discovery (vetoable)
+
 Every bucket-2 item above is recorded in the contract files with its evidence. The ones a human might want to veto:
+
 - **The one-table `entry` content model** (`draft`/`published` jsonb). See the Landing table in `checks.md`.
 - **Remote functions for all mutations**, with `@sveltejs/kit` pinned exactly because they are experimental.
 - **Backoffice is EN-only** and excluded from wuchale extraction.
@@ -93,12 +101,15 @@ Every bucket-2 item above is recorded in the contract files with its evidence. T
 ## Stage 4 — extract (2026-12-14)
 
 ### I1 — What do DB-backed tests and e2e run against locally?
+
 **Decision.** Podman Postgres (owner's call: "use everything on podman"). Container `my-portfolio-db` on `127.0.0.1:54329`, managed via `compose.yaml`. Specs get a fresh database per file through `createTestDb()`, and e2e uses a seeded `e2e` database.
 **Why.** Docker is absent. Podman 6.2 (WSL machine) is running and already hosts other stacks (`edgedns-local-*`, Postgres on 24432), which stay untouched. A real Postgres engine is the same engine as production.
 **Evidence.** A: `podman ps` output; `docker: command not found`.
 **Dissent.** PGlite needs no daemon.
 **Would reopen if.** The Podman machine is unavailable when proofs run.
+
 ### I2 — Which browser do Playwright tests use?
+
 **Decision.** Owner's call: Playwright over **Obscura**, so the PC doesn't get bloated. Obscura runs as a Podman container, and e2e connects through `connectOverCDP`. Chromium-only test subjects (View Transitions, clipboard, axe), Vitest browser mode and Lighthouse use the **already-installed Edge** through `channel: 'msedge'`. Nothing is downloaded. `playwright install` is removed from `test:e2e`.
 **Evidence.** A: the Obscura README (CDP server, Docker image ~57 MB, `--allow-private-network` needed for localhost, "some Web APIs, … compositor effects … may differ from Chromium"). Vitest's playwright provider launches browsers; it has no CDP-attach option (B).
 **Dissent.** Running everything on Edge means one engine, and the results equal what users see in Chromium.

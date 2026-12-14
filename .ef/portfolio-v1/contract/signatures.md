@@ -3,6 +3,7 @@
 Cross-slice declarations. The modules named here export exactly these shapes, and valibot schemas must infer to the same types.
 
 ## `#lib/content/docs.ts` (isomorphic)
+
 ```ts
 export type Locale = 'en' | 'pt-BR';
 export const LOCALES: readonly Locale[] = ['en', 'pt-BR'];
@@ -53,110 +54,201 @@ export function emptyDoc<K extends EntryKind>(kind: K): DocByKind[K];
 ```
 
 ## `#lib/content/completeness.ts` (isomorphic, used by editor badges and the publish gate)
+
 ```ts
 export type MissingField = { path: string; locale: Locale | null }; // locale null = non-localized field
 export type Completeness = { ok: boolean; missing: MissingField[] };
 export function completeness<K extends EntryKind>(kind: K, doc: DocByKind[K]): Completeness;
 ```
+
 Rule: required strings are non-blank. A `Localized` value counts as complete only when **both** locales are non-blank. An optional `Localized` field (`| null`) is either `null` or complete. Every `MediaRef.alt` is required in both locales. URLs must be `https:`.
 
 ## `#lib/content/markdown.ts` (isomorphic, no Node imports)
+
 ```ts
 export function renderMarkdown(md: string, locale: Locale): string; // sanitized HTML, sync
 ```
 
 ## `#lib/content/view-models.ts` (isomorphic, the Q20 seam)
+
 Public components take only view models. The server load and the editor preview both build them with these mappers, so the preview always matches production.
+
 ```ts
-export type MediaResolver = (ref: MediaRef) => { srcset: { avif: string; webp: string }; fallback: string; width: number; height: number } | null;
-export function toProjectCardVM(doc: ProjectDoc, locale: Locale, media: MediaResolver): ProjectCardVM;
-export function toProjectPageVM(doc: ProjectDoc, locale: Locale, media: MediaResolver, experience: ExperienceDoc | null): ProjectPageVM; // bodyHtml via renderMarkdown
-export function toExperienceVM(doc: ExperienceDoc, locale: Locale, media: MediaResolver): ExperienceVM;
-export function toResumeVM(input: { profile: ProfileDoc; experiences: ExperienceDoc[]; education: EducationDoc[]; certifications: CertificationDoc[]; skills: SkillGroupDoc[] }, locale: Locale, media: MediaResolver): ResumeVM;
+export type MediaResolver = (ref: MediaRef) => {
+	srcset: { avif: string; webp: string };
+	fallback: string;
+	width: number;
+	height: number;
+} | null;
+export function toProjectCardVM(
+	doc: ProjectDoc,
+	locale: Locale,
+	media: MediaResolver
+): ProjectCardVM;
+export function toProjectPageVM(
+	doc: ProjectDoc,
+	locale: Locale,
+	media: MediaResolver,
+	experience: ExperienceDoc | null
+): ProjectPageVM; // bodyHtml via renderMarkdown
+export function toExperienceVM(
+	doc: ExperienceDoc,
+	locale: Locale,
+	media: MediaResolver
+): ExperienceVM;
+export function toResumeVM(
+	input: {
+		profile: ProfileDoc;
+		experiences: ExperienceDoc[];
+		education: EducationDoc[];
+		certifications: CertificationDoc[];
+		skills: SkillGroupDoc[];
+	},
+	locale: Locale,
+	media: MediaResolver
+): ResumeVM;
 export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver): HomeVM;
 ```
+
 The VM types are plain serializable objects declared alongside the mappers. Confidential projects map `links` to nothing and replace the company with `anonymizedCompany` when it is set.
 
 `HomeVM` is fixed by the chosen screen (P1/P2 information-needs table):
+
 ```ts
 export type HomeVM = {
-	profile: { name: string; headline: string; bio: string; location: string; availability: string | null;
-		timezone: string; email: string; githubUrl: string; linkedinUrl: string;
-		portrait: ReturnType<MediaResolver> };                        // null → monogram blob fallback
-	now: { role: string; company: string } | null;                  // experience with period.end = null, latest start
-	resumeLocales: Locale[];                                         // locales with a resume_file row
-	experiences: ExperienceVM[];                                     // position asc, then start desc
-	featuredProjects: ProjectCardVM[];                               // featured = true, position asc
+	profile: {
+		name: string;
+		headline: string;
+		bio: string;
+		location: string;
+		availability: string | null;
+		timezone: string;
+		email: string;
+		githubUrl: string;
+		linkedinUrl: string;
+		portrait: ReturnType<MediaResolver>;
+	}; // null → monogram blob fallback
+	now: { role: string; company: string } | null; // experience with period.end = null, latest start
+	resumeLocales: Locale[]; // locales with a resume_file row
+	experiences: ExperienceVM[]; // position asc, then start desc
+	featuredProjects: ProjectCardVM[]; // featured = true, position asc
 	skills: { name: string; skills: string[] }[];
 };
-export type HomeInput = { profile: ProfileDoc; experiences: ExperienceDoc[]; featured: ProjectDoc[]; skills: SkillGroupDoc[]; resumeLocales: Locale[] };
+export type HomeInput = {
+	profile: ProfileDoc;
+	experiences: ExperienceDoc[];
+	featured: ProjectDoc[];
+	skills: SkillGroupDoc[];
+	resumeLocales: Locale[];
+};
 ```
 
 ## `#lib/server/content/service.ts`
+
 ```ts
-export async function createEntry<K extends EntryKind>(kind: K): Promise<string>;              // id
-export async function saveDraft<K extends EntryKind>(id: string, kind: K, doc: DocByKind[K]): Promise<void>;
-export type PublishResult = { ok: true } | { ok: false; reason: 'incomplete'; missing: MissingField[] } | { ok: false; reason: 'slug_taken' | 'experience_unpublished' };
+export async function createEntry<K extends EntryKind>(kind: K): Promise<string>; // id
+export async function saveDraft<K extends EntryKind>(
+	id: string,
+	kind: K,
+	doc: DocByKind[K]
+): Promise<void>;
+export type PublishResult =
+	| { ok: true }
+	| { ok: false; reason: 'incomplete'; missing: MissingField[] }
+	| { ok: false; reason: 'slug_taken' | 'experience_unpublished' };
 export async function publish(id: string): Promise<PublishResult>;
 export async function unpublish(id: string): Promise<void>;
-export async function discardDraft(id: string): Promise<void>;  // draft := published
+export async function discardDraft(id: string): Promise<void>; // draft := published
 export async function reorder(kind: EntryKind, orderedIds: string[]): Promise<void>;
 export async function setFeatured(id: string, featured: boolean): Promise<void>;
-export async function deleteEntry(id: string): Promise<void>;   // unpublished only
+export async function deleteEntry(id: string): Promise<void>; // unpublished only
 ```
 
 ## `#lib/server/content/public.ts` (reads `published` only, never `draft`, never `bytes`)
+
 ```ts
 export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaIndex }>;
-export async function getProjectBySlug(slug: string): Promise<{ doc: ProjectDoc; experience: ExperienceDoc | null; mediaIndex: MediaIndex } | null>;
+export async function getProjectBySlug(
+	slug: string
+): Promise<{ doc: ProjectDoc; experience: ExperienceDoc | null; mediaIndex: MediaIndex } | null>;
 export async function listProjects(): Promise<{ docs: ProjectDoc[]; mediaIndex: MediaIndex }>;
 export async function getResumeData(): Promise<ResumeInput & { mediaIndex: MediaIndex }>;
-export type MediaIndex = Record<string /* assetId */, { width: number | null; height: number | null; blobs: { hash: string; format: string; width: number | null }[] }>;
+export type MediaIndex = Record<
+	string /* assetId */,
+	{
+		width: number | null;
+		height: number | null;
+		blobs: { hash: string; format: string; width: number | null }[];
+	}
+>;
 export function resolverFromIndex(index: MediaIndex): MediaResolver;
 ```
 
 ## `#lib/server/revalidate.ts`
+
 ```ts
 export type Change = { kind: EntryKind; slug?: string | null; previousSlug?: string | null };
-export function pathsFor(change: Change): string[];  // both locales, see boundaries.md
+export function pathsFor(change: Change): string[]; // both locales, see boundaries.md
 export async function revalidate(paths: string[]): Promise<{ failed: string[] }>;
 export async function revalidateAll(): Promise<{ failed: string[] }>;
 ```
 
 ## `#lib/server/media/ingest.ts`
+
 ```ts
-export async function ingestImage(bytes: Uint8Array, originalName: string): Promise<{ assetId: string }>;
-export async function ingestPdf(bytes: Uint8Array, originalName: string): Promise<{ assetId: string; hash: string }>;
+export async function ingestImage(
+	bytes: Uint8Array,
+	originalName: string
+): Promise<{ assetId: string }>;
+export async function ingestPdf(
+	bytes: Uint8Array,
+	originalName: string
+): Promise<{ assetId: string; hash: string }>;
 export async function ingestOg(png: Uint8Array, name: string): Promise<{ assetId: string }>;
 ```
 
 ## `#lib/server/og/generate.ts` (called by `service.publish` after commit)
+
 ```ts
 export async function generateOg(entryId: string): Promise<{ en: string; 'pt-BR': string } | null>; // asset ids; null for kinds without OG
 ```
 
 ## `#lib/server/crypto/secrets.ts`, `#lib/server/integrations.ts`
+
 ```ts
-export function encryptSecret(plain: string): string;  // 'v1.<iv>.<tag>.<ct>'
-export function decryptSecret(token: string): string;  // throws on tamper
+export function encryptSecret(plain: string): string; // 'v1.<iv>.<tag>.<ct>'
+export function decryptSecret(token: string): string; // throws on tamper
 export type OpenAIConfig = { baseUrl: string; model: string; apiKey: string };
 export type ResendConfig = { fromAddress: string; toAddress: string; apiKey: string };
 export async function getOpenAI(): Promise<OpenAIConfig | null>;
 export async function getResend(): Promise<ResendConfig | null>;
-export async function saveIntegration(kind: 'openai' | 'resend', config: Record<string, string>, apiKey: string | null): Promise<void>; // null = keep existing key
-export type IntegrationView = { kind: 'openai' | 'resend'; config: Record<string, string>; secretLast4: string; updatedAt: string };
+export async function saveIntegration(
+	kind: 'openai' | 'resend',
+	config: Record<string, string>,
+	apiKey: string | null
+): Promise<void>; // null = keep existing key
+export type IntegrationView = {
+	kind: 'openai' | 'resend';
+	config: Record<string, string>;
+	secretLast4: string;
+	updatedAt: string;
+};
 export async function listIntegrations(): Promise<IntegrationView[]>;
-export async function testIntegration(kind: 'openai' | 'resend'): Promise<{ ok: boolean; status: number }>;
-export function deriveKey(label: 'contact-token' | 'ip-hash'): Buffer;  // lives in crypto/secrets.ts
+export async function testIntegration(
+	kind: 'openai' | 'resend'
+): Promise<{ ok: boolean; status: number }>;
+export function deriveKey(label: 'contact-token' | 'ip-hash'): Buffer; // lives in crypto/secrets.ts
 ```
 
 ## `#lib/server/media/resume.ts`
+
 ```ts
 export async function resumeStaleness(): Promise<{ en: boolean; 'pt-BR': boolean }>;
 export async function currentResume(locale: Locale): Promise<{ hash: string } | null>;
 ```
 
 ## `#lib/server/auth/guard.ts`
+
 ```ts
-export function requireOwner(): import('better-auth').User;  // reads getRequestEvent().locals; throws error(401) otherwise
+export function requireOwner(): import('better-auth').User; // reads getRequestEvent().locals; throws error(401) otherwise
 ```

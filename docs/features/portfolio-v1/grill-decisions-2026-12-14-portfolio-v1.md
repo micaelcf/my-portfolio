@@ -18,6 +18,7 @@
 **Decision.** Primary reader is hiring managers/recruiters for full-stack / software-engineer roles: content-first, scannable in <60 s; motion demonstrates craft but never gates content, with playful effects confined to ~~1–2~~ **3** signature moments (amended by Q17).
 
 **Why.**
+
 1. The references split into content-first marketing sites (Vercel, Better Stack, Ferndesk) and toy showcases (FeralUI, reactbits); the audience decides which family governs.
 2. Generalist recruiters bounce on delayed or heavy pages; restraint protects the primary reader.
 3. Sets the animation budget and the content model (outcome-oriented project fields) for every later decision.
@@ -33,6 +34,7 @@
 **Decision.** Postgres behind an authenticated backoffice inside this SvelteKit app, hosted on the **Neon Free** plan.
 
 **Why.**
+
 1. Explicit requirement for "proper backoffice screens"; edit from anywhere, publish without redeploy.
 2. Scaffold already ships Drizzle + Postgres + better-auth (`src/lib/server/db/index.ts`, `src/lib/server/auth.ts`).
 3. Neon Free (1 GB storage, 100 CU-h, 5 GB egress/month) comfortably fits a single-author portfolio.
@@ -49,6 +51,7 @@
 **Decision.** Images stored in Postgres (`bytea`), processed on upload: re-encoded to AVIF/WebP at 3 widths (e.g. 640/1280/1920), EXIF stripped; served from `/media/<content-hash>` with `Cache-Control: public, max-age=31536000, immutable`.
 
 **Why.**
+
 1. Owner's call: single user, ~30–80 images, one fewer service and credential; backups cover everything.
 2. Raw 2–5 MB uploads would exhaust 5 GB egress at ~1.5k project views; processing + immutable caching cuts that by an order of magnitude.
 3. `@sveltejs/enhanced-img` only optimizes build-time imported assets, so runtime uploads need their own pipeline.
@@ -64,6 +67,7 @@
 **Decision.** Vercel Hobby with `@sveltejs/adapter-vercel` (replacing `adapter-bun`). Public pages use ISR, revalidated on demand when content is published from the backoffice; `/media` responses are edge-cached; the backoffice downscales images client-side before upload to stay under the ~4.5 MB serverless request body cap.
 
 **Why.**
+
 1. Neon scale-to-zero means DB-per-request public pages pay a wake-up on first hit after idle; ISR keeps visitors off the DB.
 2. Edge caching of immutable `/media` protects the Neon egress quota (Q3).
 3. Free for personal, non-commercial use; zero ops.
@@ -81,6 +85,7 @@
 **Decision.** GitHub OAuth only via better-auth; sign-up disabled; access allowlisted by the owner's immutable numeric GitHub user ID from an env var. Email+password and the demo routes are removed.
 
 **Why.**
+
 1. Scaffold enables email+password and exposes a public `signUpEmail` action — anyone could register.
 2. No passwords stored, no reset flow, GitHub 2FA protects the account.
 3. Numeric ID cannot be hijacked by a username change.
@@ -97,6 +102,7 @@
 **Decision.** Bilingual: English + pt-BR. UI strings are handled by **wuchale** (compile-time extraction into `.po` catalogs). Database content uses translatable fields per locale, edited side by side in the backoffice. Locale routing ships with `hreflang`.
 
 **Why.**
+
 1. Owner's call: targeting both Brazilian and international employers.
 2. Adding a second locale later is a schema migration plus a bulk translation; deciding now is the cheaper one-way door.
 3. wuchale extracts UI copy from plain Svelte markup with no wrapper calls, so templates stay clean (owner's chosen tool).
@@ -112,6 +118,7 @@
 **Decision.** Publish gate: an item can't be published until every required field is filled in both locales, and the backoffice shows a per-locale completeness badge. The backoffice also gets an "auto-translate EN → pt-BR draft" action backed by a **generic OpenAI-compatible integration** (base URL, API key, model) configured from the backoffice. Its output only fills draft fields for review and never publishes.
 
 **Why.**
+
 1. Mixed-language pages look broken to the visitor, not "in progress".
 2. Both locales stay identical in structure, so ordering, counts and `hreflang` pairs always match.
 3. The LLM draft removes most of the cost of the gate (the double writing) without giving up human review.
@@ -129,6 +136,7 @@
 **Decision.** Hybrid. Home is a scroll narrative (hero → selected projects → experience timeline → skills → contact), with deep pages at `/projects`, `/projects/[slug]` (case study, own OG image) and `/resume`. Every page exists under both locales.
 
 **Why.**
+
 1. A recruiter (Q1) gets the whole story in a single scroll without clicking around.
 2. Each project gets a stable URL that can be linked from a CV or LinkedIn and indexed.
 3. The scroll narrative gives the 1–2 signature moments a natural home (the hero, transitions between sections).
@@ -144,6 +152,7 @@
 **Decision.** Moderate budget, enforced in CI on the home page using the mobile profile: Lighthouse Performance ≥ 90, LCP < 2.5 s, CLS < 0.05, INP < 200 ms, first-load JS ≤ 200 KB gzip. The animation library is **`@humanspeak/svelte-motion`** (Framer Motion API for Svelte 5, MIT), loaded through `LazyMotion` / tree-shaken imports. Heavy effects (WebGL/canvas, such as the blob cursor) load lazily after idle, only on `pointer: fine` devices. Every effect respects `prefers-reduced-motion` (through `MotionConfig reducedMotion="user"`).
 
 **Why.**
+
 1. Owner's call: a declarative Framer-Motion-style API (gestures, `AnimatePresence`, layout/`layoutId`, `useScroll`) matches how the React references were built, so porting them is closer to translation than reinvention.
 2. A numeric budget is the only thing that stops "one more effect" creep. The moderate tier leaves room for the library.
 3. Lazy-loading the heavy effects keeps them off the LCP path for the Q1 recruiter on mobile.
@@ -160,6 +169,7 @@
 **Decision.** Dark by default for everyone, whatever their OS preference. A light/dark toggle is persisted in `localStorage` and applied by a blocking inline `<head>` script before first paint. Design starts dark; light is a fully polished variant built on the same tokens.
 
 **Why.**
+
 1. Owner's call: a dark-first identity is part of the brand.
 2. ISR (Q4) serves the same cached HTML to everyone, so the theme can't be resolved on the server per visitor without splitting the cache. Resolving it client-side in the head script avoids that.
 3. Two explicit states (not three) means half the theme QA matrix.
@@ -175,6 +185,7 @@
 **Decision.** You upload one PDF per locale (EN, pt-BR) through the backoffice. It's stored in Postgres like other media (no image processing), served from an immutable, content-hashed URL, with a stable alias `/resume.pdf` (and `/pt/resume.pdf`) that redirects to the current hash. The `/resume` page renders the DB-backed content. The PDF is a separate artifact that you design yourself.
 
 **Why.**
+
 1. Owner's call: full control over the PDF's design in your own tool.
 2. Avoids a server-side PDF rendering path (headless Chromium on Vercel is heavy).
 3. A stable alias URL lets recruiters share one link that always points at the newest version.
@@ -191,6 +202,7 @@
 **Decision.** Direct links come first: email (copy-to-clipboard with a micro-interaction, plus `mailto:`), LinkedIn and GitHub, all editable from the backoffice. A **contact form** sits below them as a secondary channel, with full validation: one schema shared by client and server, length caps, email format, required fields and per-locale error messages.
 
 **Why.**
+
 1. Recruiters mostly use email or LinkedIn, so the links are the fast path.
 2. Owner's call: a form as well, for visitors who prefer it.
 3. Validation runs on the server no matter what the client checks, because the endpoint is public input.
@@ -206,6 +218,7 @@
 **Decision.** It's stored in the DB first, then a notification email goes out via **Resend** (`Reply-To` set to the sender's address). If the email fails, the message stays saved and is flagged `notified=false`. A backoffice inbox lists messages with read/archive/delete actions. The Resend API key is managed as an encrypted integration, the same way as the AI integration (see Decisions taken by the interviewer).
 
 **Why.**
+
 1. Saving first means a provider outage never loses a message.
 2. The email notification means a recruiter doesn't wait for your next backoffice login.
 3. `Reply-To` lets you reply from your normal mail client.
@@ -221,6 +234,7 @@
 **Decision.** No CAPTCHA. Instead: a honeypot field, a minimum fill time (~3 s, measured from a server-signed render timestamp so it can't be forged on the client), a Postgres-backed rate limit of 3 submissions per hour per salted IP hash, and a global cap of 50 per day. Past the cap, messages are still stored but email notifications pause. Rejected bot submissions get a generic success response so bots can't tune against the checks.
 
 **Why.**
+
 1. Owner's call: no third-party script and no visitor-IP sharing with Cloudflare.
 2. Vercel serverless keeps no memory between invocations, so the rate-limit counter has to live in Postgres.
 3. The global cap protects the Resend free tier (Q13) even if per-IP limits are bypassed by rotating IPs.
@@ -236,6 +250,7 @@
 **Decision.** Markdown (GFM), stored as `text` per locale and edited in a split editor with live preview. It's rendered on the server through remark → rehype → `rehype-sanitize`, with Shiki for code highlighting. Images come from the media library as `/media/<hash>` references, and custom blocks use a small directive syntax (`:::callout`). The same format will carry the future technical articles.
 
 **Why.**
+
 1. Rendering happens on the server inside ISR (Q4), so parser and highlighter cost never reaches visitors.
 2. Plain text is easy to diff, back up and translate. LLMs keep Markdown structure intact (Q7).
 3. The sanitized pipeline closes off XSS even though the only author is trusted, which matters if the admin session is ever stolen.
@@ -252,6 +267,7 @@
 **Decision.** A project can optionally belong to an experience (nullable FK). It then shows "built at Company X" with cross-links in both directions. Each project has a visibility mode: `public` (links and screenshots) or `confidential` (no links, an abstract or diagram cover, and the company can be anonymised with a per-locale descriptor such as "a fintech scale-up"). Base project fields: slug, title, pitch, role, period, stack tags, outcome metrics (label + value), links, cover + gallery, Markdown case study, featured flag, manual order, publish state. Experience fields: company, logo, title, period, location/remote, summary, highlights, stack.
 
 **Why.**
+
 1. Most strong professional work is under NDA, and the confidential mode lets it be featured honestly.
 2. Linking turns a project into evidence for the matching role on the timeline, which a recruiter can verify (Q1).
 3. Outcome metrics are what a hiring manager actually scans for.
@@ -265,6 +281,7 @@
 ### Q17 — Which signature moments carry the gooey, organic identity?
 
 **Decision.** Three signature moments:
+
 1. **Gooey/metaball hero**: blobs that merge behind the name and react to the pointer, with ambient drift on touch devices and a static fallback under reduced motion.
 2. **Liquid page transitions**: a project card morphs into its case-study header (View Transitions + `layoutId`) with a gooey edge.
 3. **Ink blob cursor (scoped)**: drawn on top of the native cursor, never replacing it. It's active only over the hero and section headings, and fades to the native cursor over body text, links, inputs and the whole backoffice. Desktop `pointer: fine` only. It never renders under reduced motion. It pauses while the tab is hidden, and a persisted footer toggle turns it off.
@@ -272,6 +289,7 @@
 Everything else stays at micro-interaction level: hover springs, magnetic buttons, staggered in-view reveals, `layoutId` tab indicators, and the copy-email feedback.
 
 **Why.**
+
 1. The hero and the morph each run once per view or navigation, so they never compete with reading.
 2. Scoping the cursor addresses the one moment that stays on screen during reading, without losing the owner's strongest reference.
 3. Lazy, `pointer: fine`-only loading keeps WebGL off mobile and off the LCP path (Q9).
@@ -289,6 +307,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** Vercel Web Analytics plus Speed Insights. Both are cookieless, so no consent banner is needed. Page views carry the main signal. Custom events (theme toggle, resume PDF download, contact submit, cursor toggle) are added up to the Hobby quota.
 
 **Why.**
+
 1. Gives the Q1, Q8 and Q10 reopen conditions real data.
 2. Speed Insights reports real-user Core Web Vitals, which shows whether the Q9 budget holds outside CI.
 3. About 1 KB of script and no cookies, so it doesn't strain the Q9 budget or create LGPD/GDPR consent work.
@@ -304,6 +323,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** **Bits UI** headless primitives (Dialog, Combobox, Select, Tabs, Toast, etc.), styled end to end in-house with Tailwind 4 and the same design tokens as the public site. No shadcn-svelte layer. The backoffice is dark-first, with svelte-motion micro-interactions.
 
 **Why.**
+
 1. Owner's call: own the customization end to end, with no borrowed visual identity.
 2. Bits UI provides the hard, accessible parts (focus traps, keyboard navigation, ARIA) without imposing a look.
 3. Shared tokens mean one design language across the public site and the backoffice.
@@ -319,6 +339,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** Preview runs live in the browser inside the backoffice editor: a preview pane renders the **actual public page components** from the unsaved form state, in either locale, with no preview route and no server round trip. To make that possible, public page components are pure presentational components driven by props, and the Markdown pipeline (Q15) is one isomorphic module used on the server for ISR and in the browser for preview.
 
 **Why.**
+
 1. Owner's call: instant feedback, no separate preview page.
 2. No preview mode means public loaders never branch on draft vs published, which keeps the ISR path simple.
 3. Shared components guarantee that the preview matches production.
@@ -334,6 +355,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** No. Each item has a working copy and a published snapshot. "Save" writes only the working copy. "Publish" runs the Q7 completeness gate on the working copy, copies it to the published snapshot, and triggers on-demand ISR revalidation of the affected routes (item page, lists, home, both locales). Public loaders read only published snapshots. The editor shows an "unpublished changes" state with discard and a field-level diff against the published version. "Unpublish" removes the snapshot and revalidates.
 
 **Why.**
+
 1. A safe place to park unfinished edits (e.g. pt-BR half translated) on live items.
 2. Fits the Q7 gate, which applies at publish, never at save.
 3. Gives one explicit trigger point for revalidation (Q4).
@@ -349,6 +371,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** `micaelcf.tech` (owner-controlled DNS). The EN site is served at the apex, and pt-BR under `/pt`. The domain is verified in Resend for sending (e.g. `noreply@micaelcf.tech`). GitHub OAuth callback: `https://micaelcf.tech/api/auth/callback/github`. `ORIGIN=https://micaelcf.tech` in production.
 
 **Why.**
+
 1. Unblocks Resend domain verification (Q13).
 2. Fixes the OAuth callback (Q5), canonical/`hreflang` URLs (Q6) and OG URLs (Q8).
 
@@ -402,6 +425,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** **Hero first, then the page becomes the Split index (variant C)**. An element from the hero (the owner's avatar or photo) docks into the sticky left column as you scroll past the hero. The left column holds the docked avatar, name, headline, a scrollspy section index, links and résumé. The right column scrolls About → Experience → Work → Toolkit → Contact. Stolen from the losers: **C's scrollspy** (active section highlighted in the index) and **D's "Now" strip** under the hero (current role · based in + live local time · résumé). Identity: **acid lime accent** and **grotesk sans throughout**. The prototype's hex values and font stack are starting points, not the spec. Final token values must pass the WCAG AA floor in both themes.
 
 **Why.**
+
 1. Owner's call after comparing all five variants in the prototype.
 2. C gives orientation and document-like reading, which suits the Q1 recruiter. The hero in front restores the full-bleed moment that C alone gives up.
 3. The docking avatar makes the hero → split transition one continuous motion instead of a hard cut, and it carries identity into the reading layout.
@@ -418,6 +442,7 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Decision.** **H1 Goo portrait.** The owner's real photo sits inside a wobbling blob (animated `border-radius`), with SVG-goo satellite droplets around it that merge into its edge and chase the pointer. Beside it: the availability pill, the greeting **"Hi, I'm Micael."** and the headline with CTAs. Stolen from the losers: **H2's letter spring**, at a smaller amplitude than the prototype (letters of the name ease away from the pointer; `pointer: fine` only, off under reduced motion), and **H1's greeting** instead of the bare name. On scroll, the portrait **docks** into the split view's left column: the blob settles into a small circle (on narrow viewports it goes into the sticky top bar). Sizes, timing and curve follow the contract, not the prototype. The "Now" strip sits at the bottom of the hero.
 
 **Why.**
+
 1. Owner's call after comparing five hero forms, each with the dock running.
 2. The object that docks is the identity object (face plus organic shape), so the hero → split transition reads as one gesture.
 3. Works on touch (ambient wobble and satellites) and keeps the headline readable (Q1). Needs no WebGL, because the goo is an SVG filter over a bounded area (Q17 budget).
@@ -430,21 +455,23 @@ Everything else stays at micro-interaction level: hover springs, magnetic button
 **Supersedes.** Q17 #1 "gooey/metaball hero behind the name". It is now a goo portrait, and the hero needs no WebGL.
 
 #### Information needs of the chosen screen (become requirements RF-050…RF-056)
-| Region | Shows | Source |
-|---|---|---|
-| Hero | availability (optional), greeting with name, headline, CTAs (work, contact), portrait | `ProfileDoc.availability/name/headline/avatar` and UI copy (wuchale) |
-| Now strip | current role + company · location + live local time · availability · résumé PDF (EN·PT) | experience with `period.end = null` (latest start) · `ProfileDoc.location` + **`ProfileDoc.timezone` (new)** · `resume_file` |
-| Left column (docked) | portrait 72 px, name, location, headline, scrollspy index (About, Experience, Work, Toolkit, Contact), résumé, GitHub, LinkedIn, local time + availability | `ProfileDoc`, `resume_file` |
-| About | bio | `ProfileDoc.bio` |
-| Experience | period, title · company, summary, stack | `ExperienceDoc` list (ordered by `position`, then start desc) |
-| Work | cover thumb, title, confidential chip, pitch, first metric | featured `ProjectDoc`s (`featured = true`, by `position`) |
-| Toolkit | skill groups with chips | `SkillGroupDoc` list |
-| Contact | email (copy), form | `ProfileDoc.email`, Q12–Q14 |
+
+| Region               | Shows                                                                                                                                                      | Source                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Hero                 | availability (optional), greeting with name, headline, CTAs (work, contact), portrait                                                                      | `ProfileDoc.availability/name/headline/avatar` and UI copy (wuchale)                                                         |
+| Now strip            | current role + company · location + live local time · availability · résumé PDF (EN·PT)                                                                    | experience with `period.end = null` (latest start) · `ProfileDoc.location` + **`ProfileDoc.timezone` (new)** · `resume_file` |
+| Left column (docked) | portrait 72 px, name, location, headline, scrollspy index (About, Experience, Work, Toolkit, Contact), résumé, GitHub, LinkedIn, local time + availability | `ProfileDoc`, `resume_file`                                                                                                  |
+| About                | bio                                                                                                                                                        | `ProfileDoc.bio`                                                                                                             |
+| Experience           | period, title · company, summary, stack                                                                                                                    | `ExperienceDoc` list (ordered by `position`, then start desc)                                                                |
+| Work                 | cover thumb, title, confidential chip, pitch, first metric                                                                                                 | featured `ProjectDoc`s (`featured = true`, by `position`)                                                                    |
+| Toolkit              | skill groups with chips                                                                                                                                    | `SkillGroupDoc` list                                                                                                         |
+| Contact              | email (copy), form                                                                                                                                         | `ProfileDoc.email`, Q12–Q14                                                                                                  |
 
 #### Data assumptions (graded)
-- **B: one call serves the whole home page.** `getHomeData()` already returns profile, experiences, featured projects, skills and the media index (`contract/signatures.md`). It must add the resume locales present and the timezone. *Invalidated if* a region needs a second round trip.
-- **B: "current role" is derivable.** It is the experience whose `period.end` is `null` with the latest `start`. *Invalidated if* the owner holds two concurrent roles (then add an explicit `isCurrent` flag).
-- **C: the photo works at both 72 px and ~360 px.** The 640 px AVIF/WebP variant covers both, using `object-fit: cover` on a square crop. *Invalidated if* the uploaded photo is not roughly square or the face falls outside the centre crop (then add a focal point to `MediaRef`).
+
+- **B: one call serves the whole home page.** `getHomeData()` already returns profile, experiences, featured projects, skills and the media index (`contract/signatures.md`). It must add the resume locales present and the timezone. _Invalidated if_ a region needs a second round trip.
+- **B: "current role" is derivable.** It is the experience whose `period.end` is `null` with the latest `start`. _Invalidated if_ the owner holds two concurrent roles (then add an explicit `isCurrent` flag).
+- **C: the photo works at both 72 px and ~360 px.** The 640 px AVIF/WebP variant covers both, using `object-fit: cover` on a square crop. _Invalidated if_ the uploaded photo is not roughly square or the face falls outside the centre crop (then add a focal point to `MediaRef`).
 - **A: the dock is transform-only.** The prototype animates `transform`, `width`, `height` and `border-radius` on a fixed element. Production should animate `transform: translate() scale()` only, which avoids layout work.
 
 ## Amendments — Stage 3 discovery (2026-12-14)
@@ -465,32 +492,32 @@ The scouts checked these against the actual libraries. Each one corrects the dec
 
 ## Decision matrix
 
-| Q | Topic | Stage 2 anchor |
-|---|---|---|
-| Q1 | Audience & positioning | RFC §Context / PRD §Personas |
-| Q2 | Content storage | RFC §Architecture-Storage |
-| Q3 | Media pipeline | RFC §Media / PRD §Backoffice-Media |
-| Q4 | Hosting & caching | RFC §Deployment |
-| Q5 | Admin auth | RFC §Security / PRD §Backoffice-Access |
-| Q6 | i18n (EN + pt-BR, wuchale) | RFC §i18n / PRD §Localization |
-| Q7 | Publish gate + AI translate draft | PRD §Backoffice-Publishing / RFC §Integrations |
-| Q8 | Public IA | PRD §Public-Site-Map |
-| Q9 | Perf budget + svelte-motion | RFC §Performance / PRD §NFR |
-| Q10 | Theme default | PRD §Theming |
-| Q11 | Resume PDF (uploaded) | PRD §Backoffice-Resume |
-| Q12 | Contact links + form | PRD §Contact |
-| Q13 | Contact delivery (DB + Resend) | RFC §Integrations / PRD §Backoffice-Inbox |
-| Q14 | Contact anti-spam (no CAPTCHA) | RFC §Security / PRD §Contact |
-| Q15 | Long-form format (Markdown) | RFC §Content-Rendering |
-| Q16 | Project ↔ experience + confidential mode | RFC §Data-Model / PRD §Projects |
-| Q17 | Signature moments (hero, morph, scoped cursor) | PRD §Motion / RFC §Performance |
-| Q18 | Analytics (Vercel) | RFC §Observability |
-| Q19 | Backoffice foundation (Bits UI) | RFC §Frontend-Architecture |
-| Q20 | In-browser live preview | RFC §Frontend-Architecture / PRD §Backoffice-Editor |
-| Q21 | Working copy + published snapshot | RFC §Data-Model / PRD §Backoffice-Publishing |
-| Q22 | Domain `micaelcf.tech` | RFC §Deployment |
-| Q-D1 | Visual identity (open → prototype) | PRD §Design-System (after prototype) |
-| R1 | wuchale gated by spike (Stage 3) | `.ef/portfolio-v1/contract/i18n.md` |
+| Q    | Topic                                          | Stage 2 anchor                                      |
+| ---- | ---------------------------------------------- | --------------------------------------------------- |
+| Q1   | Audience & positioning                         | RFC §Context / PRD §Personas                        |
+| Q2   | Content storage                                | RFC §Architecture-Storage                           |
+| Q3   | Media pipeline                                 | RFC §Media / PRD §Backoffice-Media                  |
+| Q4   | Hosting & caching                              | RFC §Deployment                                     |
+| Q5   | Admin auth                                     | RFC §Security / PRD §Backoffice-Access              |
+| Q6   | i18n (EN + pt-BR, wuchale)                     | RFC §i18n / PRD §Localization                       |
+| Q7   | Publish gate + AI translate draft              | PRD §Backoffice-Publishing / RFC §Integrations      |
+| Q8   | Public IA                                      | PRD §Public-Site-Map                                |
+| Q9   | Perf budget + svelte-motion                    | RFC §Performance / PRD §NFR                         |
+| Q10  | Theme default                                  | PRD §Theming                                        |
+| Q11  | Resume PDF (uploaded)                          | PRD §Backoffice-Resume                              |
+| Q12  | Contact links + form                           | PRD §Contact                                        |
+| Q13  | Contact delivery (DB + Resend)                 | RFC §Integrations / PRD §Backoffice-Inbox           |
+| Q14  | Contact anti-spam (no CAPTCHA)                 | RFC §Security / PRD §Contact                        |
+| Q15  | Long-form format (Markdown)                    | RFC §Content-Rendering                              |
+| Q16  | Project ↔ experience + confidential mode       | RFC §Data-Model / PRD §Projects                     |
+| Q17  | Signature moments (hero, morph, scoped cursor) | PRD §Motion / RFC §Performance                      |
+| Q18  | Analytics (Vercel)                             | RFC §Observability                                  |
+| Q19  | Backoffice foundation (Bits UI)                | RFC §Frontend-Architecture                          |
+| Q20  | In-browser live preview                        | RFC §Frontend-Architecture / PRD §Backoffice-Editor |
+| Q21  | Working copy + published snapshot              | RFC §Data-Model / PRD §Backoffice-Publishing        |
+| Q22  | Domain `micaelcf.tech`                         | RFC §Deployment                                     |
+| Q-D1 | Visual identity (open → prototype)             | PRD §Design-System (after prototype)                |
+| R1   | wuchale gated by spike (Stage 3)               | `.ef/portfolio-v1/contract/i18n.md`                 |
 
 ## Investigation trail
 

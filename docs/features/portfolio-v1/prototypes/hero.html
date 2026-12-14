@@ -1,242 +1,1184 @@
 <!doctype html>
 <!-- PROTOTYPE — throwaway. Feature portfolio-v1. Not production code. Round 2: hero forms + hero→split dock (P1/P2). -->
 <html lang="en" data-theme="dark">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>portfolio-v1 · hero prototype</title>
-<style>
-:root { --font: 'Geist', 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; --mono: ui-monospace, 'Geist Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace; --spring: cubic-bezier(.34, 1.56, .64, 1); --out: cubic-bezier(.16, 1, .3, 1); }
-[data-theme='dark'] { --bg: #08090a; --surface: #101112; --surface-2: #17181a; --fg: #f7f7f5; --muted: #a3a3a3; --faint: #6b6b6b; --border: #262626; --accent: #bef264; --accent-2: #34d399; --on-accent: #0a1200; --goo: .5; color-scheme: dark; }
-[data-theme='light'] { --bg: #fafaf7; --surface: #fff; --surface-2: #f2f2ee; --fg: #0b0b0b; --muted: #525252; --faint: #737373; --border: #e5e5e0; --accent: #4d7c0f; --accent-2: #047857; --on-accent: #fff; --goo: .3; color-scheme: light; }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; transition: background .3s, color .3s; }
-a { color: inherit; }
-h1, h2, h3 { margin: 0; letter-spacing: -0.04em; line-height: 1.02; font-weight: 700; }
-p { margin: 0; }
-.muted { color: var(--muted); }
-.mono { font-family: var(--mono); font-size: .8rem; }
-.eyebrow { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
-.btn { --mx: 0px; --my: 0px; display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; border: 1px solid var(--border); background: var(--surface); color: var(--fg); cursor: pointer; transform: translate(var(--mx), var(--my)); transition: transform .4s var(--spring), border-color .2s; }
-.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-.btn .arrow { transition: transform .3s var(--spring); } .btn:hover .arrow { transform: translateX(4px); }
-.pill { display: inline-flex; width: max-content; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: .8rem; color: var(--muted); background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); animation: ping 2s infinite; }
-@keyframes ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.chip { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font: .76rem var(--mono); color: var(--muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>portfolio-v1 · hero prototype</title>
+		<style>
+			:root {
+				--font:
+					'Geist', 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+				--mono: ui-monospace, 'Geist Mono', 'Cascadia Code', 'SF Mono', Consolas, monospace;
+				--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+				--out: cubic-bezier(0.16, 1, 0.3, 1);
+			}
+			[data-theme='dark'] {
+				--bg: #08090a;
+				--surface: #101112;
+				--surface-2: #17181a;
+				--fg: #f7f7f5;
+				--muted: #a3a3a3;
+				--faint: #6b6b6b;
+				--border: #262626;
+				--accent: #bef264;
+				--accent-2: #34d399;
+				--on-accent: #0a1200;
+				--goo: 0.5;
+				color-scheme: dark;
+			}
+			[data-theme='light'] {
+				--bg: #fafaf7;
+				--surface: #fff;
+				--surface-2: #f2f2ee;
+				--fg: #0b0b0b;
+				--muted: #525252;
+				--faint: #737373;
+				--border: #e5e5e0;
+				--accent: #4d7c0f;
+				--accent-2: #047857;
+				--on-accent: #fff;
+				--goo: 0.3;
+				color-scheme: light;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html {
+				scroll-behavior: smooth;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--fg);
+				font: 16px/1.6 var(--font);
+				-webkit-font-smoothing: antialiased;
+				transition:
+					background 0.3s,
+					color 0.3s;
+			}
+			a {
+				color: inherit;
+			}
+			h1,
+			h2,
+			h3 {
+				margin: 0;
+				letter-spacing: -0.04em;
+				line-height: 1.02;
+				font-weight: 700;
+			}
+			p {
+				margin: 0;
+			}
+			.muted {
+				color: var(--muted);
+			}
+			.mono {
+				font-family: var(--mono);
+				font-size: 0.8rem;
+			}
+			.eyebrow {
+				font-family: var(--mono);
+				font-size: 0.72rem;
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--accent);
+			}
+			.btn {
+				--mx: 0px;
+				--my: 0px;
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				padding: 12px 20px;
+				border-radius: 999px;
+				font-weight: 600;
+				font-size: 0.95rem;
+				text-decoration: none;
+				border: 1px solid var(--border);
+				background: var(--surface);
+				color: var(--fg);
+				cursor: pointer;
+				transform: translate(var(--mx), var(--my));
+				transition:
+					transform 0.4s var(--spring),
+					border-color 0.2s;
+			}
+			.btn.primary {
+				background: var(--accent);
+				color: var(--on-accent);
+				border-color: transparent;
+			}
+			.btn .arrow {
+				transition: transform 0.3s var(--spring);
+			}
+			.btn:hover .arrow {
+				transform: translateX(4px);
+			}
+			.pill {
+				display: inline-flex;
+				width: max-content;
+				align-items: center;
+				gap: 8px;
+				padding: 6px 12px;
+				border: 1px solid var(--border);
+				border-radius: 999px;
+				font-size: 0.8rem;
+				color: var(--muted);
+				background: color-mix(in srgb, var(--surface) 70%, transparent);
+			}
+			.dot {
+				width: 8px;
+				height: 8px;
+				border-radius: 50%;
+				background: var(--accent);
+				box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
+				animation: ping 2s infinite;
+			}
+			@keyframes ping {
+				70% {
+					box-shadow: 0 0 0 8px transparent;
+				}
+				100% {
+					box-shadow: 0 0 0 0 transparent;
+				}
+			}
+			.chip {
+				display: inline-block;
+				padding: 3px 10px;
+				border-radius: 999px;
+				background: var(--surface-2);
+				border: 1px solid var(--border);
+				font: 0.76rem var(--mono);
+				color: var(--muted);
+			}
+			.chips {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+			}
 
-/* top bar (only visible in hero) */
-.top { position: absolute; top: 0; left: 0; right: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 18px 32px; }
-.brand { font-weight: 700; letter-spacing: -0.03em; } .brand b { color: var(--accent); }
-.top .sp { flex: 1; }
-.lang { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; font-size: .75rem; } .lang span { padding: 4px 10px; color: var(--muted); } .lang .on { background: var(--surface-2); color: var(--fg); }
-.icon-btn { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--fg); cursor: pointer; }
+			/* top bar (only visible in hero) */
+			.top {
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				z-index: 5;
+				display: flex;
+				align-items: center;
+				gap: 16px;
+				padding: 18px 32px;
+			}
+			.brand {
+				font-weight: 700;
+				letter-spacing: -0.03em;
+			}
+			.brand b {
+				color: var(--accent);
+			}
+			.top .sp {
+				flex: 1;
+			}
+			.lang {
+				display: flex;
+				border: 1px solid var(--border);
+				border-radius: 999px;
+				overflow: hidden;
+				font-size: 0.75rem;
+			}
+			.lang span {
+				padding: 4px 10px;
+				color: var(--muted);
+			}
+			.lang .on {
+				background: var(--surface-2);
+				color: var(--fg);
+			}
+			.icon-btn {
+				width: 34px;
+				height: 34px;
+				border-radius: 999px;
+				border: 1px solid var(--border);
+				background: transparent;
+				color: var(--fg);
+				cursor: pointer;
+			}
 
-/* hero shell */
-.hero { position: relative; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-.hero-main { position: relative; z-index: 1; flex: 1; display: grid; align-items: center; padding: 96px 32px 32px; max-width: 1240px; width: 100%; margin: 0 auto; }
-.goo-layer { position: absolute; inset: 0; pointer-events: none; opacity: var(--goo); z-index: 0; }
-.goo-layer svg { width: 100%; height: 100%; display: block; }
+			/* hero shell */
+			.hero {
+				position: relative;
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+			}
+			.hero-main {
+				position: relative;
+				z-index: 1;
+				flex: 1;
+				display: grid;
+				align-items: center;
+				padding: 96px 32px 32px;
+				max-width: 1240px;
+				width: 100%;
+				margin: 0 auto;
+			}
+			.goo-layer {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+				opacity: var(--goo);
+				z-index: 0;
+			}
+			.goo-layer svg {
+				width: 100%;
+				height: 100%;
+				display: block;
+			}
 
-/* now strip (stolen from D) */
-.now { position: relative; z-index: 1; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); }
-.now > div { padding: 18px 32px; border-right: 1px solid var(--border); display: grid; gap: 2px; }
-.now > div:last-child { border-right: 0; }
-.now .k { font: .68rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
-.now b { font-weight: 600; font-size: .95rem; }
-.now a { text-decoration: none; color: var(--accent); font-weight: 600; }
-.scroll-hint { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 1; font: .72rem var(--mono); color: var(--faint); letter-spacing: .1em; animation: bob 2s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translate(-50%, 6px); } }
+			/* now strip (stolen from D) */
+			.now {
+				position: relative;
+				z-index: 1;
+				border-top: 1px solid var(--border);
+				display: grid;
+				grid-template-columns: repeat(4, 1fr);
+			}
+			.now > div {
+				padding: 18px 32px;
+				border-right: 1px solid var(--border);
+				display: grid;
+				gap: 2px;
+			}
+			.now > div:last-child {
+				border-right: 0;
+			}
+			.now .k {
+				font: 0.68rem var(--mono);
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				color: var(--faint);
+			}
+			.now b {
+				font-weight: 600;
+				font-size: 0.95rem;
+			}
+			.now a {
+				text-decoration: none;
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.scroll-hint {
+				position: absolute;
+				left: 50%;
+				bottom: 96px;
+				transform: translateX(-50%);
+				z-index: 1;
+				font: 0.72rem var(--mono);
+				color: var(--faint);
+				letter-spacing: 0.1em;
+				animation: bob 2s ease-in-out infinite;
+			}
+			@keyframes bob {
+				50% {
+					transform: translate(-50%, 6px);
+				}
+			}
 
-/* avatar */
-.slot { display: block; }
-.avatar { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; overflow: hidden; transform-origin: 0 0; will-change: transform, border-radius; background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%), linear-gradient(160deg, var(--surface-2), color-mix(in srgb, var(--accent-2) 30%, var(--surface))); box-shadow: 0 0 0 1px var(--border); }
-.avatar svg { width: 100%; height: 100%; display: block; }
-.avatar.blobby { animation: wobble 9s ease-in-out infinite; }
-@keyframes wobble { 0%, 100% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; } 33% { border-radius: 57% 43% 38% 62% / 52% 61% 39% 48%; } 66% { border-radius: 36% 64% 55% 45% / 60% 37% 63% 40%; } }
-.avatar .tag { position: absolute; inset: auto 0 8% 0; text-align: center; font: .62rem var(--mono); color: var(--fg); opacity: .65; }
-[data-motion='reduce'] .avatar.blobby { animation: none; border-radius: 50%; }
+			/* avatar */
+			.slot {
+				display: block;
+			}
+			.avatar {
+				position: fixed;
+				left: 0;
+				top: 0;
+				z-index: 30;
+				pointer-events: none;
+				overflow: hidden;
+				transform-origin: 0 0;
+				will-change: transform, border-radius;
+				background:
+					radial-gradient(
+						circle at 30% 25%,
+						color-mix(in srgb, var(--accent) 55%, transparent),
+						transparent 60%
+					),
+					linear-gradient(
+						160deg,
+						var(--surface-2),
+						color-mix(in srgb, var(--accent-2) 30%, var(--surface))
+					);
+				box-shadow: 0 0 0 1px var(--border);
+			}
+			.avatar svg {
+				width: 100%;
+				height: 100%;
+				display: block;
+			}
+			.avatar.blobby {
+				animation: wobble 9s ease-in-out infinite;
+			}
+			@keyframes wobble {
+				0%,
+				100% {
+					border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+				}
+				33% {
+					border-radius: 57% 43% 38% 62% / 52% 61% 39% 48%;
+				}
+				66% {
+					border-radius: 36% 64% 55% 45% / 60% 37% 63% 40%;
+				}
+			}
+			.avatar .tag {
+				position: absolute;
+				inset: auto 0 8% 0;
+				text-align: center;
+				font: 0.62rem var(--mono);
+				color: var(--fg);
+				opacity: 0.65;
+			}
+			[data-motion='reduce'] .avatar.blobby {
+				animation: none;
+				border-radius: 50%;
+			}
 
-/* split */
-.split { display: grid; grid-template-columns: minmax(300px, .8fr) 1.2fr; gap: 72px; max-width: 1240px; margin: 0 auto; padding: 0 32px; }
-.left { position: sticky; top: 0; height: 100vh; padding: 56px 0 40px; display: flex; flex-direction: column; gap: 18px; }
-.left .who { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
-.left .dock { width: 72px; height: 72px; }
-.left h2 { font-size: 2rem; }
-.left .headline { color: var(--muted); max-width: 360px; }
-.index { display: grid; gap: 4px; margin-top: 18px; }
-.index a { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--faint); font: .76rem var(--mono); letter-spacing: .14em; text-transform: uppercase; padding: 6px 0; transition: color .2s; }
-.index a i { height: 1px; width: 32px; background: currentColor; transition: width .4s var(--spring), background .2s; }
-.index a.on, .index a:hover { color: var(--fg); } .index a.on i, .index a:hover i { width: 72px; background: var(--accent); }
-.left .foot { margin-top: auto; display: grid; gap: 12px; }
-.left .links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.left .links a.l { color: var(--muted); text-decoration: none; font-size: .9rem; } .left .links a.l:hover { color: var(--accent); }
-.fade-dock { opacity: 0; transition: opacity .3s; } .docked .fade-dock { opacity: 1; }
-.right { padding: 56px 0 160px; }
-.right section { padding-bottom: 104px; scroll-margin-top: 40px; }
-.right .eyebrow { margin-bottom: 20px; display: block; }
-.item { display: grid; grid-template-columns: 130px 1fr; gap: 20px; padding: 18px; border-radius: 12px; border: 1px solid transparent; transition: background .25s, border-color .25s; }
-.item:hover { background: var(--surface); border-color: var(--border); }
-.item h3 { font-size: 1.08rem; letter-spacing: -0.01em; font-weight: 650; margin-bottom: 4px; }
-.item .thumb { aspect-ratio: 16/10; border-radius: 8px; border: 1px solid var(--border); }
-.metric { font-weight: 700; color: var(--accent); letter-spacing: -0.03em; }
-form.contact { display: grid; gap: 12px; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); margin-top: 18px; }
-form.contact input, form.contact textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+			/* split */
+			.split {
+				display: grid;
+				grid-template-columns: minmax(300px, 0.8fr) 1.2fr;
+				gap: 72px;
+				max-width: 1240px;
+				margin: 0 auto;
+				padding: 0 32px;
+			}
+			.left {
+				position: sticky;
+				top: 0;
+				height: 100vh;
+				padding: 56px 0 40px;
+				display: flex;
+				flex-direction: column;
+				gap: 18px;
+			}
+			.left .who {
+				display: grid;
+				grid-template-columns: auto 1fr;
+				gap: 16px;
+				align-items: center;
+			}
+			.left .dock {
+				width: 72px;
+				height: 72px;
+			}
+			.left h2 {
+				font-size: 2rem;
+			}
+			.left .headline {
+				color: var(--muted);
+				max-width: 360px;
+			}
+			.index {
+				display: grid;
+				gap: 4px;
+				margin-top: 18px;
+			}
+			.index a {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+				text-decoration: none;
+				color: var(--faint);
+				font: 0.76rem var(--mono);
+				letter-spacing: 0.14em;
+				text-transform: uppercase;
+				padding: 6px 0;
+				transition: color 0.2s;
+			}
+			.index a i {
+				height: 1px;
+				width: 32px;
+				background: currentColor;
+				transition:
+					width 0.4s var(--spring),
+					background 0.2s;
+			}
+			.index a.on,
+			.index a:hover {
+				color: var(--fg);
+			}
+			.index a.on i,
+			.index a:hover i {
+				width: 72px;
+				background: var(--accent);
+			}
+			.left .foot {
+				margin-top: auto;
+				display: grid;
+				gap: 12px;
+			}
+			.left .links {
+				display: flex;
+				gap: 10px;
+				flex-wrap: wrap;
+				align-items: center;
+			}
+			.left .links a.l {
+				color: var(--muted);
+				text-decoration: none;
+				font-size: 0.9rem;
+			}
+			.left .links a.l:hover {
+				color: var(--accent);
+			}
+			.fade-dock {
+				opacity: 0;
+				transition: opacity 0.3s;
+			}
+			.docked .fade-dock {
+				opacity: 1;
+			}
+			.right {
+				padding: 56px 0 160px;
+			}
+			.right section {
+				padding-bottom: 104px;
+				scroll-margin-top: 40px;
+			}
+			.right .eyebrow {
+				margin-bottom: 20px;
+				display: block;
+			}
+			.item {
+				display: grid;
+				grid-template-columns: 130px 1fr;
+				gap: 20px;
+				padding: 18px;
+				border-radius: 12px;
+				border: 1px solid transparent;
+				transition:
+					background 0.25s,
+					border-color 0.25s;
+			}
+			.item:hover {
+				background: var(--surface);
+				border-color: var(--border);
+			}
+			.item h3 {
+				font-size: 1.08rem;
+				letter-spacing: -0.01em;
+				font-weight: 650;
+				margin-bottom: 4px;
+			}
+			.item .thumb {
+				aspect-ratio: 16/10;
+				border-radius: 8px;
+				border: 1px solid var(--border);
+			}
+			.metric {
+				font-weight: 700;
+				color: var(--accent);
+				letter-spacing: -0.03em;
+			}
+			form.contact {
+				display: grid;
+				gap: 12px;
+				padding: 22px;
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				background: var(--surface);
+				margin-top: 18px;
+			}
+			form.contact input,
+			form.contact textarea {
+				font: inherit;
+				color: var(--fg);
+				background: var(--bg);
+				border: 1px solid var(--border);
+				border-radius: 10px;
+				padding: 10px 12px;
+			}
 
-/* ===== H0 baseline ===== */
-.H0 { display: grid; gap: 22px; max-width: 760px; }
-.H0 .row { display: flex; gap: 22px; align-items: center; }
-.H0 .slot { width: 96px; height: 96px; flex: none; }
-.H0 h1 { font-size: clamp(3rem, 7vw, 5.5rem); }
-.H0 .headline { font-size: 1.3rem; color: var(--muted); max-width: 620px; }
+			/* ===== H0 baseline ===== */
+			.H0 {
+				display: grid;
+				gap: 22px;
+				max-width: 760px;
+			}
+			.H0 .row {
+				display: flex;
+				gap: 22px;
+				align-items: center;
+			}
+			.H0 .slot {
+				width: 96px;
+				height: 96px;
+				flex: none;
+			}
+			.H0 h1 {
+				font-size: clamp(3rem, 7vw, 5.5rem);
+			}
+			.H0 .headline {
+				font-size: 1.3rem;
+				color: var(--muted);
+				max-width: 620px;
+			}
 
-/* ===== H1 goo portrait ===== */
-.H1 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
-.H1 h1 { font-size: clamp(3.2rem, 8vw, 6.6rem); }
-.H1 .headline { font-size: 1.3rem; color: var(--muted); max-width: 540px; margin: 18px 0 28px; }
-.H1 .stage { position: relative; aspect-ratio: 1; max-width: 440px; width: 100%; justify-self: center; }
-.H1 .stage .slot { position: absolute; inset: 12%; }
-.H1 .stage .goo-layer { inset: -10%; opacity: .85; }
+			/* ===== H1 goo portrait ===== */
+			.H1 {
+				display: grid;
+				grid-template-columns: 1.1fr 0.9fr;
+				gap: 48px;
+				align-items: center;
+			}
+			.H1 h1 {
+				font-size: clamp(3.2rem, 8vw, 6.6rem);
+			}
+			.H1 .headline {
+				font-size: 1.3rem;
+				color: var(--muted);
+				max-width: 540px;
+				margin: 18px 0 28px;
+			}
+			.H1 .stage {
+				position: relative;
+				aspect-ratio: 1;
+				max-width: 440px;
+				width: 100%;
+				justify-self: center;
+			}
+			.H1 .stage .slot {
+				position: absolute;
+				inset: 12%;
+			}
+			.H1 .stage .goo-layer {
+				inset: -10%;
+				opacity: 0.85;
+			}
 
-/* ===== H2 kinetic name ===== */
-.H2 { text-align: center; display: grid; gap: 26px; justify-items: center; }
-.H2 h1 { font-size: clamp(4rem, 15vw, 13rem); letter-spacing: -0.06em; display: flex; align-items: center; justify-content: center; gap: .02em; position: relative; z-index: 2; }
-.H2 h1 .ch { display: inline-block; will-change: transform; transition: color .2s; }
-.H2 h1 .slot { width: .78em; height: .78em; margin-left: .08em; flex: none; }
-.H2 .headline { font-size: 1.3rem; color: var(--muted); max-width: 640px; }
-.H2 .cursor-blob { position: absolute; width: 260px; height: 260px; border-radius: 50%; background: var(--accent); mix-blend-mode: difference; pointer-events: none; z-index: 3; left: 0; top: 0; transform: translate(-999px, -999px); filter: blur(.5px); }
-[data-theme='light'] .H2 .cursor-blob { mix-blend-mode: multiply; opacity: .6; }
+			/* ===== H2 kinetic name ===== */
+			.H2 {
+				text-align: center;
+				display: grid;
+				gap: 26px;
+				justify-items: center;
+			}
+			.H2 h1 {
+				font-size: clamp(4rem, 15vw, 13rem);
+				letter-spacing: -0.06em;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.02em;
+				position: relative;
+				z-index: 2;
+			}
+			.H2 h1 .ch {
+				display: inline-block;
+				will-change: transform;
+				transition: color 0.2s;
+			}
+			.H2 h1 .slot {
+				width: 0.78em;
+				height: 0.78em;
+				margin-left: 0.08em;
+				flex: none;
+			}
+			.H2 .headline {
+				font-size: 1.3rem;
+				color: var(--muted);
+				max-width: 640px;
+			}
+			.H2 .cursor-blob {
+				position: absolute;
+				width: 260px;
+				height: 260px;
+				border-radius: 50%;
+				background: var(--accent);
+				mix-blend-mode: difference;
+				pointer-events: none;
+				z-index: 3;
+				left: 0;
+				top: 0;
+				transform: translate(-999px, -999px);
+				filter: blur(0.5px);
+			}
+			[data-theme='light'] .H2 .cursor-blob {
+				mix-blend-mode: multiply;
+				opacity: 0.6;
+			}
 
-/* ===== H3 prompt ===== */
-.H3 { display: grid; grid-template-columns: auto 1fr; gap: 36px; align-items: center; max-width: 980px; }
-.H3 .slot { width: 132px; height: 132px; }
-.term { border: 1px solid var(--border); border-radius: 16px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(10px); overflow: hidden; box-shadow: 0 30px 80px -40px color-mix(in srgb, var(--accent) 40%, transparent); }
-.term .bar { display: flex; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--border); align-items: center; }
-.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-2); border: 1px solid var(--border); }
-.term .bar span { margin-left: 10px; font: .75rem var(--mono); color: var(--faint); }
-.term pre { margin: 0; padding: 20px 22px 24px; font: 1rem/1.75 var(--mono); white-space: pre-wrap; min-height: 260px; }
-.term .p { color: var(--accent); } .term .out-h { font-family: var(--font); font-size: clamp(1.6rem, 3.4vw, 2.6rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; display: block; margin: 4px 0 8px; color: var(--fg); }
-.caret { display: inline-block; width: .6em; height: 1.1em; background: var(--accent); vertical-align: -.15em; animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.cmds { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.cmds a { font: .82rem var(--mono); text-decoration: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); transition: border-color .2s, color .2s, transform .3s var(--spring); }
-.cmds a:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+			/* ===== H3 prompt ===== */
+			.H3 {
+				display: grid;
+				grid-template-columns: auto 1fr;
+				gap: 36px;
+				align-items: center;
+				max-width: 980px;
+			}
+			.H3 .slot {
+				width: 132px;
+				height: 132px;
+			}
+			.term {
+				border: 1px solid var(--border);
+				border-radius: 16px;
+				background: color-mix(in srgb, var(--surface) 88%, transparent);
+				backdrop-filter: blur(10px);
+				overflow: hidden;
+				box-shadow: 0 30px 80px -40px color-mix(in srgb, var(--accent) 40%, transparent);
+			}
+			.term .bar {
+				display: flex;
+				gap: 6px;
+				padding: 12px 14px;
+				border-bottom: 1px solid var(--border);
+				align-items: center;
+			}
+			.term .bar i {
+				width: 10px;
+				height: 10px;
+				border-radius: 50%;
+				background: var(--surface-2);
+				border: 1px solid var(--border);
+			}
+			.term .bar span {
+				margin-left: 10px;
+				font: 0.75rem var(--mono);
+				color: var(--faint);
+			}
+			.term pre {
+				margin: 0;
+				padding: 20px 22px 24px;
+				font: 1rem/1.75 var(--mono);
+				white-space: pre-wrap;
+				min-height: 260px;
+			}
+			.term .p {
+				color: var(--accent);
+			}
+			.term .out-h {
+				font-family: var(--font);
+				font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+				font-weight: 700;
+				letter-spacing: -0.03em;
+				line-height: 1.1;
+				display: block;
+				margin: 4px 0 8px;
+				color: var(--fg);
+			}
+			.caret {
+				display: inline-block;
+				width: 0.6em;
+				height: 1.1em;
+				background: var(--accent);
+				vertical-align: -0.15em;
+				animation: blink 1s steps(1) infinite;
+			}
+			@keyframes blink {
+				50% {
+					opacity: 0;
+				}
+			}
+			.cmds {
+				display: flex;
+				gap: 8px;
+				flex-wrap: wrap;
+				margin-top: 16px;
+			}
+			.cmds a {
+				font: 0.82rem var(--mono);
+				text-decoration: none;
+				padding: 6px 12px;
+				border-radius: 8px;
+				border: 1px solid var(--border);
+				color: var(--muted);
+				transition:
+					border-color 0.2s,
+					color 0.2s,
+					transform 0.3s var(--spring);
+			}
+			.cmds a:hover {
+				color: var(--accent);
+				border-color: var(--accent);
+				transform: translateY(-2px);
+			}
 
-/* ===== H4 ink reveal ===== */
-.H4 { position: relative; display: grid; align-items: center; min-height: 70vh; }
-.H4 .portrait-wrap { position: absolute; right: 2%; top: 50%; transform: translateY(-50%); width: min(46vw, 520px); aspect-ratio: 1; }
-.H4 .portrait-wrap .slot { position: absolute; inset: 0; }
-.H4 .text { position: relative; z-index: 2; max-width: 700px; display: grid; gap: 22px; }
-.H4 h1 { font-size: clamp(3.4rem, 10vw, 8.5rem); }
-.H4 .headline { font-size: 1.3rem; color: var(--muted); max-width: 520px; }
-.avatar.inked { -webkit-mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), #000 0 22%, transparent 34%), radial-gradient(circle at var(--jx, 30%) var(--jy, 70%), #000 0 12%, transparent 22%); mask-image: radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), #000 0 22%, transparent 34%), radial-gradient(circle at var(--jx, 30%) var(--jy, 70%), #000 0 12%, transparent 22%); }
-.avatar.inked.revealed { -webkit-mask-image: none; mask-image: none; }
+			/* ===== H4 ink reveal ===== */
+			.H4 {
+				position: relative;
+				display: grid;
+				align-items: center;
+				min-height: 70vh;
+			}
+			.H4 .portrait-wrap {
+				position: absolute;
+				right: 2%;
+				top: 50%;
+				transform: translateY(-50%);
+				width: min(46vw, 520px);
+				aspect-ratio: 1;
+			}
+			.H4 .portrait-wrap .slot {
+				position: absolute;
+				inset: 0;
+			}
+			.H4 .text {
+				position: relative;
+				z-index: 2;
+				max-width: 700px;
+				display: grid;
+				gap: 22px;
+			}
+			.H4 h1 {
+				font-size: clamp(3.4rem, 10vw, 8.5rem);
+			}
+			.H4 .headline {
+				font-size: 1.3rem;
+				color: var(--muted);
+				max-width: 520px;
+			}
+			.avatar.inked {
+				-webkit-mask-image:
+					radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), #000 0 22%, transparent 34%),
+					radial-gradient(circle at var(--jx, 30%) var(--jy, 70%), #000 0 12%, transparent 22%);
+				mask-image:
+					radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), #000 0 22%, transparent 34%),
+					radial-gradient(circle at var(--jx, 30%) var(--jy, 70%), #000 0 12%, transparent 22%);
+			}
+			.avatar.inked.revealed {
+				-webkit-mask-image: none;
+				mask-image: none;
+			}
 
-/* ink cursor */
-#ink { position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0; transition: opacity .3s; }
-#ink.on { opacity: 1; }
-[data-theme='dark'] #ink { mix-blend-mode: screen; } [data-theme='light'] #ink { mix-blend-mode: multiply; }
+			/* ink cursor */
+			#ink {
+				position: fixed;
+				inset: 0;
+				pointer-events: none;
+				z-index: 40;
+				opacity: 0;
+				transition: opacity 0.3s;
+			}
+			#ink.on {
+				opacity: 1;
+			}
+			[data-theme='dark'] #ink {
+				mix-blend-mode: screen;
+			}
+			[data-theme='light'] #ink {
+				mix-blend-mode: multiply;
+			}
 
-/* proto bar */
-#bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; width: min(1000px, calc(100vw - 20px)); padding: 10px 14px; border-radius: 16px; background: rgba(12, 12, 14, .93); color: #f4f4f5; border: 1px solid #3f3f46; font: 13px/1.45 system-ui, sans-serif; display: grid; gap: 8px; }
-#bar .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-#bar button { font: inherit; color: #f4f4f5; background: #27272a; border: 1px solid #3f3f46; border-radius: 10px; padding: 6px 10px; cursor: pointer; }
-#bar button.on { background: #f4f4f5; color: #09090b; }
-#bar .bet b { color: #fff; } #bar .bet { color: #d4d4d8; }
-#bar .min { margin-left: auto; }
-#bar.collapsed .detail { display: none; }
+			/* proto bar */
+			#bar {
+				position: fixed;
+				left: 50%;
+				bottom: 14px;
+				transform: translateX(-50%);
+				z-index: 60;
+				width: min(1000px, calc(100vw - 20px));
+				padding: 10px 14px;
+				border-radius: 16px;
+				background: rgba(12, 12, 14, 0.93);
+				color: #f4f4f5;
+				border: 1px solid #3f3f46;
+				font:
+					13px/1.45 system-ui,
+					sans-serif;
+				display: grid;
+				gap: 8px;
+			}
+			#bar .row {
+				display: flex;
+				gap: 8px;
+				align-items: center;
+				flex-wrap: wrap;
+			}
+			#bar button {
+				font: inherit;
+				color: #f4f4f5;
+				background: #27272a;
+				border: 1px solid #3f3f46;
+				border-radius: 10px;
+				padding: 6px 10px;
+				cursor: pointer;
+			}
+			#bar button.on {
+				background: #f4f4f5;
+				color: #09090b;
+			}
+			#bar .bet b {
+				color: #fff;
+			}
+			#bar .bet {
+				color: #d4d4d8;
+			}
+			#bar .min {
+				margin-left: auto;
+			}
+			#bar.collapsed .detail {
+				display: none;
+			}
 
-@media (max-width: 860px) {
-	.split { grid-template-columns: 1fr; gap: 0; }
-	.left { position: sticky; top: 0; height: auto; z-index: 10; padding: 10px 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); flex-direction: row; align-items: center; }
-	.left .who { grid-template-columns: auto 1fr; gap: 10px; }
-	.left .dock { width: 40px; height: 40px; }
-	.left h2 { font-size: 1.1rem; }
-	.left .headline, .left .index, .left .foot { display: none; }
-	.H1, .H3 { grid-template-columns: 1fr; }
-	.H1 .stage { max-width: 260px; order: -1; }
-	.H4 .portrait-wrap { position: relative; right: auto; top: auto; transform: none; width: 220px; margin-bottom: 12px; }
-	.now { grid-template-columns: 1fr 1fr; } .now > div { padding: 12px 20px; }
-	.item { grid-template-columns: 1fr; }
-	.scroll-hint { display: none; }
-}
-</style>
-</head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-	<filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" /></filter>
-	<filter id="goo-sm" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" /></filter>
-	<linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)" /><stop offset="1" stop-color="var(--accent-2)" /></linearGradient>
-</defs></svg>
+			@media (max-width: 860px) {
+				.split {
+					grid-template-columns: 1fr;
+					gap: 0;
+				}
+				.left {
+					position: sticky;
+					top: 0;
+					height: auto;
+					z-index: 10;
+					padding: 10px 0;
+					background: color-mix(in srgb, var(--bg) 88%, transparent);
+					backdrop-filter: blur(10px);
+					border-bottom: 1px solid var(--border);
+					flex-direction: row;
+					align-items: center;
+				}
+				.left .who {
+					grid-template-columns: auto 1fr;
+					gap: 10px;
+				}
+				.left .dock {
+					width: 40px;
+					height: 40px;
+				}
+				.left h2 {
+					font-size: 1.1rem;
+				}
+				.left .headline,
+				.left .index,
+				.left .foot {
+					display: none;
+				}
+				.H1,
+				.H3 {
+					grid-template-columns: 1fr;
+				}
+				.H1 .stage {
+					max-width: 260px;
+					order: -1;
+				}
+				.H4 .portrait-wrap {
+					position: relative;
+					right: auto;
+					top: auto;
+					transform: none;
+					width: 220px;
+					margin-bottom: 12px;
+				}
+				.now {
+					grid-template-columns: 1fr 1fr;
+				}
+				.now > div {
+					padding: 12px 20px;
+				}
+				.item {
+					grid-template-columns: 1fr;
+				}
+				.scroll-hint {
+					display: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+			<defs>
+				<filter id="goo" x="-20%" y="-20%" width="140%" height="140%">
+					<feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b" />
+					<feColorMatrix
+						in="b"
+						mode="matrix"
+						values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"
+					/>
+				</filter>
+				<filter id="goo-sm" x="-50%" y="-50%" width="200%" height="200%">
+					<feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
+					<feColorMatrix
+						in="b"
+						mode="matrix"
+						values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"
+					/>
+				</filter>
+				<linearGradient id="ga" x1="0" y1="0" x2="1" y2="1">
+					<stop offset="0" stop-color="var(--accent)" />
+					<stop offset="1" stop-color="var(--accent-2)" />
+				</linearGradient>
+			</defs>
+		</svg>
 
-<div id="app"></div>
-<div class="avatar" id="avatar" aria-hidden="true">
-	<svg viewBox="0 0 200 200"><circle cx="100" cy="78" r="38" fill="color-mix(in srgb, var(--fg) 82%, transparent)" /><path d="M28 200c6-46 36-72 72-72s66 26 72 72z" fill="color-mix(in srgb, var(--fg) 82%, transparent)" /></svg>
-	<span class="tag">your photo</span>
-</div>
-<svg id="ink" aria-hidden="true"><g filter="url(#goo-sm)" fill="url(#ga)"></g></svg>
+		<div id="app"></div>
+		<div class="avatar" id="avatar" aria-hidden="true">
+			<svg viewBox="0 0 200 200">
+				<circle cx="100" cy="78" r="38" fill="color-mix(in srgb, var(--fg) 82%, transparent)" />
+				<path
+					d="M28 200c6-46 36-72 72-72s66 26 72 72z"
+					fill="color-mix(in srgb, var(--fg) 82%, transparent)"
+				/>
+			</svg>
+			<span class="tag">your photo</span>
+		</div>
+		<svg id="ink" aria-hidden="true"><g filter="url(#goo-sm)" fill="url(#ga)"></g></svg>
 
-<div id="bar">
-	<div class="row"><strong>Hero</strong><span id="vbtns" class="row"></span><button id="theme">Theme: dark</button><button id="motion">Motion: full</button><button id="collapse" class="min">▾</button></div>
-	<div class="row detail"><span class="bet" id="bet"></span></div>
-	<div class="row detail"><span style="color:#a1a1aa">Scroll down past the hero to see the avatar dock into the split view. ← → switches variants. Resize below 860px for mobile (avatar docks into the sticky top bar).</span></div>
-</div>
+		<div id="bar">
+			<div class="row">
+				<strong>Hero</strong><span id="vbtns" class="row"></span
+				><button id="theme">Theme: dark</button><button id="motion">Motion: full</button
+				><button id="collapse" class="min">▾</button>
+			</div>
+			<div class="row detail"><span class="bet" id="bet"></span></div>
+			<div class="row detail">
+				<span style="color: #a1a1aa"
+					>Scroll down past the hero to see the avatar dock into the split view. ← → switches
+					variants. Resize below 860px for mobile (avatar docks into the sticky top bar).</span
+				>
+			</div>
+		</div>
 
-<script>
-const P = { name: 'Micael', handle: 'micaelcf', headline: 'Full-stack engineer building fast, dependable products — from Postgres to pixels.', bio: 'Eight years shipping web products end to end. I like boring infrastructure, sharp interfaces and measurable outcomes.', availability: 'Open to senior full-stack roles', role: 'Senior Full-stack Engineer', company: 'Nimbus Pay', location: 'Brazil · Remote', email: 'hello@micaelcf.tech' };
-const XP = [['Mar 2023 — present', 'Senior Full-stack Engineer', 'Nimbus Pay', 'Own the reconciliation platform and its operator console.', ['Go', 'Kafka', 'SvelteKit']], ['Jan 2020 — Feb 2023', 'Software Engineer', 'Orbita Cloud', 'Built the customer-facing DNS console and its public API.', ['TypeScript', 'Node', 'Redis']], ['Jun 2018 — Dec 2019', 'Frontend Developer', 'Studio Kaiju', 'Agency work: marketing sites and small web apps.', ['JavaScript', 'Vue', 'Sass']]];
-const PR = [['Ledgerline', 'Reconciliation engine matching 2M card transactions a day.', '−62% p95 latency', 265, true], ['Atlas DNS Console', 'Self-service DNS for 12k zones with live propagation checks.', '12k zones', 150, false], ['Pulse Inbox', 'Open-source keyboard-first inbox for developer notifications.', '1.2k ★', 95, false]];
-const SK = [['Languages', ['TypeScript', 'Go', 'Rust', 'SQL']], ['Frontend', ['Svelte', 'SvelteKit', 'WebGL', 'Tailwind']], ['Backend', ['Node', 'PostgreSQL', 'Redis', 'Kafka']], ['Infra', ['Docker', 'Terraform', 'Vercel', 'AWS']]];
+		<script>
+			const P = {
+				name: 'Micael',
+				handle: 'micaelcf',
+				headline:
+					'Full-stack engineer building fast, dependable products — from Postgres to pixels.',
+				bio: 'Eight years shipping web products end to end. I like boring infrastructure, sharp interfaces and measurable outcomes.',
+				availability: 'Open to senior full-stack roles',
+				role: 'Senior Full-stack Engineer',
+				company: 'Nimbus Pay',
+				location: 'Brazil · Remote',
+				email: 'hello@micaelcf.tech'
+			};
+			const XP = [
+				[
+					'Mar 2023 — present',
+					'Senior Full-stack Engineer',
+					'Nimbus Pay',
+					'Own the reconciliation platform and its operator console.',
+					['Go', 'Kafka', 'SvelteKit']
+				],
+				[
+					'Jan 2020 — Feb 2023',
+					'Software Engineer',
+					'Orbita Cloud',
+					'Built the customer-facing DNS console and its public API.',
+					['TypeScript', 'Node', 'Redis']
+				],
+				[
+					'Jun 2018 — Dec 2019',
+					'Frontend Developer',
+					'Studio Kaiju',
+					'Agency work: marketing sites and small web apps.',
+					['JavaScript', 'Vue', 'Sass']
+				]
+			];
+			const PR = [
+				[
+					'Ledgerline',
+					'Reconciliation engine matching 2M card transactions a day.',
+					'−62% p95 latency',
+					265,
+					true
+				],
+				[
+					'Atlas DNS Console',
+					'Self-service DNS for 12k zones with live propagation checks.',
+					'12k zones',
+					150,
+					false
+				],
+				[
+					'Pulse Inbox',
+					'Open-source keyboard-first inbox for developer notifications.',
+					'1.2k ★',
+					95,
+					false
+				]
+			];
+			const SK = [
+				['Languages', ['TypeScript', 'Go', 'Rust', 'SQL']],
+				['Frontend', ['Svelte', 'SvelteKit', 'WebGL', 'Tailwind']],
+				['Backend', ['Node', 'PostgreSQL', 'Redis', 'Kafka']],
+				['Infra', ['Docker', 'Terraform', 'Vercel', 'AWS']]
+			];
 
-const V = [
-	{ id: 'H0', name: 'Clean intro', bet: 'A plain, confident intro (avatar + name + headline) is enough; identity comes from the dock and the goo field.', opt: 'clarity, fastest LCP', sac: 'the generic look you rejected; it is the baseline to beat', blobby: false, inked: false },
-	{ id: 'H1', name: 'Goo portrait', bet: 'Your face inside a living, wobbling blob, with satellite droplets that merge into it and chase the pointer.', opt: 'human + organic identity in one object; docks naturally (blob → circle)', sac: 'needs a good photo; the blob draws attention away from the headline', blobby: true, inked: false },
-	{ id: 'H2', name: 'Kinetic name', bet: 'The name is the hero: huge letters spring away from the cursor while a lime blob inverts them; the avatar is the "full stop".', opt: 'typographic identity, memorable without a photo', sac: 'playful edges toward toy; touch devices get only the idle wobble', blobby: false, inked: false },
-	{ id: 'H3', name: 'Prompt', bet: 'Speak engineer: a terminal types out who you are, and command chips jump to sections.', opt: 'developer-native entry point, instant navigation', sac: 'a well-worn trope; typing delays the headline (printed at once under reduced motion)', blobby: false, inked: false },
-	{ id: 'H4', name: 'Ink reveal', bet: 'Your portrait lives under the dark; the gooey ink cursor reveals it — discovery as identity.', opt: 'the most "gooey ink" moment, ties the cursor to the hero', sac: 'portrait is partly hidden until interaction (auto-reveals after 3 s / on touch)', blobby: true, inked: true }
-];
+			const V = [
+				{
+					id: 'H0',
+					name: 'Clean intro',
+					bet: 'A plain, confident intro (avatar + name + headline) is enough; identity comes from the dock and the goo field.',
+					opt: 'clarity, fastest LCP',
+					sac: 'the generic look you rejected; it is the baseline to beat',
+					blobby: false,
+					inked: false
+				},
+				{
+					id: 'H1',
+					name: 'Goo portrait',
+					bet: 'Your face inside a living, wobbling blob, with satellite droplets that merge into it and chase the pointer.',
+					opt: 'human + organic identity in one object; docks naturally (blob → circle)',
+					sac: 'needs a good photo; the blob draws attention away from the headline',
+					blobby: true,
+					inked: false
+				},
+				{
+					id: 'H2',
+					name: 'Kinetic name',
+					bet: 'The name is the hero: huge letters spring away from the cursor while a lime blob inverts them; the avatar is the "full stop".',
+					opt: 'typographic identity, memorable without a photo',
+					sac: 'playful edges toward toy; touch devices get only the idle wobble',
+					blobby: false,
+					inked: false
+				},
+				{
+					id: 'H3',
+					name: 'Prompt',
+					bet: 'Speak engineer: a terminal types out who you are, and command chips jump to sections.',
+					opt: 'developer-native entry point, instant navigation',
+					sac: 'a well-worn trope; typing delays the headline (printed at once under reduced motion)',
+					blobby: false,
+					inked: false
+				},
+				{
+					id: 'H4',
+					name: 'Ink reveal',
+					bet: 'Your portrait lives under the dark; the gooey ink cursor reveals it — discovery as identity.',
+					opt: 'the most "gooey ink" moment, ties the cursor to the hero',
+					sac: 'portrait is partly hidden until interaction (auto-reveals after 3 s / on touch)',
+					blobby: true,
+					inked: true
+				}
+			];
 
-const root = document.documentElement;
-root.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full';
-const motionOn = () => root.dataset.motion !== 'reduce';
-const state = { v: 1 };
-let cleanups = [];
-const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+			const root = document.documentElement;
+			root.dataset.motion = matchMedia('(prefers-reduced-motion: reduce)').matches
+				? 'reduce'
+				: 'full';
+			const motionOn = () => root.dataset.motion !== 'reduce';
+			const state = { v: 1 };
+			let cleanups = [];
+			const $ = (s, e = document) => e.querySelector(s),
+				$$ = (s, e = document) => [...e.querySelectorAll(s)];
 
-function goo(container, { count = 6, r = [50, 110], follow = true } = {}) {
-	const NS = 'http://www.w3.org/2000/svg';
-	const layer = document.createElement('div'); layer.className = 'goo-layer';
-	const svg = document.createElementNS(NS, 'svg'), g = document.createElementNS(NS, 'g');
-	g.setAttribute('filter', 'url(#goo)'); g.setAttribute('fill', 'url(#ga)'); svg.appendChild(g); layer.appendChild(svg); container.prepend(layer);
-	let w = 1, h = 1; const ptr = { x: 0, y: 0, on: false };
-	const blobs = Array.from({ length: count }, (_, i) => { const c = document.createElementNS(NS, 'circle'); g.appendChild(c); return { c, r: r[0] + Math.random() * (r[1] - r[0]), x: 0, y: 0, vx: 0, vy: 0, ph: Math.random() * 6.28, sp: .25 + Math.random() * .45, ax: Math.random(), ay: Math.random(), f: follow && i === 0 }; });
-	const size = () => { const b = layer.getBoundingClientRect(); w = b.width || 1; h = b.height || 1; svg.setAttribute('viewBox', `0 0 ${w} ${h}`); };
-	size(); blobs.forEach((b) => { b.x = b.ax * w; b.y = b.ay * h; });
-	const mv = (e) => { const b = layer.getBoundingClientRect(); ptr.x = e.clientX - b.left; ptr.y = e.clientY - b.top; ptr.on = ptr.x > 0 && ptr.y > 0 && ptr.x < w && ptr.y < h; };
-	addEventListener('pointermove', mv); addEventListener('resize', size);
-	let raf = 0, t = 0;
-	const draw = () => blobs.forEach((b) => { b.c.setAttribute('cx', b.x.toFixed(1)); b.c.setAttribute('cy', b.y.toFixed(1)); b.c.setAttribute('r', b.r.toFixed(1)); });
-	const tick = () => { raf = requestAnimationFrame(tick); if (document.hidden) return; t += .016; blobs.forEach((b) => { let tx, ty; if (b.f && ptr.on) { tx = ptr.x; ty = ptr.y; } else { tx = (.5 + Math.sin(t * b.sp + b.ph) * .33 + (b.ax - .5) * .3) * w; ty = (.5 + Math.cos(t * b.sp * .8 + b.ph * 1.7) * .3 + (b.ay - .5) * .3) * h; } b.vx = (b.vx + (tx - b.x) * .012) * .9; b.vy = (b.vy + (ty - b.y) * .012) * .9; b.x += b.vx; b.y += b.vy; }); draw(); };
-	if (motionOn()) tick(); else draw();
-	cleanups.push(() => { cancelAnimationFrame(raf); removeEventListener('pointermove', mv); removeEventListener('resize', size); layer.remove(); });
-}
+			function goo(container, { count = 6, r = [50, 110], follow = true } = {}) {
+				const NS = 'http://www.w3.org/2000/svg';
+				const layer = document.createElement('div');
+				layer.className = 'goo-layer';
+				const svg = document.createElementNS(NS, 'svg'),
+					g = document.createElementNS(NS, 'g');
+				g.setAttribute('filter', 'url(#goo)');
+				g.setAttribute('fill', 'url(#ga)');
+				svg.appendChild(g);
+				layer.appendChild(svg);
+				container.prepend(layer);
+				let w = 1,
+					h = 1;
+				const ptr = { x: 0, y: 0, on: false };
+				const blobs = Array.from({ length: count }, (_, i) => {
+					const c = document.createElementNS(NS, 'circle');
+					g.appendChild(c);
+					return {
+						c,
+						r: r[0] + Math.random() * (r[1] - r[0]),
+						x: 0,
+						y: 0,
+						vx: 0,
+						vy: 0,
+						ph: Math.random() * 6.28,
+						sp: 0.25 + Math.random() * 0.45,
+						ax: Math.random(),
+						ay: Math.random(),
+						f: follow && i === 0
+					};
+				});
+				const size = () => {
+					const b = layer.getBoundingClientRect();
+					w = b.width || 1;
+					h = b.height || 1;
+					svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+				};
+				size();
+				blobs.forEach((b) => {
+					b.x = b.ax * w;
+					b.y = b.ay * h;
+				});
+				const mv = (e) => {
+					const b = layer.getBoundingClientRect();
+					ptr.x = e.clientX - b.left;
+					ptr.y = e.clientY - b.top;
+					ptr.on = ptr.x > 0 && ptr.y > 0 && ptr.x < w && ptr.y < h;
+				};
+				addEventListener('pointermove', mv);
+				addEventListener('resize', size);
+				let raf = 0,
+					t = 0;
+				const draw = () =>
+					blobs.forEach((b) => {
+						b.c.setAttribute('cx', b.x.toFixed(1));
+						b.c.setAttribute('cy', b.y.toFixed(1));
+						b.c.setAttribute('r', b.r.toFixed(1));
+					});
+				const tick = () => {
+					raf = requestAnimationFrame(tick);
+					if (document.hidden) return;
+					t += 0.016;
+					blobs.forEach((b) => {
+						let tx, ty;
+						if (b.f && ptr.on) {
+							tx = ptr.x;
+							ty = ptr.y;
+						} else {
+							tx = (0.5 + Math.sin(t * b.sp + b.ph) * 0.33 + (b.ax - 0.5) * 0.3) * w;
+							ty = (0.5 + Math.cos(t * b.sp * 0.8 + b.ph * 1.7) * 0.3 + (b.ay - 0.5) * 0.3) * h;
+						}
+						b.vx = (b.vx + (tx - b.x) * 0.012) * 0.9;
+						b.vy = (b.vy + (ty - b.y) * 0.012) * 0.9;
+						b.x += b.vx;
+						b.y += b.vy;
+					});
+					draw();
+				};
+				if (motionOn()) tick();
+				else draw();
+				cleanups.push(() => {
+					cancelAnimationFrame(raf);
+					removeEventListener('pointermove', mv);
+					removeEventListener('resize', size);
+					layer.remove();
+				});
+			}
 
-const now = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
-const topBar = `<div class="top"><span class="brand">${P.handle}<b>.</b></span><span class="sp"></span><div class="lang"><span class="on">EN</span><span>PT</span></div><button class="icon-btn" data-act="theme">◐</button></div>`;
-const nowStrip = `<div class="now"><div><span class="k">Now</span><b>${P.role}</b><span class="muted" style="font-size:.85rem">${P.company}</span></div><div><span class="k">Based in</span><b>${P.location}</b><span class="mono muted" data-clock>${now()} local</span></div><div><span class="k">Status</span><b>${P.availability}</b></div><div><span class="k">Résumé</span><a href="#" onclick="return false">Download PDF ↓</a><span class="mono muted">EN · PT</span></div></div>`;
-const ctas = `<div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary magnetic" href="#work">See the work <span class="arrow">→</span></a><a class="btn magnetic" href="#contact">Get in touch</a></div>`;
+			const now = () =>
+				new Date().toLocaleTimeString('en-GB', {
+					timeZone: 'America/Sao_Paulo',
+					hour: '2-digit',
+					minute: '2-digit'
+				});
+			const topBar = `<div class="top"><span class="brand">${P.handle}<b>.</b></span><span class="sp"></span><div class="lang"><span class="on">EN</span><span>PT</span></div><button class="icon-btn" data-act="theme">◐</button></div>`;
+			const nowStrip = `<div class="now"><div><span class="k">Now</span><b>${P.role}</b><span class="muted" style="font-size:.85rem">${P.company}</span></div><div><span class="k">Based in</span><b>${P.location}</b><span class="mono muted" data-clock>${now()} local</span></div><div><span class="k">Status</span><b>${P.availability}</b></div><div><span class="k">Résumé</span><a href="#" onclick="return false">Download PDF ↓</a><span class="mono muted">EN · PT</span></div></div>`;
+			const ctas = `<div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn primary magnetic" href="#work">See the work <span class="arrow">→</span></a><a class="btn magnetic" href="#contact">Get in touch</a></div>`;
 
-const heroes = {
-	H0: () => `<div class="H0"><span class="pill"><span class="dot"></span>${P.availability}</span><div class="row"><span class="slot hero-slot"></span><h1 data-cursor-zone>${P.name}</h1></div><p class="headline">${P.headline}</p>${ctas}</div>`,
-	H1: () => `<div class="H1"><div><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone style="margin-top:20px">Hi, I'm ${P.name}.</h1><p class="headline">${P.headline}</p>${ctas}</div><div class="stage" data-goo-stage><span class="slot hero-slot"></span></div></div>`,
-	H2: () => `<div class="H2" data-kinetic><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone>${[...P.name].map((c) => `<span class="ch">${c}</span>`).join('')}<span class="slot hero-slot"></span></h1><p class="headline">${P.headline}</p>${ctas}<div class="cursor-blob"></div></div>`,
-	H3: () => `<div class="H3"><span class="slot hero-slot"></span><div><div class="term"><div class="bar"><i></i><i></i><i></i><span>micael@portfolio: ~</span></div><pre id="tty"></pre></div><div class="cmds"><a href="#work">./work</a><a href="#experience">./experience</a><a href="#toolkit">./toolkit</a><a href="#contact">./contact</a><a href="#" onclick="return false">resume.pdf ↓</a></div></div></div>`,
-	H4: () => `<div class="H4"><div class="portrait-wrap"><span class="slot hero-slot"></span></div><div class="text"><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone>${P.name}</h1><p class="headline">${P.headline}</p>${ctas}<span class="mono muted">move the cursor over the dark to find me →</span></div></div>`
-};
+			const heroes = {
+				H0: () =>
+					`<div class="H0"><span class="pill"><span class="dot"></span>${P.availability}</span><div class="row"><span class="slot hero-slot"></span><h1 data-cursor-zone>${P.name}</h1></div><p class="headline">${P.headline}</p>${ctas}</div>`,
+				H1: () =>
+					`<div class="H1"><div><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone style="margin-top:20px">Hi, I'm ${P.name}.</h1><p class="headline">${P.headline}</p>${ctas}</div><div class="stage" data-goo-stage><span class="slot hero-slot"></span></div></div>`,
+				H2: () =>
+					`<div class="H2" data-kinetic><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone>${[...P.name].map((c) => `<span class="ch">${c}</span>`).join('')}<span class="slot hero-slot"></span></h1><p class="headline">${P.headline}</p>${ctas}<div class="cursor-blob"></div></div>`,
+				H3: () =>
+					`<div class="H3"><span class="slot hero-slot"></span><div><div class="term"><div class="bar"><i></i><i></i><i></i><span>micael@portfolio: ~</span></div><pre id="tty"></pre></div><div class="cmds"><a href="#work">./work</a><a href="#experience">./experience</a><a href="#toolkit">./toolkit</a><a href="#contact">./contact</a><a href="#" onclick="return false">resume.pdf ↓</a></div></div></div>`,
+				H4: () =>
+					`<div class="H4"><div class="portrait-wrap"><span class="slot hero-slot"></span></div><div class="text"><span class="pill"><span class="dot"></span>${P.availability}</span><h1 data-cursor-zone>${P.name}</h1><p class="headline">${P.headline}</p>${ctas}<span class="mono muted">move the cursor over the dark to find me →</span></div></div>`
+			};
 
-const split = () => `<div class="split" id="split"><aside class="left"><div class="who"><span class="slot dock"></span><div class="fade-dock"><h2>${P.name}</h2><span class="mono muted">${P.location}</span></div></div>
+			const split =
+				() => `<div class="split" id="split"><aside class="left"><div class="who"><span class="slot dock"></span><div class="fade-dock"><h2>${P.name}</h2><span class="mono muted">${P.location}</span></div></div>
 	<p class="headline fade-dock">${P.headline}</p>
 	<nav class="index"><a href="#about" class="on"><i></i>About</a><a href="#experience"><i></i>Experience</a><a href="#work"><i></i>Work</a><a href="#toolkit"><i></i>Toolkit</a><a href="#contact"><i></i>Contact</a></nav>
 	<div class="foot"><div class="links"><a class="btn magnetic" href="#" onclick="return false">Résumé ↓</a><a class="l" href="#" onclick="return false">GitHub ↗</a><a class="l" href="#" onclick="return false">LinkedIn ↗</a></div><span class="mono muted"><span data-clock>${now()}</span> local · <span style="color:var(--accent)">●</span> ${P.availability}</span></div></aside>
@@ -248,107 +1190,339 @@ const split = () => `<div class="split" id="split"><aside class="left"><div clas
 		<section id="contact"><span class="eyebrow">Contact</span><p style="font-size:1.6rem;font-weight:700;letter-spacing:-0.03em">Let's build something. <a href="mailto:${P.email}" style="color:var(--accent)">${P.email}</a></p><form class="contact" onsubmit="return false"><input placeholder="Name"><input placeholder="Email"><textarea rows="4" placeholder="Message"></textarea><button class="btn primary" style="justify-self:start">Send →</button></form></section>
 	</main></div>`;
 
-// ---------- dock choreography ----------
-function dock() {
-	const av = $('#avatar'); const heroSlot = $('.hero-slot'), dockSlot = $('.dock'), hero = $('.hero');
-	const v = V[state.v];
-	av.classList.toggle('blobby', v.blobby);
-	av.classList.toggle('inked', v.inked);
-	av.classList.remove('revealed');
-	const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-	let raf = 0;
-	const frame = () => {
-		raf = 0;
-		const a = heroSlot.getBoundingClientRect(), b = dockSlot.getBoundingClientRect();
-		const span = Math.max(1, hero.offsetHeight * .75);
-		let p = Math.min(1, Math.max(0, scrollY / span));
-		if (!motionOn()) p = p > .5 ? 1 : 0;
-		const e = ease(p);
-		const x = a.left + (b.left - a.left) * e, y = a.top + (b.top - a.top) * e;
-		const w = a.width + (b.width - a.width) * e, h = a.height + (b.height - a.height) * e;
-		av.style.width = `${w}px`; av.style.height = `${h}px`;
-		av.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-		av.style.borderRadius = v.blobby && e < .98 ? '' : '50%';
-		if (v.blobby) av.style.animationPlayState = e > .95 ? 'paused' : 'running';
-		$('#split').classList.toggle('docked', e > .9);
-		if (v.inked && e > .2) av.classList.add('revealed');
-		av.querySelector('.tag').style.opacity = e > .6 ? 0 : .65;
-	};
-	const req = () => { if (!raf) raf = requestAnimationFrame(frame); };
-	addEventListener('scroll', req, { passive: true }); addEventListener('resize', req);
-	frame();
-	cleanups.push(() => { removeEventListener('scroll', req); removeEventListener('resize', req); cancelAnimationFrame(raf); });
-}
+			// ---------- dock choreography ----------
+			function dock() {
+				const av = $('#avatar');
+				const heroSlot = $('.hero-slot'),
+					dockSlot = $('.dock'),
+					hero = $('.hero');
+				const v = V[state.v];
+				av.classList.toggle('blobby', v.blobby);
+				av.classList.toggle('inked', v.inked);
+				av.classList.remove('revealed');
+				const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+				let raf = 0;
+				const frame = () => {
+					raf = 0;
+					const a = heroSlot.getBoundingClientRect(),
+						b = dockSlot.getBoundingClientRect();
+					const span = Math.max(1, hero.offsetHeight * 0.75);
+					let p = Math.min(1, Math.max(0, scrollY / span));
+					if (!motionOn()) p = p > 0.5 ? 1 : 0;
+					const e = ease(p);
+					const x = a.left + (b.left - a.left) * e,
+						y = a.top + (b.top - a.top) * e;
+					const w = a.width + (b.width - a.width) * e,
+						h = a.height + (b.height - a.height) * e;
+					av.style.width = `${w}px`;
+					av.style.height = `${h}px`;
+					av.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+					av.style.borderRadius = v.blobby && e < 0.98 ? '' : '50%';
+					if (v.blobby) av.style.animationPlayState = e > 0.95 ? 'paused' : 'running';
+					$('#split').classList.toggle('docked', e > 0.9);
+					if (v.inked && e > 0.2) av.classList.add('revealed');
+					av.querySelector('.tag').style.opacity = e > 0.6 ? 0 : 0.65;
+				};
+				const req = () => {
+					if (!raf) raf = requestAnimationFrame(frame);
+				};
+				addEventListener('scroll', req, { passive: true });
+				addEventListener('resize', req);
+				frame();
+				cleanups.push(() => {
+					removeEventListener('scroll', req);
+					removeEventListener('resize', req);
+					cancelAnimationFrame(raf);
+				});
+			}
 
-// ---------- per-variant behaviour ----------
-function wire() {
-	const id = V[state.v].id;
-	goo($('.hero'), { count: id === 'H1' ? 4 : 6, r: [70, 140] });
-	if (id === 'H1') goo($('[data-goo-stage]'), { count: 7, r: [26, 60], follow: true });
-	if (id === 'H2' && motionOn()) {
-		const wrap = $('[data-kinetic]'), chs = $$('.ch', wrap), blob = $('.cursor-blob', wrap);
-		const st = chs.map(() => ({ x: 0, y: 0, vx: 0, vy: 0 })); let mx = -1e4, my = -1e4, bx = -999, by = -999, raf;
-		const mv = (e) => { const r = wrap.getBoundingClientRect(); mx = e.clientX; my = e.clientY; };
-		addEventListener('pointermove', mv);
-		const loop = () => { raf = requestAnimationFrame(loop); const r = wrap.getBoundingClientRect();
-			chs.forEach((c, i) => { const cr = c.getBoundingClientRect(); const cx = cr.left + cr.width / 2 - st[i].x, cy = cr.top + cr.height / 2 - st[i].y; const dx = cx - mx, dy = cy - my, d = Math.hypot(dx, dy); const f = d < 220 ? (220 - d) / 220 : 0; const tx = (dx / (d || 1)) * f * 60, ty = (dy / (d || 1)) * f * 60; st[i].vx = (st[i].vx + (tx - st[i].x) * .1) * .78; st[i].vy = (st[i].vy + (ty - st[i].y) * .1) * .78; st[i].x += st[i].vx; st[i].y += st[i].vy; c.style.transform = `translate(${st[i].x.toFixed(1)}px, ${st[i].y.toFixed(1)}px) rotate(${(st[i].x * .15).toFixed(1)}deg)`; });
-			const inside = mx > r.left && mx < r.right && my > r.top && my < r.bottom; const tx = inside ? mx - r.left - 130 : -999, ty = inside ? my - r.top - 130 : -999; bx += (tx - bx) * .15; by += (ty - by) * .15; blob.style.transform = `translate(${bx}px, ${by}px)`; };
-		loop(); cleanups.push(() => { cancelAnimationFrame(raf); removeEventListener('pointermove', mv); });
-	}
-	if (id === 'H3') {
-		const tty = $('#tty');
-		const script = [['$ ', 'whoami'], ['', `${P.name} — full-stack engineer · ${P.location}`], ['$ ', 'cat focus.txt'], ['H', P.headline], ['$ ', 'status'], ['', `● ${P.availability}`]];
-		const html = (upto, partial) => script.slice(0, upto).map(([k, s]) => (k === '$ ' ? `<span class="p">$</span> ${s}` : k === 'H' ? `<span class="out-h">${s}</span>` : `<span class="muted">${s}</span>`)).join('\n') + (partial ?? '') + '<span class="caret"></span>';
-		if (!motionOn()) tty.innerHTML = html(script.length);
-		else { let i = 0, j = 0, to; const step = () => { if (i >= script.length) { tty.innerHTML = html(i); return; } const [k, s] = script[i]; if (k === '$ ') { j++; tty.innerHTML = html(i, (i ? '\n' : '') + `<span class="p">$</span> ${s.slice(0, j)}`); if (j >= s.length) { i++; j = 0; to = setTimeout(step, 280); } else to = setTimeout(step, 55); } else { i++; tty.innerHTML = html(i); to = setTimeout(step, 220); } }; step(); cleanups.push(() => clearTimeout(to)); }
-	}
-	if (id === 'H4') {
-		const av = $('#avatar'); let ix = 50, iy = 50, jx = 30, jy = 70, tx = 50, ty = 50, raf, idle = 0;
-		const mv = (e) => { const r = av.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width) * 100; ty = ((e.clientY - r.top) / r.height) * 100; idle = 0; };
-		addEventListener('pointermove', mv);
-		const t0 = performance.now();
-		const loop = (t) => { raf = requestAnimationFrame(loop); idle++; if (idle > 180) { tx = 50 + Math.sin(t / 900) * 25; ty = 50 + Math.cos(t / 1100) * 20; } ix += (tx - ix) * .12; iy += (ty - iy) * .12; jx += (ix - jx) * .05; jy += (iy - jy) * .05; av.style.setProperty('--ix', `${ix}%`); av.style.setProperty('--iy', `${iy}%`); av.style.setProperty('--jx', `${jx}%`); av.style.setProperty('--jy', `${jy}%`); if (t - t0 > 3000 || !matchMedia('(pointer: fine)').matches) av.classList.add('revealed'); };
-		if (motionOn()) { raf = requestAnimationFrame(loop); cleanups.push(() => { cancelAnimationFrame(raf); removeEventListener('pointermove', mv); }); } else av.classList.add('revealed');
-	}
-	// scrollspy (stolen from C)
-	const idx = $$('.index a');
-	const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) idx.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === `#${en.target.id}`)); }), { rootMargin: '-35% 0px -60% 0px' });
-	$$('.right section').forEach((s) => io.observe(s)); cleanups.push(() => io.disconnect());
-	// magnetic
-	if (motionOn()) $$('.magnetic').forEach((b) => { b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--mx', `${(e.clientX - r.left - r.width / 2) * .25}px`); b.style.setProperty('--my', `${(e.clientY - r.top - r.height / 2) * .35}px`); }); b.addEventListener('pointerleave', () => { b.style.setProperty('--mx', '0px'); b.style.setProperty('--my', '0px'); }); });
-	const tick = setInterval(() => $$('[data-clock]').forEach((c) => (c.textContent = c.textContent.replace(/^\d\d:\d\d/, now()))), 30000); cleanups.push(() => clearInterval(tick));
-	dock();
-}
+			// ---------- per-variant behaviour ----------
+			function wire() {
+				const id = V[state.v].id;
+				goo($('.hero'), { count: id === 'H1' ? 4 : 6, r: [70, 140] });
+				if (id === 'H1') goo($('[data-goo-stage]'), { count: 7, r: [26, 60], follow: true });
+				if (id === 'H2' && motionOn()) {
+					const wrap = $('[data-kinetic]'),
+						chs = $$('.ch', wrap),
+						blob = $('.cursor-blob', wrap);
+					const st = chs.map(() => ({ x: 0, y: 0, vx: 0, vy: 0 }));
+					let mx = -1e4,
+						my = -1e4,
+						bx = -999,
+						by = -999,
+						raf;
+					const mv = (e) => {
+						const r = wrap.getBoundingClientRect();
+						mx = e.clientX;
+						my = e.clientY;
+					};
+					addEventListener('pointermove', mv);
+					const loop = () => {
+						raf = requestAnimationFrame(loop);
+						const r = wrap.getBoundingClientRect();
+						chs.forEach((c, i) => {
+							const cr = c.getBoundingClientRect();
+							const cx = cr.left + cr.width / 2 - st[i].x,
+								cy = cr.top + cr.height / 2 - st[i].y;
+							const dx = cx - mx,
+								dy = cy - my,
+								d = Math.hypot(dx, dy);
+							const f = d < 220 ? (220 - d) / 220 : 0;
+							const tx = (dx / (d || 1)) * f * 60,
+								ty = (dy / (d || 1)) * f * 60;
+							st[i].vx = (st[i].vx + (tx - st[i].x) * 0.1) * 0.78;
+							st[i].vy = (st[i].vy + (ty - st[i].y) * 0.1) * 0.78;
+							st[i].x += st[i].vx;
+							st[i].y += st[i].vy;
+							c.style.transform = `translate(${st[i].x.toFixed(1)}px, ${st[i].y.toFixed(1)}px) rotate(${(st[i].x * 0.15).toFixed(1)}deg)`;
+						});
+						const inside = mx > r.left && mx < r.right && my > r.top && my < r.bottom;
+						const tx = inside ? mx - r.left - 130 : -999,
+							ty = inside ? my - r.top - 130 : -999;
+						bx += (tx - bx) * 0.15;
+						by += (ty - by) * 0.15;
+						blob.style.transform = `translate(${bx}px, ${by}px)`;
+					};
+					loop();
+					cleanups.push(() => {
+						cancelAnimationFrame(raf);
+						removeEventListener('pointermove', mv);
+					});
+				}
+				if (id === 'H3') {
+					const tty = $('#tty');
+					const script = [
+						['$ ', 'whoami'],
+						['', `${P.name} — full-stack engineer · ${P.location}`],
+						['$ ', 'cat focus.txt'],
+						['H', P.headline],
+						['$ ', 'status'],
+						['', `● ${P.availability}`]
+					];
+					const html = (upto, partial) =>
+						script
+							.slice(0, upto)
+							.map(([k, s]) =>
+								k === '$ '
+									? `<span class="p">$</span> ${s}`
+									: k === 'H'
+										? `<span class="out-h">${s}</span>`
+										: `<span class="muted">${s}</span>`
+							)
+							.join('\n') +
+						(partial ?? '') +
+						'<span class="caret"></span>';
+					if (!motionOn()) tty.innerHTML = html(script.length);
+					else {
+						let i = 0,
+							j = 0,
+							to;
+						const step = () => {
+							if (i >= script.length) {
+								tty.innerHTML = html(i);
+								return;
+							}
+							const [k, s] = script[i];
+							if (k === '$ ') {
+								j++;
+								tty.innerHTML = html(
+									i,
+									(i ? '\n' : '') + `<span class="p">$</span> ${s.slice(0, j)}`
+								);
+								if (j >= s.length) {
+									i++;
+									j = 0;
+									to = setTimeout(step, 280);
+								} else to = setTimeout(step, 55);
+							} else {
+								i++;
+								tty.innerHTML = html(i);
+								to = setTimeout(step, 220);
+							}
+						};
+						step();
+						cleanups.push(() => clearTimeout(to));
+					}
+				}
+				if (id === 'H4') {
+					const av = $('#avatar');
+					let ix = 50,
+						iy = 50,
+						jx = 30,
+						jy = 70,
+						tx = 50,
+						ty = 50,
+						raf,
+						idle = 0;
+					const mv = (e) => {
+						const r = av.getBoundingClientRect();
+						tx = ((e.clientX - r.left) / r.width) * 100;
+						ty = ((e.clientY - r.top) / r.height) * 100;
+						idle = 0;
+					};
+					addEventListener('pointermove', mv);
+					const t0 = performance.now();
+					const loop = (t) => {
+						raf = requestAnimationFrame(loop);
+						idle++;
+						if (idle > 180) {
+							tx = 50 + Math.sin(t / 900) * 25;
+							ty = 50 + Math.cos(t / 1100) * 20;
+						}
+						ix += (tx - ix) * 0.12;
+						iy += (ty - iy) * 0.12;
+						jx += (ix - jx) * 0.05;
+						jy += (iy - jy) * 0.05;
+						av.style.setProperty('--ix', `${ix}%`);
+						av.style.setProperty('--iy', `${iy}%`);
+						av.style.setProperty('--jx', `${jx}%`);
+						av.style.setProperty('--jy', `${jy}%`);
+						if (t - t0 > 3000 || !matchMedia('(pointer: fine)').matches)
+							av.classList.add('revealed');
+					};
+					if (motionOn()) {
+						raf = requestAnimationFrame(loop);
+						cleanups.push(() => {
+							cancelAnimationFrame(raf);
+							removeEventListener('pointermove', mv);
+						});
+					} else av.classList.add('revealed');
+				}
+				// scrollspy (stolen from C)
+				const idx = $$('.index a');
+				const io = new IntersectionObserver(
+					(ens) =>
+						ens.forEach((en) => {
+							if (en.isIntersecting)
+								idx.forEach((a) =>
+									a.classList.toggle('on', a.getAttribute('href') === `#${en.target.id}`)
+								);
+						}),
+					{ rootMargin: '-35% 0px -60% 0px' }
+				);
+				$$('.right section').forEach((s) => io.observe(s));
+				cleanups.push(() => io.disconnect());
+				// magnetic
+				if (motionOn())
+					$$('.magnetic').forEach((b) => {
+						b.addEventListener('pointermove', (e) => {
+							const r = b.getBoundingClientRect();
+							b.style.setProperty('--mx', `${(e.clientX - r.left - r.width / 2) * 0.25}px`);
+							b.style.setProperty('--my', `${(e.clientY - r.top - r.height / 2) * 0.35}px`);
+						});
+						b.addEventListener('pointerleave', () => {
+							b.style.setProperty('--mx', '0px');
+							b.style.setProperty('--my', '0px');
+						});
+					});
+				const tick = setInterval(
+					() =>
+						$$('[data-clock]').forEach(
+							(c) => (c.textContent = c.textContent.replace(/^\d\d:\d\d/, now()))
+						),
+					30000
+				);
+				cleanups.push(() => clearInterval(tick));
+				dock();
+			}
 
-function paint() {
-	cleanups.forEach((f) => f()); cleanups = [];
-	const v = V[state.v];
-	$('#app').innerHTML = `<header class="hero" data-cursor-zone>${topBar}<div class="hero-main">${heroes[v.id]()}</div><span class="scroll-hint">SCROLL</span>${nowStrip}</header>${split()}`;
-	scrollTo({ top: 0, behavior: 'instant' });
-	wire();
-	$('#bet').innerHTML = `<b>${v.id} · ${v.name}</b> — <b>Bet:</b> ${v.bet} <b>Optimises:</b> ${v.opt}. <b>Sacrifices:</b> ${v.sac}.`;
-	$$('#vbtns button').forEach((b, i) => b.classList.toggle('on', i === state.v));
-}
+			function paint() {
+				cleanups.forEach((f) => f());
+				cleanups = [];
+				const v = V[state.v];
+				$('#app').innerHTML =
+					`<header class="hero" data-cursor-zone>${topBar}<div class="hero-main">${heroes[v.id]()}</div><span class="scroll-hint">SCROLL</span>${nowStrip}</header>${split()}`;
+				scrollTo({ top: 0, behavior: 'instant' });
+				wire();
+				$('#bet').innerHTML =
+					`<b>${v.id} · ${v.name}</b> — <b>Bet:</b> ${v.bet} <b>Optimises:</b> ${v.opt}. <b>Sacrifices:</b> ${v.sac}.`;
+				$$('#vbtns button').forEach((b, i) => b.classList.toggle('on', i === state.v));
+			}
 
-// ink cursor, scoped to hero + headings
-(function ink() {
-	const svg = $('#ink'), g = $('g', svg); const dots = [];
-	for (let i = 0; i < 6; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', String(15 - i * 1.7)); g.appendChild(c); dots.push({ c, x: -99, y: -99 }); }
-	let mx = -99, my = -99, zone = false; const fine = matchMedia('(pointer: fine)');
-	addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; const t = e.target; zone = !!t.closest?.('[data-cursor-zone]') && !t.closest?.('a, button, input, textarea, p, #bar, .term, .now'); });
-	const size = () => svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`); size(); addEventListener('resize', size);
-	(function loop() { requestAnimationFrame(loop); const on = fine.matches && motionOn() && zone && !document.hidden; svg.classList.toggle('on', on); let px = mx, py = my; dots.forEach((d, i) => { const k = i ? .42 : .35; d.x += (px - d.x) * k; d.y += (py - d.y) * k; d.c.setAttribute('cx', d.x.toFixed(1)); d.c.setAttribute('cy', d.y.toFixed(1)); px = d.x; py = d.y; }); })();
-})();
+			// ink cursor, scoped to hero + headings
+			(function ink() {
+				const svg = $('#ink'),
+					g = $('g', svg);
+				const dots = [];
+				for (let i = 0; i < 6; i++) {
+					const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+					c.setAttribute('r', String(15 - i * 1.7));
+					g.appendChild(c);
+					dots.push({ c, x: -99, y: -99 });
+				}
+				let mx = -99,
+					my = -99,
+					zone = false;
+				const fine = matchMedia('(pointer: fine)');
+				addEventListener('pointermove', (e) => {
+					mx = e.clientX;
+					my = e.clientY;
+					const t = e.target;
+					zone =
+						!!t.closest?.('[data-cursor-zone]') &&
+						!t.closest?.('a, button, input, textarea, p, #bar, .term, .now');
+				});
+				const size = () => svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+				size();
+				addEventListener('resize', size);
+				(function loop() {
+					requestAnimationFrame(loop);
+					const on = fine.matches && motionOn() && zone && !document.hidden;
+					svg.classList.toggle('on', on);
+					let px = mx,
+						py = my;
+					dots.forEach((d, i) => {
+						const k = i ? 0.42 : 0.35;
+						d.x += (px - d.x) * k;
+						d.y += (py - d.y) * k;
+						d.c.setAttribute('cx', d.x.toFixed(1));
+						d.c.setAttribute('cy', d.y.toFixed(1));
+						px = d.x;
+						py = d.y;
+					});
+				})();
+			})();
 
-V.forEach((v, i) => { const b = document.createElement('button'); b.textContent = `${v.id} · ${v.name}`; b.onclick = () => { state.v = i; paint(); }; $('#vbtns').appendChild(b); });
-const setTheme = (t) => { root.dataset.theme = t; $('#theme').textContent = `Theme: ${t}`; };
-document.addEventListener('click', (e) => { if (e.target.closest?.('[data-act="theme"]')) setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'); });
-$('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-$('#motion').onclick = (e) => { root.dataset.motion = motionOn() ? 'reduce' : 'full'; e.target.textContent = `Motion: ${motionOn() ? 'full' : 'reduced'}`; paint(); };
-$('#motion').textContent = `Motion: ${motionOn() ? 'full' : 'reduced'}`;
-$('#collapse').onclick = (e) => { $('#bar').classList.toggle('collapsed'); e.target.textContent = $('#bar').classList.contains('collapsed') ? '▴' : '▾'; };
-addEventListener('keydown', (e) => { if (e.target.closest?.('input, textarea')) return; if (e.key === 'ArrowRight') { state.v = (state.v + 1) % V.length; paint(); } if (e.key === 'ArrowLeft') { state.v = (state.v + V.length - 1) % V.length; paint(); } });
-paint();
-</script>
-</body>
+			V.forEach((v, i) => {
+				const b = document.createElement('button');
+				b.textContent = `${v.id} · ${v.name}`;
+				b.onclick = () => {
+					state.v = i;
+					paint();
+				};
+				$('#vbtns').appendChild(b);
+			});
+			const setTheme = (t) => {
+				root.dataset.theme = t;
+				$('#theme').textContent = `Theme: ${t}`;
+			};
+			document.addEventListener('click', (e) => {
+				if (e.target.closest?.('[data-act="theme"]'))
+					setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+			});
+			$('#theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+			$('#motion').onclick = (e) => {
+				root.dataset.motion = motionOn() ? 'reduce' : 'full';
+				e.target.textContent = `Motion: ${motionOn() ? 'full' : 'reduced'}`;
+				paint();
+			};
+			$('#motion').textContent = `Motion: ${motionOn() ? 'full' : 'reduced'}`;
+			$('#collapse').onclick = (e) => {
+				$('#bar').classList.toggle('collapsed');
+				e.target.textContent = $('#bar').classList.contains('collapsed') ? '▴' : '▾';
+			};
+			addEventListener('keydown', (e) => {
+				if (e.target.closest?.('input, textarea')) return;
+				if (e.key === 'ArrowRight') {
+					state.v = (state.v + 1) % V.length;
+					paint();
+				}
+				if (e.key === 'ArrowLeft') {
+					state.v = (state.v + V.length - 1) % V.length;
+					paint();
+				}
+			});
+			paint();
+		</script>
+	</body>
 </html>

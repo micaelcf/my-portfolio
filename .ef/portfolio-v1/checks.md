@@ -16,6 +16,7 @@ Test database: local **Podman** Postgres, container `my-portfolio-db` on `127.0.
 ## Requirements
 
 Public site
+
 - `RF-001`: the home page at `/` (EN) and `/pt` (pt-BR): hero, then the split view (P1)
 - `RF-002`: `/projects`, `/projects/[slug]` and `/resume` in both locales, rendering published content only
 - `RF-003`: the locale switcher maps to the same page. `<html lang>`, `hreflang` alternates, canonical tags, and a dismissible pt hint when `navigator.language` starts with `pt`
@@ -37,6 +38,7 @@ Public site
 - `RF-019`: Vercel Web Analytics + Speed Insights + the four custom events
 
 Home page (from the P1/P2 prototypes)
+
 - `RF-050`: portrait dock: the hero portrait travels (transform only) into the left column as you scroll past the hero, or into the sticky top bar on narrow viewports. No layout shift. Static under reduced motion
 - `RF-051`: Now strip under the hero (current role + company, location + live local time from `timezone`, availability, résumé EN/PT)
 - `RF-052`: split view: sticky left column (portrait, name, location, headline, index, résumé, GitHub, LinkedIn) and scrolling right column with sections about, experience, work, toolkit, contact
@@ -46,6 +48,7 @@ Home page (from the P1/P2 prototypes)
 - `RF-056`: monogram blob fallback when the profile has no avatar
 
 Backoffice
+
 - `RF-020`: GitHub OAuth only. A non-owner is rejected with no user/account/session rows. Every admin page, remote function and `/api/admin` endpoint is guarded
 - `RF-021`: project editor (Q16 fields, public/confidential, optional experience link, metrics, links, cover + gallery, featured, order)
 - `RF-022`: editors for experiences, education, certifications, skill groups and the profile (the profile includes a square avatar and an IANA timezone picker)
@@ -63,54 +66,55 @@ Backoffice
 - `RF-034`: OG images generated on publish
 
 Platform
+
 - `RF-040`: scaffold residue removed (demo routes, `task` table, email+password, vitest examples)
 - `RF-041`: adapter-vercel (`nodejs24.x`, ISR) and env vars declared in `src/env.ts` and `.env.example`
 - `RF-042`: weekly `pg_dump` backup through a GitHub Action
 
 ## Contract
 
-| File | Holds |
-| --- | --- |
-| [contract/bindings.md](contract/bindings.md) | gates, imports, env vars, validation, mutations, tests, lint, generated code |
-| [contract/naming.md](contract/naming.md) | locales, routes, tables, enums, module paths, events, storage keys |
-| [contract/boundaries.md](contract/boundaries.md) | hooks pipeline, owner guard, ISR rules, publish tx, `pathsFor`, upload, contact, translate, errors |
-| [contract/schema.md](contract/schema.md) | Drizzle schema verbatim plus invariants (producer: S-schema) |
-| [contract/signatures.md](contract/signatures.md) | doc types, completeness, renderer, view models, services, crypto, guard |
-| [contract/i18n.md](contract/i18n.md) | `[[lang=lang]]` routing, wuchale wiring, build sequence, spike acceptance |
-| [contract/auth.md](contract/auth.md) | better-auth config, login/logout, AES-GCM format, derived keys |
-| [contract/content-rendering.md](contract/content-rendering.md) | Markdown pipeline, sanitize schema, callouts, parity test |
-| [contract/media.md](contract/media.md) | downscale, sharp ingest, `/media` serving, resume PDF, OG |
-| [contract/motion.md](contract/motion.md) | svelte-motion rules, reduced motion, LCP, View Transitions, signature moments, theme, perf gate |
-| [contract/contact.md](contract/contact.md) | token, schema, handler algorithm, inbox |
+| File                                                           | Holds                                                                                              |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [contract/bindings.md](contract/bindings.md)                   | gates, imports, env vars, validation, mutations, tests, lint, generated code                       |
+| [contract/naming.md](contract/naming.md)                       | locales, routes, tables, enums, module paths, events, storage keys                                 |
+| [contract/boundaries.md](contract/boundaries.md)               | hooks pipeline, owner guard, ISR rules, publish tx, `pathsFor`, upload, contact, translate, errors |
+| [contract/schema.md](contract/schema.md)                       | Drizzle schema verbatim plus invariants (producer: S-schema)                                       |
+| [contract/signatures.md](contract/signatures.md)               | doc types, completeness, renderer, view models, services, crypto, guard                            |
+| [contract/i18n.md](contract/i18n.md)                           | `[[lang=lang]]` routing, wuchale wiring, build sequence, spike acceptance                          |
+| [contract/auth.md](contract/auth.md)                           | better-auth config, login/logout, AES-GCM format, derived keys                                     |
+| [contract/content-rendering.md](contract/content-rendering.md) | Markdown pipeline, sanitize schema, callouts, parity test                                          |
+| [contract/media.md](contract/media.md)                         | downscale, sharp ingest, `/media` serving, resume PDF, OG                                          |
+| [contract/motion.md](contract/motion.md)                       | svelte-motion rules, reduced motion, LCP, View Transitions, signature moments, theme, perf gate    |
+| [contract/contact.md](contract/contact.md)                     | token, schema, handler algorithm, inbox                                                            |
 
 ## Ownership
 
 Per-slice ownership is each slice file's `Owns:` line. Shared files and their integration owner:
 
-| File | Integration owner |
-| --- | --- |
-| `package.json`, `bun.lock` | S0 (lead): every dependency is installed in wave 0; later slices request additions from the lead |
-| `src/hooks.server.ts` | S0 (lead), serialised |
-| `src/routes/[[lang=lang]]/+layout.server.ts`, `+layout.ts` | S0 (lead): later slices request changes in their report, applied at the wave boundary |
-| `src/routes/[[lang=lang]]/+page.svelte`, `+layout.svelte` | bootstrapped by S0 in wave 0, then owned by S8 (S0 runs alone, so no concurrent write) |
-| `scripts/verify-build.mjs` | S0 (lead): implements the modes `runtime`, `isr`, `media-isr` and `js-budget` used by C1, C2, C65 and C116 |
+| File                                                       | Integration owner                                                                                          |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `package.json`, `bun.lock`                                 | S0 (lead): every dependency is installed in wave 0; later slices request additions from the lead           |
+| `src/hooks.server.ts`                                      | S0 (lead), serialised                                                                                      |
+| `src/routes/[[lang=lang]]/+layout.server.ts`, `+layout.ts` | S0 (lead): later slices request changes in their report, applied at the wave boundary                      |
+| `src/routes/[[lang=lang]]/+page.svelte`, `+layout.svelte`  | bootstrapped by S0 in wave 0, then owned by S8 (S0 runs alone, so no concurrent write)                     |
+| `scripts/verify-build.ts`                                  | S0 (lead): implements the modes `runtime`, `isr`, `media-isr` and `js-budget` used by C1, C2, C65 and C116 |
 
 ## Slices
 
-| Slice | Outcome | Wave | Status | File | Checks |
-| --- | --- | --- | --- | --- | --- |
-| S0 | platform skeleton + compatibility spike | 0 | todo | [slices/S0-platform-spike.md](slices/S0-platform-spike.md) | C1–C11 |
-| S1 | schema, doc types, completeness | 1 | todo | [slices/S1-schema-core.md](slices/S1-schema-core.md) | C12–C21 |
-| S2 | owner-only auth, secrets, cleanup | 1 | todo | [slices/S2-auth-secrets.md](slices/S2-auth-secrets.md) | C22–C30 |
-| S3 | Markdown pipeline | 1 | todo | [slices/S3-markdown.md](slices/S3-markdown.md) | C31–C39 |
-| S4 | tokens, fonts, UI + motion primitives | 1 | todo | [slices/S4-design-system.md](slices/S4-design-system.md) | C40–C46 |
-| S5 | content service, public reads, revalidation, view models, seed | 2 | todo | [slices/S5-content-services.md](slices/S5-content-services.md) | C47–C60 |
-| S6 | media, résumé alias, OG | 2 | todo | [slices/S6-media.md](slices/S6-media.md) | C61–C70 |
-| S7 | contact pipeline, integrations | 2 | todo | [slices/S7-contact-integrations.md](slices/S7-contact-integrations.md) | C71–C81 |
-| S8 | public site | 3 | todo | [slices/S8-public-site.md](slices/S8-public-site.md) | C82–C96 |
-| S9 | backoffice editors, preview, publish, translate | 3 | todo | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md) | C97–C107 |
-| S10 | backoffice media, résumé, inbox, integrations | 3 | todo | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
-| S11 | a11y, performance gate, backups | 4 | todo | [slices/S11-quality-gates.md](slices/S11-quality-gates.md) | C113–C117 |
+| Slice | Outcome                                                        | Wave | Status | File                                                                         | Checks    |
+| ----- | -------------------------------------------------------------- | ---- | ------ | ---------------------------------------------------------------------------- | --------- |
+| S0    | platform skeleton + compatibility spike                        | 0    | todo   | [slices/S0-platform-spike.md](slices/S0-platform-spike.md)                   | C1–C11    |
+| S1    | schema, doc types, completeness                                | 1    | todo   | [slices/S1-schema-core.md](slices/S1-schema-core.md)                         | C12–C21   |
+| S2    | owner-only auth, secrets, cleanup                              | 1    | todo   | [slices/S2-auth-secrets.md](slices/S2-auth-secrets.md)                       | C22–C30   |
+| S3    | Markdown pipeline                                              | 1    | todo   | [slices/S3-markdown.md](slices/S3-markdown.md)                               | C31–C39   |
+| S4    | tokens, fonts, UI + motion primitives                          | 1    | todo   | [slices/S4-design-system.md](slices/S4-design-system.md)                     | C40–C46   |
+| S5    | content service, public reads, revalidation, view models, seed | 2    | todo   | [slices/S5-content-services.md](slices/S5-content-services.md)               | C47–C60   |
+| S6    | media, résumé alias, OG                                        | 2    | todo   | [slices/S6-media.md](slices/S6-media.md)                                     | C61–C70   |
+| S7    | contact pipeline, integrations                                 | 2    | todo   | [slices/S7-contact-integrations.md](slices/S7-contact-integrations.md)       | C71–C81   |
+| S8    | public site                                                    | 3    | todo   | [slices/S8-public-site.md](slices/S8-public-site.md)                         | C82–C96   |
+| S9    | backoffice editors, preview, publish, translate                | 3    | todo   | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md)           | C97–C107  |
+| S10   | backoffice media, résumé, inbox, integrations                  | 3    | todo   | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
+| S11   | a11y, performance gate, backups                                | 4    | todo   | [slices/S11-quality-gates.md](slices/S11-quality-gates.md)                   | C113–C117 |
 
 ## Out of scope
 
@@ -126,20 +130,21 @@ Per-slice ownership is each slice file's `Owns:` line. Shared files and their in
 
 The feature touches every layer of an empty scaffold. It reuses the existing Drizzle client, better-auth wiring, env mechanism, vitest projects and lint config instead of adding parallel ones.
 
-| One-way door | Literal shape | Alternative rejected |
-| --- | --- | --- |
-| Content storage | one `entry` table, `kind` enum, `draft`/`published` jsonb typed by valibot | per-kind tables with per-locale columns: snapshot/diff/gate logic would be written six times, and the public view of a draft needs a twin table per kind |
-| Locale routing | `src/routes/[[lang=lang]]/…` + `src/params.ts` matcher | `reroute` hook: breaks typed `resolve()` (lint-required) and is reported to 404 under Vercel ISR |
-| Media bytes | `media_blob.bytes` bytea (customType), content-hash PK, ISR-cached `/media` | Vercel Blob / R2: owner chose the DB (Q3) |
-| Mutation style | remote functions in `src/lib/remote/*.remote.ts` + `requireOwner()` first line | form actions: no Standard Schema preflight, so per-field validation would be duplicated client-side |
-| Markdown | in-house `renderMarkdown`, sanitize → Shiki JS engine pinned `ES2024` | Oniguruma/WASM: Shiki itself warns about mismatches across engines, which breaks Q20 parity |
-| Adapter runtime | `adapter({ runtime: 'nodejs24.x' })` | `bun1.4.x` (auto-selected under bun): sharp's native addon is unverified on it |
-| Test database | Podman Postgres `my-portfolio-db:54329`; `createTestDb()` makes a fresh database per spec file and applies `drizzle/` migrations | PGlite: a second driver path, and it is not the production engine. Docker: not installed. Neon branch: network-bound and shares quota (I1) |
-| Admin e2e auth | the seed creates an owner `user`/`session` and writes the signed cookie to `.data/e2e-session.json`; Playwright injects it | a test-only login route: production code would carry a bypass |
-| Testable side-effect handlers | `handleContact(input, deps)` with injected `now`/`ip`/`db`/`fetch`; the remote `form` is a thin wrapper | testing through the remote endpoint: every branch would need a full request context and real time |
+| One-way door                  | Literal shape                                                                                                                    | Alternative rejected                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content storage               | one `entry` table, `kind` enum, `draft`/`published` jsonb typed by valibot                                                       | per-kind tables with per-locale columns: snapshot/diff/gate logic would be written six times, and the public view of a draft needs a twin table per kind |
+| Locale routing                | `src/routes/[[lang=lang]]/…` + `src/params.ts` matcher                                                                           | `reroute` hook: breaks typed `resolve()` (lint-required) and is reported to 404 under Vercel ISR                                                         |
+| Media bytes                   | `media_blob.bytes` bytea (customType), content-hash PK, ISR-cached `/media`                                                      | Vercel Blob / R2: owner chose the DB (Q3)                                                                                                                |
+| Mutation style                | remote functions in `src/lib/remote/*.remote.ts` + `requireOwner()` first line                                                   | form actions: no Standard Schema preflight, so per-field validation would be duplicated client-side                                                      |
+| Markdown                      | in-house `renderMarkdown`, sanitize → Shiki JS engine pinned `ES2024`                                                            | Oniguruma/WASM: Shiki itself warns about mismatches across engines, which breaks Q20 parity                                                              |
+| Adapter runtime               | `adapter({ runtime: 'nodejs24.x' })`                                                                                             | `bun1.4.x` (auto-selected under bun): sharp's native addon is unverified on it                                                                           |
+| Test database                 | Podman Postgres `my-portfolio-db:54329`; `createTestDb()` makes a fresh database per spec file and applies `drizzle/` migrations | PGlite: a second driver path, and it is not the production engine. Docker: not installed. Neon branch: network-bound and shares quota (I1)               |
+| Admin e2e auth                | the seed creates an owner `user`/`session` and writes the signed cookie to `.data/e2e-session.json`; Playwright injects it       | a test-only login route: production code would carry a bypass                                                                                            |
+| Testable side-effect handlers | `handleContact(input, deps)` with injected `now`/`ip`/`db`/`fetch`; the remote `form` is a thin wrapper                          | testing through the remote endpoint: every branch would need a full request context and real time                                                        |
 
 ## Slices
 
 To be cut by `/ef:implement`. Mandatory ordering:
+
 1. **S-spike** (wave 0): wuchale on Windows and Linux builds, SSR locale isolation, `[[lang]]` under Vercel ISR, svelte-motion and bits-ui on Kit 3, satori `read()` fonts, and the sharp timing on a preview deploy. If it fails, the matching reopen fires (i18n.md, R1, Q4) before any other slice starts.
 2. **S-schema** (wave 1): it produces `contract/schema.md` in code plus `#lib/content/docs.ts`.
