@@ -2,7 +2,12 @@ import { error } from '@sveltejs/kit';
 import { and, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, getRequestEvent, query } from '$app/server';
-import { draftSchemas, type DocByKind, type EntryKind } from '#lib/content/docs.ts';
+import {
+	draftSchemas,
+	type DocByKind,
+	type EntryKind,
+	type ExperienceDoc
+} from '#lib/content/docs.ts';
 import type { ResolvedMedia } from '#lib/content/view-models.ts';
 import type { Locale } from '#lib/i18n/locale.ts';
 import { auth } from '#lib/server/auth.ts';
@@ -134,6 +139,27 @@ export const getEntry = query(byId, async ({ id: entryId }): Promise<EditorEntry
 });
 
 /**
+ * Every experience in list order: the project editor's link options, and the published docs the
+ * project and profile previews map like the public pages do.
+ */
+export const experienceOptions = query(
+	async (): Promise<{ id: string; label: string; published: ExperienceDoc | null }[]> => {
+		requireOwner();
+		const rows = await db
+			.select({ id: entry.id, draft: entry.draft, published: entry.published })
+			.from(entry)
+			.where(eq(entry.kind, 'experience'))
+			.orderBy(asc(entry.position), asc(entry.createdAt));
+		// The kind filter fixes the doc shape the jsonb column types loosely.
+		return rows.map((r) => ({
+			id: r.id,
+			label: entryLabel(r.draft),
+			published: r.published as ExperienceDoc | null
+		}));
+	}
+);
+
+/**
  * Preview resolution of picked media, through the same resolver the public pages use. Never
  * selects bytes. Unknown ids resolve to `null`.
  */
@@ -231,7 +257,8 @@ export const publishEntry = command(byId, ({ id: entryId }): Promise<service.Pub
 	return service.publish(entryId);
 });
 
-export const unpublishEntry = command(byId, ({ id: entryId }): Promise<service.Revalidation> => {
+/** Refused with `linked_projects` for an experience that published projects still link. */
+export const unpublishEntry = command(byId, ({ id: entryId }): Promise<service.UnpublishResult> => {
 	requireOwner();
 	return service.unpublish(entryId);
 });
@@ -243,11 +270,10 @@ export const discardEntry = command(byId, async ({ id: entryId }): Promise<{ ok:
 	return { ok: true };
 });
 
-/** Unpublished entries only. */
-export const deleteEntry = command(byId, async ({ id: entryId }): Promise<{ ok: true }> => {
+/** Unpublished entries only; refused with `linked_projects` like `unpublishEntry`. */
+export const deleteEntry = command(byId, ({ id: entryId }): Promise<service.DeleteResult> => {
 	requireOwner();
-	await service.deleteEntry(entryId);
-	return { ok: true };
+	return service.deleteEntry(entryId);
 });
 
 export const reorderEntries = command(

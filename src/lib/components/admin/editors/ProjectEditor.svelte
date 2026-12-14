@@ -10,7 +10,7 @@
 	import MediaField from '../MediaField.svelte';
 	import OptionalLocalizedField from '../OptionalLocalizedField.svelte';
 	import PeriodField from '../PeriodField.svelte';
-	import ProjectPreview from '../ProjectPreview.svelte';
+	import PreviewPane from '../PreviewPane.svelte';
 	import TagsField from '../TagsField.svelte';
 	import TextField from '../TextField.svelte';
 
@@ -27,6 +27,14 @@
 	const publishedExperiences = $derived(
 		Object.fromEntries(experiences.flatMap((e) => (e.published ? [[e.id, e.published]] : [])))
 	);
+
+	async function loadPreview() {
+		const [viewModels, page] = await Promise.all([
+			import('#lib/content/view-models.ts'),
+			import('#lib/components/public/ProjectPage.svelte')
+		]);
+		return { toProjectPageVM: viewModels.toProjectPageVM, ProjectPage: page.default };
+	}
 
 	function setVisibility(visibility: ProjectDoc['visibility']) {
 		doc.visibility = visibility;
@@ -165,6 +173,21 @@
 	</section>
 
 	{#snippet preview()}
-		<ProjectPreview {doc} experiences={publishedExperiences} />
+		<PreviewPane
+			{doc}
+			load={loadPreview}
+			refs={(draft) => [draft.cover, ...draft.gallery]}
+			map={(m, draft, locale, media) =>
+				m.toProjectPageVM(
+					draft,
+					locale,
+					media,
+					draft.experienceId ? (publishedExperiences[draft.experienceId] ?? null) : null
+				)}
+		>
+			{#snippet view(m, vm)}
+				<m.ProjectPage {vm} />
+			{/snippet}
+		</PreviewPane>
 	{/snippet}
 </EntryEditor>

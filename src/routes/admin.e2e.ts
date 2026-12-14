@@ -404,3 +404,108 @@ test('reorder: moving a project persists position and /projects follows @chromiu
 	});
 	await expect(headings).toHaveText([second.title, first.title]);
 });
+
+test('live preview profile: the public Hero follows the draft without saving, in either locale @chromium', async ({
+	page
+}) => {
+	const [profile] = await sql<{ id: string; draft: DocByKind['profile'] }[]>`
+		select id, draft from entry where kind = 'profile'`;
+	const mutations = recordMutations(page);
+
+	await page.goto('/admin/profile', HYDRATED);
+	const headline = page.getByTestId('preview').locator('[data-hero-headline]');
+	await expect(headline).toHaveText(profile.draft.headline.en);
+
+	await field(page, 'Headline', 'EN').fill('Previewed headline, never saved');
+	await expect(headline).toHaveText('Previewed headline, never saved');
+
+	await page
+		.getByRole('group', { name: 'Preview locale' })
+		.getByRole('button', { name: 'pt-BR' })
+		.click();
+	await expect(headline).toHaveText(profile.draft.headline['pt-BR']);
+
+	expect(mutations.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+	const [after] = await sql<{ draft: DocByKind['profile'] }[]>`
+		select draft from entry where id = ${profile.id}`;
+	expect(after.draft).toEqual(profile.draft);
+});
+
+test('live preview experience: the public ExperienceItem follows the draft without saving, in either locale @chromium', async ({
+	page
+}) => {
+	const [experience] = await sql<{ id: string; draft: DocByKind['experience'] }[]>`
+		select id, draft from entry where kind = 'experience' and draft->>'workMode' = 'remote' limit 1`;
+	const mutations = recordMutations(page);
+
+	await page.goto(`/admin/experiences/${experience.id}`, HYDRATED);
+	const preview = page.getByTestId('preview');
+	await expect(preview.getByRole('heading', { level: 3 })).toContainText(experience.draft.title.en);
+	await expect(preview).toContainText('Remote');
+
+	await field(page, 'Title', 'EN').fill('Previewed role, never saved');
+	await expect(preview.getByRole('heading', { level: 3 })).toContainText(
+		'Previewed role, never saved'
+	);
+
+	await page
+		.getByRole('group', { name: 'Preview locale' })
+		.getByRole('button', { name: 'pt-BR' })
+		.click();
+	await expect(preview.getByRole('heading', { level: 3 })).toContainText(
+		experience.draft.title['pt-BR']
+	);
+	// UI copy inside the public component follows the preview locale too.
+	await expect(preview).toContainText('Remoto');
+
+	expect(mutations.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+	const [after] = await sql<{ draft: DocByKind['experience'] }[]>`
+		select draft from entry where id = ${experience.id}`;
+	expect(after.draft).toEqual(experience.draft);
+});
+
+test('live preview skills: the public résumé skills section follows the draft without saving @chromium', async ({
+	page
+}) => {
+	const [group] = await sql<{ id: string; draft: DocByKind['skill_group'] }[]>`
+		select id, draft from entry where kind = 'skill_group' order by position limit 1`;
+	const mutations = recordMutations(page);
+
+	await page.goto(`/admin/skills/${group.id}`, HYDRATED);
+	const preview = page.getByTestId('preview');
+	await expect(preview.getByRole('heading', { level: 3 })).toHaveText(group.draft.name.en);
+
+	await field(page, 'Group name', 'EN').fill('Previewed group');
+	await expect(preview.getByRole('heading', { level: 3 })).toHaveText('Previewed group');
+	await page
+		.getByRole('group', { name: 'Preview locale' })
+		.getByRole('button', { name: 'pt-BR' })
+		.click();
+	await expect(preview.getByRole('heading', { level: 3 })).toHaveText(group.draft.name['pt-BR']);
+
+	expect(mutations.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
+});
+
+test('linked projects: unpublishing an experience that published projects link is refused, naming them @chromium', async ({
+	page
+}) => {
+	const [linked] = await sql<{ id: string; slug: string; experience_id: string }[]>`
+		select p.slug, p.published->>'experienceId' as experience_id, p.id from entry p
+		where p.kind = 'project' and p.published is not null and p.published->>'experienceId' is not null
+		limit 1`;
+	const slugs = await sql<{ slug: string }[]>`
+		select slug from entry where kind = 'project' and published is not null
+		and published->>'experienceId' = ${linked.experience_id}`;
+
+	await page.goto(`/admin/experiences/${linked.experience_id}`, HYDRATED);
+	await expect(page.getByTestId('entry-status')).toHaveText('Published');
+	await page.getByRole('button', { name: 'Unpublish', exact: true }).click();
+
+	const refusal = toast(page, 'Cannot unpublish');
+	await expect(refusal).toBeVisible();
+	for (const { slug } of slugs) await expect(refusal).toContainText(slug);
+	await expect(page.getByTestId('entry-status')).toHaveText('Published');
+	const [after] = await sql<{ published: unknown }[]>`
+		select published from entry where id = ${linked.experience_id}`;
+	expect(after.published).not.toBeNull();
+});

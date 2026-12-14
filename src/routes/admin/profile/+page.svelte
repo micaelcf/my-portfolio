@@ -29,7 +29,7 @@
 
 {#if data.entry}
 	{#key data.entry.id}
-		<ProfileEditor entry={data.entry} />
+		<ProfileEditor entry={data.entry} home={data.home} />
 	{/key}
 {:else}
 	<div class="grid justify-items-start gap-4">

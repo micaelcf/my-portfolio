@@ -1,14 +1,24 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
+	import { emptyDoc } from '#lib/content/docs.ts';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
+	import PreviewPane from '../PreviewPane.svelte';
 	import TextField from '../TextField.svelte';
 
 	let { entry }: { entry: EditorEntry<'certification'> } = $props();
 
 	let doc = $state(untrack(() => structuredClone(entry.draft)));
+
+	async function loadPreview() {
+		const [viewModels, section] = await Promise.all([
+			import('#lib/content/view-models.ts'),
+			import('#lib/components/public/ResumeCertifications.svelte')
+		]);
+		return { toResumeVM: viewModels.toResumeVM, ResumeCertifications: section.default };
+	}
 </script>
 
 <EntryEditor
@@ -58,4 +68,30 @@
 			bind:value={doc.credentialUrl}
 		/>
 	</section>
+
+	{#snippet preview()}
+		<!-- The résumé mapper maps the profile too; the section preview ignores that part. -->
+		<PreviewPane
+			{doc}
+			load={loadPreview}
+			refs={() => []}
+			map={(m, draft, locale, media) =>
+				m.toResumeVM(
+					{
+						profile: emptyDoc('profile'),
+						resumeLocales: [],
+						experiences: [],
+						education: [],
+						certifications: [draft],
+						skills: []
+					},
+					locale,
+					media
+				).certifications}
+		>
+			{#snippet view(m, vm)}
+				<m.ResumeCertifications items={vm} />
+			{/snippet}
+		</PreviewPane>
+	{/snippet}
 </EntryEditor>

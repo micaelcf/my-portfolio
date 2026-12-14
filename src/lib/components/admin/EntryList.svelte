@@ -14,7 +14,7 @@
 		setFeatured,
 		type EntryRow
 	} from '#lib/remote/admin-content.remote.ts';
-	import { notifyRevalidated } from './notify.ts';
+	import { notifyLinkedProjects, notifyRevalidated } from './notify.ts';
 
 	interface Props {
 		kind: Exclude<EntryKind, 'profile'>;
@@ -74,7 +74,11 @@
 	function remove(row: EntryRow) {
 		if (!confirm(`Delete “${row.label}”? This cannot be undone.`)) return;
 		return act(`“${row.label}” was not deleted`, async () => {
-			await deleteEntry({ id: row.id });
+			const result = await deleteEntry({ id: row.id });
+			if (!result.ok) {
+				notifyLinkedProjects('delete', result.slugs);
+				return;
+			}
 			await invalidateAll();
 			toast.success(`Deleted “${row.label}”`);
 		});

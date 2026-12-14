@@ -1,15 +1,32 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import type { ExperienceDoc } from '#lib/content/docs.ts';
+	import type { Locale } from '#lib/i18n/locale.ts';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
 	import MediaField from '../MediaField.svelte';
 	import OptionalLocalizedField from '../OptionalLocalizedField.svelte';
+	import PreviewPane from '../PreviewPane.svelte';
 	import TextField from '../TextField.svelte';
 
-	let { entry }: { entry: EditorEntry<'profile'> } = $props();
+	interface Props {
+		entry: EditorEntry<'profile'>;
+		/** What the home page maps next to the profile: published experiences, résumé locales. */
+		home: { experiences: ExperienceDoc[]; resumeLocales: Locale[] };
+	}
+
+	let { entry, home }: Props = $props();
 
 	let doc = $state(untrack(() => structuredClone(entry.draft)));
+
+	async function loadPreview() {
+		const [viewModels, hero] = await Promise.all([
+			import('#lib/content/view-models.ts'),
+			import('#lib/components/public/Hero.svelte')
+		]);
+		return { toHomeVM: viewModels.toHomeVM, Hero: hero.default };
+	}
 
 	/** IANA zones known to this runtime; the server refuses anything `Intl` cannot resolve. */
 	const TIME_ZONES = Intl.supportedValuesOf('timeZone');
@@ -89,4 +106,28 @@
 			/>
 		</div>
 	</section>
+
+	{#snippet preview()}
+		<PreviewPane
+			{doc}
+			load={loadPreview}
+			refs={(draft) => [draft.avatar]}
+			map={(m, draft, locale, media) =>
+				m.toHomeVM(
+					{
+						profile: draft,
+						experiences: home.experiences,
+						featured: [],
+						skills: [],
+						resumeLocales: home.resumeLocales
+					},
+					locale,
+					media
+				)}
+		>
+			{#snippet view(m, vm, locale)}
+				<m.Hero {vm} {locale} />
+			{/snippet}
+		</PreviewPane>
+	{/snippet}
 </EntryEditor>

@@ -7,12 +7,21 @@
 	import LocalizedField from '../LocalizedField.svelte';
 	import MediaField from '../MediaField.svelte';
 	import PeriodField from '../PeriodField.svelte';
+	import PreviewPane from '../PreviewPane.svelte';
 	import TagsField from '../TagsField.svelte';
 	import TextField from '../TextField.svelte';
 
 	let { entry }: { entry: EditorEntry<'experience'> } = $props();
 
 	let doc = $state(untrack(() => structuredClone(entry.draft)));
+
+	async function loadPreview() {
+		const [viewModels, item] = await Promise.all([
+			import('#lib/content/view-models.ts'),
+			import('#lib/components/public/ExperienceItem.svelte')
+		]);
+		return { toExperienceVM: viewModels.toExperienceVM, ExperienceItem: item.default };
+	}
 
 	const section = 'grid gap-4 rounded-lg border border-border bg-surface p-5';
 	const heading = 'text-base font-semibold text-fg';
@@ -87,4 +96,17 @@
 		<h2 id="experience-logo" class={heading}>Logo</h2>
 		<MediaField bind:value={doc.companyLogo} label="Company logo" path="companyLogo" />
 	</section>
+
+	{#snippet preview()}
+		<PreviewPane
+			{doc}
+			load={loadPreview}
+			refs={(draft) => [draft.companyLogo]}
+			map={(m, draft, locale, media) => m.toExperienceVM(draft, locale, media)}
+		>
+			{#snippet view(m, vm)}
+				<m.ExperienceItem {vm} />
+			{/snippet}
+		</PreviewPane>
+	{/snippet}
 </EntryEditor>

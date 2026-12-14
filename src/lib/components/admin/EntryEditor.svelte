@@ -16,7 +16,7 @@
 		unpublishEntry
 	} from '#lib/remote/admin-content.remote.ts';
 	import { changedPaths, formatMissing } from './doc-diff.ts';
-	import { LIST_TOAST_MS, notifyRevalidated } from './notify.ts';
+	import { LIST_TOAST_MS, notifyLinkedProjects, notifyRevalidated } from './notify.ts';
 
 	interface Props {
 		id: string;
@@ -125,9 +125,13 @@
 
 	async function unpublish() {
 		await run('unpublish', async () => {
-			const { failed } = await unpublishEntry({ id });
+			const result = await unpublishEntry({ id });
+			if (!result.ok) {
+				notifyLinkedProjects('unpublish', result.slugs);
+				return;
+			}
 			published = null;
-			notifyRevalidated('Unpublished', failed);
+			notifyRevalidated('Unpublished', result.failed);
 		});
 	}
 
