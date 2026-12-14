@@ -10,7 +10,14 @@
 	import Period from './Period.svelte';
 	import Picture from './Picture.svelte';
 
-	let { vm, locale }: { vm: ProjectCardVM; locale: Locale } = $props();
+	interface Props {
+		vm: ProjectCardVM;
+		locale: Locale;
+		/** Title heading level: 3 under a section `h2` (home), 2 directly under the page `h1`. */
+		headingLevel?: 2 | 3;
+	}
+
+	let { vm, locale, headingLevel = 3 }: Props = $props();
 
 	function nameForMorph(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
 		if (event.defaultPrevented || event.button !== 0) return;
@@ -51,9 +58,12 @@
 				<span class="rounded-full border border-border px-2 py-0.5">Confidential</span>
 			{/if}
 		</div>
-		<h3 class="text-lg font-medium text-fg group-hover:text-accent">
+		<svelte:element
+			this={`h${headingLevel}`}
+			class="text-lg font-medium text-fg group-hover:text-accent"
+		>
 			<span data-morph="title" class="inline-block">{vm.title}</span>
-		</h3>
+		</svelte:element>
 		<p class="text-sm text-muted">{vm.pitch}</p>
 		<p class="text-xs text-faint">
 			<span>{vm.role}</span>{#if vm.company}<span class="mx-1.5" aria-hidden="true">·</span><span

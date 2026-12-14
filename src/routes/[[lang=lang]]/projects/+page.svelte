@@ -28,7 +28,7 @@
 	{#if data.projects.length > 0}
 		<div class="grid gap-4" data-project-list>
 			{#each data.projects as project (project.slug)}
-				<ProjectCard vm={project} locale={data.locale} />
+				<ProjectCard vm={project} locale={data.locale} headingLevel={2} />
 			{/each}
 		</div>
 	{:else}
