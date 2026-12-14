@@ -1,0 +1,128 @@
+import { createHash } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import sharp from 'sharp';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
+import { mediaAsset, mediaBlob } from '#lib/server/db/schema.ts';
+import { createTestDb, type TestDb } from '#lib/server/db/test-db.ts';
+import { ingestImage, ingestPdf } from './ingest.ts';
+
+const t = vi.hoisted(() => ({ testDb: undefined as unknown as TestDb }));
+vi.mock('#lib/server/db/index.ts', () => ({
+	get db() {
+		return t.testDb.db;
+	}
+}));
+
+beforeAll(async () => {
+	t.testDb = await createTestDb();
+}, 60_000);
+afterAll(() => t.testDb?.close());
+
+const MiB = 1024 * 1024;
+
+/** True when a TIFF/EXIF block carries a GPS IFD pointer (tag 0x8825, little endian). */
+const hasGpsIfd = (exif: Buffer) => exif.includes(Buffer.from([0x25, 0x88]));
+
+async function blobsOf(assetId: string) {
+	return t.testDb.db
+		.select({
+			hash: mediaBlob.hash,
+			format: mediaBlob.format,
+			width: mediaBlob.width,
+			bytes: mediaBlob.bytes
+		})
+		.from(mediaBlob)
+		.where(eq(mediaBlob.assetId, assetId));
+}
+
+describe('ingestImage', () => {
+	it('stores 6 hashed variants without EXIF', { timeout: 60_000 }, async () => {
+		const jpeg = await sharp({
+			create: { width: 3000, height: 2000, channels: 3, background: '#3a6ea5' }
+		})
+			.jpeg({ quality: 90 })
+			.withExif({
+				IFD0: { Make: 'TestCam' },
+				IFD3: { GPSLatitudeRef: 'S', GPSLatitude: '23/1 33/1 0/1' }
+			})
+			.toBuffer();
+		const input = await sharp(jpeg).metadata();
+		expect(input.exif && hasGpsIfd(input.exif)).toBe(true);
+
+		const { assetId } = await ingestImage(jpeg, 'photo.jpg');
+
+		const blobs = await blobsOf(assetId);
+		expect(blobs.map((b) => `${b.format}@${b.width}`).sort()).toEqual(
+			['avif@1280', 'avif@1920', 'avif@640', 'webp@1280', 'webp@1920', 'webp@640'].sort()
+		);
+		for (const blob of blobs) {
+			expect(blob.hash).toBe(createHash('sha256').update(blob.bytes).digest('hex'));
+			const meta = await sharp(blob.bytes).metadata();
+			expect(meta.format).toBe(blob.format === 'avif' ? 'heif' : 'webp');
+			expect(meta.width).toBe(blob.width);
+			expect(meta.exif).toBeUndefined();
+		}
+
+		const [asset] = await t.testDb.db.select().from(mediaAsset).where(eq(mediaAsset.id, assetId));
+		expect(asset).toMatchObject({
+			kind: 'image',
+			originalName: 'photo.jpg',
+			width: 3000,
+			height: 2000
+		});
+	});
+
+	it(
+		'collapses widths of a small image and dedupe survives re-ingest',
+		{ timeout: 60_000 },
+		async () => {
+			const png = await sharp({
+				create: { width: 500, height: 400, channels: 3, background: '#bef264' }
+			})
+				.png()
+				.toBuffer();
+
+			const first = await ingestImage(png, 'small.png');
+			const blobs = await blobsOf(first.assetId);
+			expect(blobs.length).toBeLessThanOrEqual(2);
+			expect(blobs.every((b) => b.width === 500)).toBe(true);
+
+			const second = await ingestImage(png, 'small.png');
+			expect(second.assetId).toBe(first.assetId);
+			const all = await t.testDb.db.select({ hash: mediaBlob.hash }).from(mediaBlob);
+			expect(new Set(all.map((b) => b.hash)).size).toBe(all.length);
+		}
+	);
+});
+
+describe('ingestPdf', () => {
+	const pdf = (size: number) => {
+		const bytes = Buffer.alloc(size, 0x20);
+		bytes.write('%PDF-1.7\n', 0, 'latin1');
+		return bytes;
+	};
+
+	it('pdf without the magic bytes is rejected', async () => {
+		const notPdf = Buffer.from('<html>%PDF-1.7</html>'.padEnd(10_000, ' '), 'latin1');
+		await expect(ingestPdf(notPdf, 'fake.pdf')).rejects.toThrow('not_pdf');
+	});
+
+	it('pdf over 4 MiB is rejected', async () => {
+		await expect(ingestPdf(pdf(4 * MiB + 1), 'big.pdf')).rejects.toThrow('too_large');
+	});
+
+	it('pdf of 10 KB is stored as one pdf blob', async () => {
+		const bytes = pdf(10_000);
+		const { assetId, hash } = await ingestPdf(bytes, 'resume-en.pdf');
+
+		const blobs = await blobsOf(assetId);
+		expect(blobs).toHaveLength(1);
+		expect(blobs[0].format).toBe('pdf');
+		expect(blobs[0].hash).toBe(hash);
+		expect(hash).toBe(createHash('sha256').update(bytes).digest('hex'));
+		expect(Buffer.compare(blobs[0].bytes, bytes)).toBe(0);
+
+		const [asset] = await t.testDb.db.select().from(mediaAsset).where(eq(mediaAsset.id, assetId));
+		expect(asset.kind).toBe('pdf');
+	});
+});
