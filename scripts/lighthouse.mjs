@@ -3,7 +3,8 @@
 //
 // Seeds `portfolio_e2e`, serves the build with `vp preview` on :4174 against that database, audits
 // `/` and the seeded case study with the default (mobile, simulated throttling) Lighthouse config
-// in the installed Edge, prints one table per URL and exits non-zero on any budget miss.
+// in the installed Edge (`CHROME_PATH` overrides, e.g. Chrome in CI), prints one table per URL
+// and exits non-zero on any budget miss.
 // It holds the e2e lock while it runs: the reseed would otherwise clobber a concurrent e2e run.
 import { spawn, spawnSync } from 'node:child_process';
 import {
@@ -77,27 +78,31 @@ function fail(message) {
 }
 
 /**
- * Server env from `.env` plus explicit overrides, as playwright.config.ts builds it: never the
- * shell's ambient DATABASE_URL, which may point at another project's database.
+ * Server env as playwright.config.ts builds it. When `.env` exists (a developer machine) its
+ * values win: the shell's ambient DATABASE_URL may point at another project's database. Without
+ * `.env` (CI), the process env is the configuration. Either way the database is `portfolio_e2e`
+ * on that server.
  * @returns {Record<string, string>}
  */
 function serverEnv() {
-	/** @type {Record<string, string>} */
-	const fileEnv = {};
-	if (existsSync('.env')) {
-		for (const [key, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
-			if (value !== undefined) fileEnv[key] = value;
-		}
-	}
-	const database = new URL(
-		fileEnv.DATABASE_URL ?? 'postgres://portfolio:portfolio@127.0.0.1:54329/portfolio'
-	);
-	database.pathname = '/portfolio_e2e';
 	/** @type {Record<string, string>} */
 	const base = {};
 	for (const [key, value] of Object.entries(process.env)) {
 		if (value !== undefined) base[key] = value;
 	}
+	/** @type {Record<string, string>} */
+	const fileEnv = {};
+	const hasEnvFile = existsSync('.env');
+	if (hasEnvFile) {
+		for (const [key, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
+			if (value !== undefined) fileEnv[key] = value;
+		}
+	}
+	const configured = hasEnvFile ? fileEnv.DATABASE_URL : base.DATABASE_URL;
+	const database = new URL(
+		configured ?? 'postgres://portfolio:portfolio@127.0.0.1:54329/portfolio'
+	);
+	database.pathname = '/portfolio_e2e';
 	return {
 		...base,
 		...fileEnv,

@@ -1,14 +1,24 @@
-// C117 (RF-042): asserts the database backup workflow's shape.
-// Usage: node scripts/verify-workflows.mjs [workflow file, default .github/workflows/backup.yml]
-// Exits non-zero listing every failing clause.
+// Asserts the shape of the GitHub workflows:
+//   backup.yml (C117, RF-042): weekly encrypted pg_dump uploaded as an artifact.
+//   ci.yml (RF-009): static gates, postgres service, js-budget and Lighthouse on push/PR.
+// Usage: node scripts/verify-workflows.mjs [--backup <file>] [--ci <file>]
+// Exits non-zero listing every failing clause of every file.
 import { readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { parseDocument } from 'yaml';
 
-const FILE = process.argv[2] ?? '.github/workflows/backup.yml';
+const { values: files } = parseArgs({
+	options: {
+		backup: { type: 'string', default: '.github/workflows/backup.yml' },
+		ci: { type: 'string', default: '.github/workflows/ci.yml' }
+	}
+});
 
 /**
  * @typedef {{ name?: unknown, uses?: unknown, run?: unknown, env?: unknown, with?: unknown }} Step
+ * @typedef {{ step: Step, env: Record<string, unknown>, index: number }} StepEntry
  * @typedef {{ name: string, ok: boolean, detail?: string }} Clause
+ * @typedef {(name: string, ok: boolean, detail?: string) => void} AddClause
  */
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
@@ -77,27 +87,32 @@ function echoesSecret(step, inherited, secret) {
 		.some((line) => leak.test(line));
 }
 
-/** @type {Clause[]} */
-const clauses = [];
-/** @param {string} name @param {boolean} ok @param {string} [detail] */
-const clause = (name, ok, detail) => clauses.push({ name, ok, detail });
-
-/** @type {string | null} */
-let source = null;
-try {
-	source = readFileSync(FILE, 'utf8');
-} catch (error) {
-	clause(`${FILE} exists`, false, String(error));
+/** Every job's steps, flattened, each with the workflow + job env it inherits. */
+function stepsOf(/** @type {Record<string, unknown>} */ workflow) {
+	/** @type {StepEntry[]} */
+	const steps = [];
+	for (const job of Object.values(record(workflow.jobs)).map(record)) {
+		const env = { ...record(workflow.env), ...record(job.env) };
+		const list = Array.isArray(job.steps) ? job.steps : [];
+		list.forEach((step, index) => steps.push({ step: record(step), env, index }));
+	}
+	return steps;
 }
 
-if (source !== null) {
-	const document = parseDocument(source, { prettyErrors: true });
-	const errors = document.errors.map((error) => error.message);
-	/** @type {unknown} */
-	const parsed = errors.length === 0 ? document.toJS() : null;
-	clause('valid YAML mapping', errors.length === 0 && isRecord(parsed), errors.join('; '));
+/** @param {StepEntry[]} steps @param {AddClause} clause */
+function checkPinned(steps, clause) {
+	const unpinned = steps
+		.map(({ step }) => text(step.uses))
+		.filter((uses) => uses !== '' && !/^[\w.-]+\/[\w./-]+@v\d+$/.test(uses));
+	clause(
+		'every action is pinned to a major version (@vN)',
+		unpinned.length === 0,
+		unpinned.join(', ')
+	);
+}
 
-	const workflow = record(parsed);
+/** @param {Record<string, unknown>} workflow @param {AddClause} clause */
+function verifyBackup(workflow, clause) {
 	const triggers = record(workflow.on);
 	const schedule = Array.isArray(triggers.schedule) ? triggers.schedule : [];
 	const crons = schedule.map((entry) => text(record(entry).cron));
@@ -108,17 +123,9 @@ if (source !== null) {
 	);
 	clause('on.workflow_dispatch allows manual runs', 'workflow_dispatch' in triggers);
 
-	const jobs = Object.values(record(workflow.jobs)).map(record);
-	clause('defines at least one job', jobs.length > 0);
+	clause('defines at least one job', Object.keys(record(workflow.jobs)).length > 0);
 
-	/** @type {{ step: Step, env: Record<string, unknown>, index: number }[]} */
-	const steps = [];
-	for (const job of jobs) {
-		const env = { ...record(workflow.env), ...record(job.env) };
-		const list = Array.isArray(job.steps) ? job.steps : [];
-		list.forEach((step, index) => steps.push({ step: record(step), env, index }));
-	}
-
+	const steps = stepsOf(workflow);
 	const dump = steps.find(
 		({ step, env }) =>
 			/\bpg_dump\b/.test(text(step.run)) && readsSecret(step, env, 'DIRECT_DATABASE_URL')
@@ -155,25 +162,125 @@ if (source !== null) {
 		`path: ${JSON.stringify(uploadPath)}`
 	);
 	clause('upload runs after encryption', !!upload && !!encrypt && upload.index > encrypt.index);
+	checkPinned(steps, clause);
+}
 
-	const unpinned = steps
-		.map(({ step }) => text(step.uses))
-		.filter((uses) => uses !== '' && !/^[\w.-]+\/[\w./-]+@v\d+$/.test(uses));
+/** The bun version package.json pins in `devEngines.packageManager`. */
+function pinnedBunVersion() {
+	/** @type {unknown} */
+	const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+	const manager = record(record(record(manifest).devEngines).packageManager);
+	return manager.name === 'bun' ? text(manager.version) : '';
+}
+
+/** @param {Record<string, unknown>} workflow @param {AddClause} clause */
+function verifyCi(workflow, clause) {
+	const triggers = record(workflow.on);
+	const push = record(triggers.push);
+	const branches = Array.isArray(push.branches) ? push.branches : [];
 	clause(
-		'every action is pinned to a major version (@vN)',
-		unpinned.length === 0,
-		unpinned.join(', ')
+		'on.push runs on master',
+		branches.includes('master'),
+		`branches: ${JSON.stringify(branches)}`
 	);
+	clause('on.pull_request runs on pull requests', 'pull_request' in triggers);
+
+	const jobs = Object.values(record(workflow.jobs)).map(record);
+	const images = jobs.flatMap((job) =>
+		Object.values(record(job.services)).map((service) => text(record(service).image))
+	);
+	clause(
+		'a postgres:17 service container backs the tests and the seed',
+		images.some((image) => /^postgres:17(\b|$)/.test(image)),
+		`images: ${JSON.stringify(images)}`
+	);
+
+	const steps = stepsOf(workflow);
+	/** @param {RegExp} pattern */
+	const runStep = (pattern) => steps.find(({ step }) => pattern.test(text(step.run)));
+
+	const bun = steps.find(({ step }) => text(step.uses).startsWith('oven-sh/setup-bun@'));
+	const wanted = pinnedBunVersion();
+	const got = text(record(bun?.step.with)['bun-version']);
+	clause(
+		'setup-bun installs the bun version pinned in package.json devEngines',
+		wanted !== '' && got === wanted,
+		`workflow: ${JSON.stringify(got)}, package.json: ${JSON.stringify(wanted)}`
+	);
+	const install = runStep(/\bbun install\b.*--frozen-lockfile/);
+	clause('dependencies install with bun install --frozen-lockfile', install !== undefined);
+
+	const check = runStep(/^\s*(bunx\s+)?vp check\b/m);
+	const svelteCheck = runStep(/^\s*(bunx\s+)?vp run check\b/m);
+	clause('static gates run: vp check and vp run check', !!check && !!svelteCheck);
+
+	const build = runStep(/\b(bun|vp) run build\b/);
+	const budget = runStep(/\bscripts\/verify-build\.ts\s+js-budget\b/);
+	const lighthouse = runStep(/\bscripts\/lighthouse\.mjs\b/);
+	clause('a production build step runs', build !== undefined);
+	clause(
+		'the first-load JS budget (verify-build.ts js-budget) runs after the build',
+		!!build && !!budget && budget.index > build.index
+	);
+	clause(
+		'the Lighthouse gate (scripts/lighthouse.mjs) runs after the build',
+		!!build && !!lighthouse && lighthouse.index > build.index
+	);
+	clause(
+		'the Lighthouse step sets CHROME_PATH',
+		!!lighthouse && text({ ...lighthouse.env, ...record(lighthouse.step.env) }.CHROME_PATH) !== ''
+	);
+
+	clause(
+		'reads no repository secrets (every CI credential is a throwaway)',
+		!/\bsecrets\./.test(JSON.stringify(workflow))
+	);
+	checkPinned(steps, clause);
 }
 
-const failed = clauses.filter((c) => !c.ok);
-for (const c of clauses) {
-	const detail = !c.ok && c.detail ? ` (${c.detail})` : '';
-	console.log(`${c.ok ? '✔' : '✘'} ${c.name}${detail}`);
+/** @type {[string, (workflow: Record<string, unknown>, clause: AddClause) => void][]} */
+const targets = [
+	[files.backup, verifyBackup],
+	[files.ci, verifyCi]
+];
+
+let failures = 0;
+for (const [file, verify] of targets) {
+	/** @type {Clause[]} */
+	const clauses = [];
+	/** @type {AddClause} */
+	const clause = (name, ok, detail) => {
+		clauses.push({ name, ok, detail });
+	};
+
+	/** @type {string | null} */
+	let source = null;
+	try {
+		source = readFileSync(file, 'utf8');
+	} catch (error) {
+		clause(`${file} exists`, false, String(error));
+	}
+	if (source !== null) {
+		const document = parseDocument(source, { prettyErrors: true });
+		const errors = document.errors.map((error) => error.message);
+		/** @type {unknown} */
+		const parsed = errors.length === 0 ? document.toJS() : null;
+		clause('valid YAML mapping', errors.length === 0 && isRecord(parsed), errors.join('; '));
+		verify(record(parsed), clause);
+	}
+
+	console.log(`\n${file}`);
+	for (const c of clauses) {
+		const detail = !c.ok && c.detail ? ` (${c.detail})` : '';
+		console.log(`${c.ok ? '✔' : '✘'} ${c.name}${detail}`);
+	}
+	const failed = clauses.filter((c) => !c.ok);
+	failures += failed.length;
+	if (failed.length > 0) {
+		console.error(`${file}: ${failed.length} failing clause(s):`);
+		for (const c of failed) console.error(`  - ${c.name}`);
+	} else {
+		console.log(`${file}: all ${clauses.length} clauses hold`);
+	}
 }
-if (failed.length > 0) {
-	console.error(`\n${FILE}: ${failed.length} failing clause(s):`);
-	for (const c of failed) console.error(`  - ${c.name}`);
-	process.exit(1);
-}
-console.log(`\n${FILE}: all ${clauses.length} clauses hold`);
+if (failures > 0) process.exit(1);
