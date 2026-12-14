@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { test as base, expect } from '@playwright/test';
 
@@ -45,3 +46,16 @@ export const test = base.extend<object, object>({
 });
 
 export { expect };
+
+/** Owner session cookie written by `scripts/seed.ts --target e2e`, for admin e2e. */
+export function ownerSessionCookie(url: string) {
+	const cookie = JSON.parse(readFileSync('.data/e2e-session.json', 'utf8')) as {
+		name: string;
+		value: string;
+		httpOnly: boolean;
+		secure: boolean;
+		sameSite: 'Lax';
+		expires: number;
+	};
+	return { ...cookie, url };
+}

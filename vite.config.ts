@@ -306,7 +306,7 @@ export default defineConfig({
 				},
 				optimizeDeps: {
 					// pre-bundle so the first browser run does not reload mid-test
-					include: ['@vercel/analytics', 'bits-ui', '@humanspeak/svelte-motion']
+					include: ['@vercel/analytics', 'bits-ui', '@humanspeak/svelte-motion', 'valibot']
 				}
 			},
 

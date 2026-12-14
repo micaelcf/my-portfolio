@@ -1,17 +1,36 @@
 import fs from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig } from '@playwright/test';
-
-// Load .env (Obscura CDP token, DB URLs) for the test runner and the preview server it spawns.
-if (fs.existsSync('.env')) process.loadEnvFile('.env');
 
 const port = 4173;
 
+/**
+ * The e2e server env is built from `.env` plus explicit overrides, never from ambient shell
+ * variables (a stale DATABASE_URL in the parent shell must not point e2e at the wrong database).
+ */
+const fileEnv = fs.existsSync('.env') ? parseEnv(fs.readFileSync('.env', 'utf8')) : {};
+const e2eDatabase = new URL(
+	fileEnv.DATABASE_URL ?? 'postgres://portfolio:portfolio@127.0.0.1:54329/portfolio'
+);
+e2eDatabase.pathname = '/portfolio_e2e';
+
+export const e2eEnv: Record<string, string> = {
+	...(fileEnv as Record<string, string>),
+	DATABASE_URL: e2eDatabase.toString(),
+	DIRECT_DATABASE_URL: e2eDatabase.toString(),
+	ORIGIN: `http://localhost:${port}`
+};
+// The runner itself (fixtures, global setup) reads the same values.
+Object.assign(process.env, e2eEnv);
+
 export default defineConfig({
 	testMatch: '**/*.e2e.{ts,js}',
+	globalSetup: './src/e2e/global-setup.ts',
 	webServer: {
-		// Bind on all interfaces so the Obscura container reaches it via host.containers.internal.
+		// Bind on all interfaces so the Obscura container can reach it over the WSL vSwitch.
 		command: `bun run build && vp preview --port ${port} --host 0.0.0.0`,
 		port,
+		env: e2eEnv,
 		reuseExistingServer: !process.env.CI,
 		timeout: 240_000
 	},
