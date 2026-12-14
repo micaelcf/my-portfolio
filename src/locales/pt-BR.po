@@ -23,3 +23,75 @@ msgstr "Mudar para o tema claro"
 #: src/lib/components/ui/ThemeToggle.svelte
 msgid "Switch to dark theme"
 msgstr "Mudar para o tema escuro"
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your name must fit on one line."
+msgstr "Seu nome deve caber em uma linha."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter your name."
+msgstr "Informe seu nome."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your name is too long (100 characters at most)."
+msgstr "Seu nome é longo demais (no máximo 100 caracteres)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your email must fit on one line."
+msgstr "Seu e-mail deve caber em uma linha."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter your email."
+msgstr "Informe seu e-mail."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter a valid email address."
+msgstr "Informe um endereço de e-mail válido."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your email is too long."
+msgstr "Seu e-mail é longo demais."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your message is too short (10 characters at least)."
+msgstr "Sua mensagem é curta demais (no mínimo 10 caracteres)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your message is too long (5000 characters at most)."
+msgstr "Sua mensagem é longa demais (no máximo 5000 caracteres)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Too many messages from your network. Please try again later."
+msgstr "Muitas mensagens enviadas da sua rede. Tente novamente mais tarde."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Thanks — I'll reply within a few days."
+msgstr "Obrigado — respondo em poucos dias."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Website"
+msgstr "Site"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Name"
+msgstr "Nome"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Email"
+msgstr "E-mail"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Message"
+msgstr "Mensagem"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Something went wrong. Please try again."
+msgstr "Algo deu errado. Tente novamente."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Sending…"
+msgstr "Enviando…"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Send message"
+msgstr "Enviar mensagem"
