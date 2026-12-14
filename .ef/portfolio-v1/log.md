@@ -259,3 +259,26 @@ Open items for Stage 5:
 - **JSON-LD is rendered through `<svelte:element this="script">` with `<`, `>` and `&` escaped**, not `{@html}`. Verify no profile text can break out of the script element.
 - **Shared e2e fixture state:** S9's test restores the `entry` rows after each test; S8 re-arranges idempotently.
 - **Dev only:** the first preview load gets "Outdated Optimize Dep" 504s from Shiki and unified. This is not a build issue.
+
+## Wave 4 landed (2026-12-14) — S11 green; all 117 checks green
+
+Commits: `aa27dfa` (axe-core, migration URL), `58c7eb2` (S8 heading fix, routed from S11), `9cf97a2` (S11).
+Gates at the boundary, all after the last edit:
+
+- `vp check`: 0 errors.
+- `vp run check`: 0 errors.
+- `vp test --run`: 38 files, 259/259.
+- `html-guard`: passing.
+- `verify-workflows.mjs`: 12/12 clauses.
+- Full Playwright on the build via `scripts/e2e.ts`: **46/46**.
+- `verify-build.ts`: `runtime` (59 functions on nodejs24.x), `isr`, `media-isr`, and `js-budget` (151.7 KB gzip of 200 KB).
+- `scripts/lighthouse.mjs`: passing. `/` scored 98–100 and `/projects/edge-dns-console` 98–100; LCP was 0.9–1.85 s depending on the run; CLS ≤ 0.002; TBT 0 ms.
+
+Notes:
+
+- **C114's proof is amended to `--project edge`.** Obscura has no sequential focus navigation and no `:focus-visible` (probed on a static page).
+- **C113 found a real defect.** `/projects` went from the page `h1` straight to the card `h3`. It was routed to S8, which fixed it with a `headingLevel` prop: h2 on `/projects`, h3 on home.
+- **The local Lighthouse gate ran without an avatar**, since the seed has none, so the LCP element is the headline. Re-measure with the real portrait in the deploy smoke checklist (`deploy-smoke.md` §4).
+- **The backup workflow passes the passphrase via `--passphrase-fd 3`**, never on the command line.
+- **`drizzle.config.ts` URL precedence:** an explicit `DIRECT_DATABASE_URL` comes first, then `.env`, then the ambient `DATABASE_URL`. This makes production migrations possible without letting a foreign shell `DATABASE_URL` win.
+- I wrote `deploy-smoke.md`; it needs the owner's go-ahead.

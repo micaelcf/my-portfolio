@@ -114,7 +114,7 @@ Per-slice ownership is each slice file's `Owns:` line. Shared files and their in
 | S8    | public site                                                    | 3    | done   | [slices/S8-public-site.md](slices/S8-public-site.md)                         | C82–C96   |
 | S9    | backoffice editors, preview, publish, translate                | 3    | done   | [slices/S9-backoffice-editors.md](slices/S9-backoffice-editors.md)           | C97–C107  |
 | S10   | backoffice media, résumé, inbox, integrations                  | 3    | done   | [slices/S10-backoffice-media-inbox.md](slices/S10-backoffice-media-inbox.md) | C108–C112 |
-| S11   | a11y, performance gate, backups                                | 4    | todo   | [slices/S11-quality-gates.md](slices/S11-quality-gates.md)                   | C113–C117 |
+| S11   | a11y, performance gate, backups                                | 4    | done   | [slices/S11-quality-gates.md](slices/S11-quality-gates.md)                   | C113–C117 |
 
 ## Out of scope
 

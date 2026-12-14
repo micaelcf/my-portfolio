@@ -10,7 +10,7 @@ Runs after waves 0–3; it fixes nothing in other slices' files — failures are
 Proof: `bunx playwright test src/routes/a11y.e2e.ts --project edge`
 
 **C114** · RF-018 — every interactive element on `/` is reachable by Tab in DOM order with a visible focus ring (computed `outline`/`box-shadow` non-none on `:focus-visible`)
-Proof: `bunx playwright test src/routes/a11y.e2e.ts -g "keyboard"`
+Proof: `bunx playwright test src/routes/a11y.e2e.ts -g "keyboard" --project edge` (Obscura lacks sequential focus navigation and `:focus-visible`; amended in wave 4)
 
 **C115** · RF-009 — Lighthouse (mobile preset, Edge via `chrome-launcher`) on `/` and `/projects/<slug>` of the production build: performance ≥ 90, LCP < 2500 ms, CLS < 0.05, TBT < 200 ms
 Proof: `vp run build && vpx scripts/lighthouse.mjs`
