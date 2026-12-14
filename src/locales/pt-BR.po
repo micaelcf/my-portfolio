@@ -316,19 +316,19 @@ msgstr "Código-fonte ↗"
 msgid "This work is under NDA, so names and details are anonymized and there are no public links."
 msgstr "Este trabalho está sob NDA: nomes e detalhes foram anonimizados e não há links públicos."
 
-#: src/lib/components/public/ResumePage.svelte
+#: src/lib/components/public/ResumeEducation.svelte
 msgid "Education"
 msgstr "Formação"
 
-#: src/lib/components/public/ResumePage.svelte
+#: src/lib/components/public/ResumeCertifications.svelte
 msgid "View credential ↗"
 msgstr "Ver credencial ↗"
 
-#: src/lib/components/public/ResumePage.svelte
+#: src/lib/components/public/ResumeCertifications.svelte
 msgid "Certifications"
 msgstr "Certificações"
 
-#: src/lib/components/public/ResumePage.svelte
+#: src/lib/components/public/ResumeSkills.svelte
 msgid "Skills"
 msgstr "Habilidades"
 
@@ -349,3 +349,15 @@ msgstr "Currículo · {0}"
 #: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
 msgid "<0/>All projects"
 msgstr "<0/>Todos os projetos"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "The contact form needs JavaScript. Please write to me using the email address above."
+msgstr "O formulário de contato precisa de JavaScript. Escreva para mim pelo endereço de e-mail acima."
+
+#: src/lib/components/public/Hero.svelte
+msgid "Hi, I'm <0/>."
+msgstr "Olá, eu sou <0/>."
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "Download PDF"
+msgstr "Baixar PDF"

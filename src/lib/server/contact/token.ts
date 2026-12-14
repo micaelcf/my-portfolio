@@ -1,9 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { MAX_FILL_MS, MIN_FILL_MS } from '#lib/contact/fill-time.ts';
 import { deriveKey } from '#lib/server/crypto/secrets.ts';
-
-/** Fill-time window (Q14): faster than a human can type, or stale enough to be replayed. */
-export const MIN_FILL_MS = 3_000;
-export const MAX_FILL_MS = 2 * 60 * 60 * 1000;
 
 let key: Buffer | undefined;
 

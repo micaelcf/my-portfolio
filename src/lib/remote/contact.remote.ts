@@ -1,5 +1,5 @@
 import { invalid } from '@sveltejs/kit';
-import { form, getRequestEvent, query } from '$app/server';
+import { command, form, getRequestEvent } from '$app/server';
 import { runWithLocale } from 'wuchale/load-utils/server';
 import {
 	contactSchema,
@@ -11,8 +11,12 @@ import { handleContact } from '#lib/server/contact/handler.ts';
 import { issueToken } from '#lib/server/contact/token.ts';
 import { getResend } from '#lib/server/integrations.ts';
 
-/** Fill-time token. Fetched when the form scrolls into view, never baked into ISR HTML. */
-export const contactToken = query(() => issueToken());
+/**
+ * Fill-time token, requested by the form when it scrolls into view and refreshed while it stays
+ * open; never baked into ISR HTML. A `command`, not a `query`: every call must mint a new token,
+ * and a query read can be answered from Kit's client cache with an old one.
+ */
+export const contactToken = command(() => issueToken());
 
 /**
  * Thin wrapper over `handleContact`. Validation is "unchecked" at the Kit level so the schema
