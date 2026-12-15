@@ -21,7 +21,7 @@
 
 <span
 	class={[
-		'inline-flex items-center rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-muted',
+		'inline-flex cursor-default items-center rounded-md border border-border bg-surface-2 px-2 py-0.5 font-mono text-xs text-muted',
 		interactive && 'chip-interactive',
 		className
 	]}
