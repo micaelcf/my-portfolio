@@ -84,9 +84,24 @@ const checks: Record<string, () => string> = {
 			seen.add(key);
 			for (const dep of chunk.imports ?? []) visit(dep);
 		};
+		// Every route node is a manifest entry; the first load is the app entry plus the nodes whose
+		// generated module re-exports one of FIRST_LOAD_SOURCES (not the admin routes' nodes).
+		const found = new Set<string>();
 		for (const [key, chunk] of Object.entries(manifest)) {
-			if (chunk.isEntry || FIRST_LOAD_SOURCES.includes(key)) visit(key);
+			if (!chunk.isEntry) continue;
+			if (key.endsWith('/app.js')) {
+				found.add('app');
+				visit(key);
+				continue;
+			}
+			const source = existsSync(key) ? readFileSync(key, 'utf8') : '';
+			const sources = FIRST_LOAD_SOURCES.filter((path) => source.includes(`/${path}"`));
+			if (sources.length === 0) continue;
+			for (const path of sources) found.add(path);
+			visit(key);
 		}
+		const missing = ['app', ...FIRST_LOAD_SOURCES].filter((root) => !found.has(root));
+		if (missing.length > 0) fail(`first-load roots not found in the build: ${missing.join(', ')}`);
 		let total = 0;
 		for (const key of seen) {
 			const { file } = manifest[key];
