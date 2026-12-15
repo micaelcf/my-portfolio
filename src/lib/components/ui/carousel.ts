@@ -105,6 +105,8 @@ export interface EngineState {
 export interface Engine {
 	goTo: (index: number) => void;
 	step: (direction: number, auto?: boolean) => void;
+	/** Restarts the frame loop if it is idle (e.g. autoplay resumed). */
+	wake: () => void;
 	sync: () => void;
 }
 

@@ -112,10 +112,13 @@ export type HomeVM = {
 	testimonials: TestimonialVM[]; // published, position asc
 	stats: HomeStatsVM;
 };
-/** The Now strip's static metrics, computed at render time (ISR). */
+/** The Now strip's static metrics. Counts are computed at render time (ISR). */
 export type HomeStatsVM = {
-	/** Whole years since the earliest experience start. */
-	years: number;
+	/**
+	 * Earliest experience start; null without experiences. The strip counts whole years from it on
+	 * the viewer's clock (`yearsSince`), since the ISR page is cached indefinitely.
+	 */
+	since: YearMonth | null;
 	/** Distinct `company` values across published experiences. */
 	companies: number;
 	/** Every published project, featured or not. */
@@ -346,15 +349,6 @@ export function toResumeVM(input: ResumeInput, locale: Locale, media: MediaResol
 	};
 }
 
-/** Whole years from `start` (`YYYY-MM`) to `today`'s month, in UTC. */
-function yearsSince(start: YearMonth, today: Date): number {
-	const months =
-		today.getUTCFullYear() * 12 +
-		today.getUTCMonth() -
-		(Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1);
-	return Math.max(0, Math.floor(months / 12));
-}
-
 export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver): HomeVM {
 	let current: ExperienceDoc | null = null;
 	let earliest: YearMonth | null = null;
@@ -379,7 +373,7 @@ export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver)
 		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale)),
 		testimonials: input.testimonials.map((doc) => toTestimonialVM(doc, locale, media)),
 		stats: {
-			years: earliest === null ? 0 : yearsSince(earliest, new Date()),
+			since: earliest,
 			companies: new Set(input.experiences.map((doc) => doc.company)).size,
 			caseStudies: input.publishedProjectCount
 		}

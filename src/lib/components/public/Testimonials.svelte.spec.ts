@@ -178,6 +178,29 @@ describe('Testimonials', () => {
 		await expect.poll(() => currentIn(host)).toBe(2);
 	});
 
+	it('autoplays by default and a Pause control stops the timer until Play (WCAG 2.2.2)', async () => {
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		const host = box(720);
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 20), vm('Bruno', 20)] }
+		});
+		const [fill] = host.querySelectorAll<HTMLElement>('.carousel-bar-fill');
+		const progress = () => Number(/scaleX\(([\d.]+)\)/.exec(fill.style.transform)?.[1]);
+
+		await expect.poll(progress).toBeGreaterThan(0);
+		await page.getByRole('button', { name: 'Pause autoplay' }).click();
+		// Leaving the carousel would resume a hover pause; the Pause control must hold.
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		const held = progress();
+		await sleep(600);
+		expect(progress()).toBe(held);
+
+		await page.getByRole('button', { name: 'Play autoplay' }).click();
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		await expect.poll(progress).toBeGreaterThan(held);
+	});
+
 	it('shows the neighbours scaled down beside the current card on a wide column', async () => {
 		const host = box(720);
 		await render(Testimonials, {

@@ -61,7 +61,7 @@
 			{#if vm.profile.availability}
 				<Pill tone="accent">{vm.profile.availability}</Pill>
 			{/if}
-			<div data-cursor-zone>
+			<div>
 				<h1
 					aria-label={greeting}
 					class="text-[clamp(2.6rem,7vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-fg"

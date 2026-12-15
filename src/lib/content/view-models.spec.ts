@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import type { ExperienceDoc } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { renderMarkdown } from '#lib/content/markdown.ts';
@@ -76,25 +76,16 @@ describe('toHomeVM', () => {
 });
 
 describe('home stats', () => {
-	afterEach(() => {
-		vi.useRealTimers();
-	});
+	it('ships the earliest experience start, wherever it sits in the list', () => {
+		const since = (experiences: ExperienceDoc[]) =>
+			toHomeVM(homeInput(experiences), 'en', media).stats.since;
 
-	it('counts whole years since the earliest experience start, never rounding up', () => {
-		vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z') });
-		const stats = (experiences: ExperienceDoc[]) =>
-			toHomeVM(homeInput(experiences), 'en', media).stats;
-
-		// Earliest start may sit anywhere in the list (lists are position-ordered).
+		// Lists are position-ordered, not chronological.
 		expect(
-			stats([experience('Now', '2024-01', null), experience('First', '2020-12', '2022-01')]).years
-		).toBe(6);
-		expect(stats([experience('First', '2021-01', null)]).years).toBe(5);
-		// 5 years and 11 months is still 5.
-		expect(stats([experience('First', '2021-01', '2021-02')]).years).toBe(5);
-		expect(stats([experience('First', '2020-12', '2021-02')]).years).toBe(6);
-		expect(stats([experience('New', '2026-03', null)]).years).toBe(0);
-		expect(stats([]).years).toBe(0);
+			since([experience('Now', '2024-01', null), experience('First', '2020-12', '2022-01')])
+		).toBe('2020-12');
+		expect(since([experience('First', '2021-01', null)])).toBe('2021-01');
+		expect(since([])).toBeNull();
 	});
 
 	it('counts distinct companies across published experiences', () => {

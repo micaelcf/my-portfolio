@@ -2,10 +2,13 @@
 	Now strip, the hero's bottom edge (RF-051): current role, location + local time, status, résumé,
 	then a band of metrics that count up on first view. The static metrics come with the page; the
 	two GitHub ones are fetched after hydration and simply stay out when GitHub is unavailable.
+	Years are counted from the career start on the current clock: the server's at render time, then
+	the visitor's once hydrated, so a page cached across an anniversary still shows the right number.
 -->
 <script lang="ts">
 	import * as v from 'valibot';
 	import type { HomeVM } from '#lib/content/view-models.ts';
+	import { yearsSince } from '#lib/content/years.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
 	import BriefcaseIcon from '~icons/mingcute/briefcase-line';
 	import GithubIcon from '~icons/mingcute/github-line';
@@ -31,6 +34,9 @@
 
 	/** Delay between consecutive tiles starting to count, ms. */
 	const STAGGER_MS = 120;
+
+	const today = new Date();
+	const years = $derived(stats.since === null ? 0 : yearsSince(stats.since, today));
 
 	const githubStats = v.object({ contributions: v.number(), publicRepos: v.number() });
 
@@ -118,7 +124,7 @@
 		{/if}
 		<div data-metric="years">
 			<dt>Years building software</dt>
-			<dd><CountUp value={stats.years} suffix="+" {locale} delay={2 * STAGGER_MS} /></dd>
+			<dd><CountUp value={years} suffix="+" {locale} delay={2 * STAGGER_MS} /></dd>
 		</div>
 		<div data-metric="companies">
 			<dt>Companies worked with</dt>

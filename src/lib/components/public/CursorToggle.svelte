@@ -1,24 +1,15 @@
 <!--
 	Blob cursor on/off (RF-007), an icon button in the header: filled accent cursor while on. Shown
-	only for a fine pointer without reduced motion, where the cursor can exist.
+	only for a fine pointer without reduced motion, where the cursor can exist. It reads the same
+	reactive preference as the cursor, so a change in another tab updates both.
 -->
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { cursorEnabled, setCursorEnabled } from '#lib/motion/cursor.ts';
+	import { cursorPreference, setCursorEnabled } from '#lib/motion/cursor.ts';
 	import CursorFillIcon from '~icons/mingcute/cursor-fill';
 	import CursorIcon from '~icons/mingcute/cursor-line';
 
-	let enabled = $state(true);
-
-	// SSR cannot read the stored preference; pick it up once mounted.
-	onMount(() => {
-		enabled = cursorEnabled();
-	});
-
-	function toggle() {
-		enabled = !enabled;
-		setCursorEnabled(enabled);
-	}
+	// SSR has no storage and renders "on"; hydration picks up the stored preference.
+	const enabled = $derived(cursorPreference.current);
 </script>
 
 <button
@@ -27,7 +18,7 @@
 	aria-label="Blob cursor"
 	title="Blob cursor"
 	aria-pressed={enabled}
-	onclick={toggle}
+	onclick={() => setCursorEnabled(!enabled)}
 >
 	{#if enabled}
 		<CursorFillIcon aria-hidden="true" class="size-5 text-accent" />

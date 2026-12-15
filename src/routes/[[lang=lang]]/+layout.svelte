@@ -1,17 +1,17 @@
 <!--
 	Public shell: header (home, projects, résumé, locale switch, theme), footer, pt hint, the
-	card → case-study View Transition and the blob cursor (three.js, loaded after idle). `/admin` never renders
-	this layout, so the cursor never mounts there.
+	card → case-study View Transition and the blob cursor (three.js, loaded after idle, and only where
+	it can show: fine pointer, no reduced motion, preference on). `/admin` never renders this layout,
+	so the cursor never mounts there.
 -->
 <script lang="ts">
-	import type { Component } from 'svelte';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
+	import CursorLoader from '#lib/components/public/CursorLoader.svelte';
 	import CursorToggle from '#lib/components/public/CursorToggle.svelte';
 	import LocaleSwitch from '#lib/components/public/LocaleSwitch.svelte';
 	import PtHint from '#lib/components/public/PtHint.svelte';
-	import { whenIdle } from '#lib/components/public/idle.ts';
 	import { pageFromRoute, pageHref } from '#lib/components/public/links.ts';
 	import { prefersReducedMotion } from '#lib/motion/preferences.ts';
 	import type { LayoutProps } from './$types';
@@ -23,21 +23,6 @@
 	// SSR sets `<html lang>` (hooks); client-side locale switches must keep it in sync (WCAG 3.1.1).
 	$effect(() => {
 		document.documentElement.lang = data.locale;
-	});
-
-	let Cursor = $state<Component<{ pathname: string }>>();
-
-	$effect(() => {
-		let cancelled = false;
-		const cancel = whenIdle(() => {
-			void import('#lib/motion/SiteBlobCursor.svelte').then((module) => {
-				if (!cancelled) Cursor = module.default;
-			});
-		});
-		return () => {
-			cancelled = true;
-			cancel();
-		};
 	});
 
 	// Native View Transitions only (motion.md): the clicked card names its title/cover just before
@@ -115,9 +100,7 @@
 
 <PtHint locale={data.locale} page={current} />
 
-{#if Cursor}
-	<Cursor pathname={page.url.pathname} />
-{/if}
+<CursorLoader pathname={page.url.pathname} />
 
 <style>
 	/* Clip (not hide) horizontal overflow from the blob effects: `clip` keeps sticky children working. */

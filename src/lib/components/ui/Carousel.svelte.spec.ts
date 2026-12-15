@@ -153,6 +153,42 @@ describe('Carousel', () => {
 		await expect.poll(() => currentIn(host), { timeout: 3000 }).toBe(1);
 	});
 
+	it('autoplay stays paused with the pause control until it is played again (WCAG 2.2.2)', async () => {
+		// Park the pointer outside the box: hover pauses on its own and resumes when it leaves.
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		const host = box(320);
+		await render(Carousel, {
+			target: host,
+			props: { items: cards(3), autoplay: true, autoplayDelay: 600, pauseOnHover: true }
+		});
+		const live = () => host.querySelector('[aria-live]')?.getAttribute('aria-live');
+
+		expect(live()).toBe('off');
+		await page.getByRole('button', { name: 'Pause autoplay' }).click();
+		const play = page.getByRole('button', { name: 'Play autoplay' });
+		await expect.element(play).toBeInTheDocument();
+		const held = currentIn(host);
+		// Leaving the carousel (hover, focus) must not resume a paused autoplay.
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+		await sleep(1500);
+		expect(currentIn(host)).toBe(held);
+		// Stopped, slide changes are announced again.
+		expect(live()).toBe('polite');
+
+		await play.click();
+		await expect.element(page.getByRole('button', { name: 'Pause autoplay' })).toBeInTheDocument();
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		await expect.poll(() => currentIn(host), { timeout: 3000 }).toBe((held + 1) % 3);
+	});
+
+	it('has no pause control without autoplay', async () => {
+		const host = box(320);
+		await render(Carousel, { target: host, props: { items: cards(3), arrows: true } });
+		await expect.element(page.getByRole('button', { name: 'Next slide' })).toBeInTheDocument();
+		expect(host.querySelector('[data-autoplay-toggle]')).toBeNull();
+	});
+
 	it('fit makes every card as tall as the longest content in a narrow box; the default ratio clips it', async () => {
 		const host = box(320);
 		const items = [6, 120, 30].map((words, id) => ({ ...cards(1, words)[0], id }));

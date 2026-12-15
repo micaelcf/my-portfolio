@@ -10,7 +10,7 @@
 <script lang="ts">
 	import { createSubscriber } from 'svelte/reactivity';
 	import BlobCursor from './BlobCursor.svelte';
-	import { CURSOR_PREFERENCE_EVENT, cursorEnabled } from './cursor.ts';
+	import { cursorPreference } from './cursor.ts';
 	import { GOO_SELECTOR } from './goo-targets.ts';
 	import { finePointerQuery, reducedMotionQuery } from './preferences.ts';
 
@@ -24,35 +24,9 @@
 	/** Blob diameter (px): half of React Bits' 140 default. */
 	const SIZE = 70;
 
-	/** The last in-tab choice; it wins over storage, which may be unavailable (private mode). */
-	let chosen: boolean | null = null;
-
-	const preferenceChanged = createSubscriber((update) => {
-		const onPreference = (event: Event) => {
-			chosen = event instanceof CustomEvent ? event.detail === true : null;
-			update();
-		};
-		const onStorage = (event: StorageEvent) => {
-			if (event.key !== null && event.key !== 'cursor') return;
-			chosen = null;
-			update();
-		};
-		window.addEventListener(CURSOR_PREFERENCE_EVENT, onPreference);
-		window.addEventListener('storage', onStorage);
-		return () => {
-			window.removeEventListener(CURSOR_PREFERENCE_EVENT, onPreference);
-			window.removeEventListener('storage', onStorage);
-		};
-	});
-
-	const enabled = $derived.by(() => {
-		preferenceChanged();
-		return chosen ?? cursorEnabled();
-	});
-
 	const admin = $derived(pathname === '/admin' || pathname.startsWith('/admin/'));
 	const active = $derived(
-		enabled && finePointerQuery.current && !reducedMotionQuery.current && !admin
+		cursorPreference.current && finePointerQuery.current && !reducedMotionQuery.current && !admin
 	);
 
 	/** Re-reads `--accent` whenever the theme toggle flips `data-theme` on `<html>`. */

@@ -128,6 +128,29 @@ describe('SiteBlobCursor mounting', () => {
 		await expect.poll(layer).not.toBeNull();
 	});
 
+	it('follows a preference change made in another tab', async () => {
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		localStorage.setItem('cursor', 'off');
+		window.dispatchEvent(new StorageEvent('storage', { key: 'cursor', newValue: 'off' }));
+		await expect.poll(layer).toBeNull();
+		localStorage.removeItem('cursor');
+		window.dispatchEvent(new StorageEvent('storage', { key: 'cursor', newValue: null }));
+		await expect.poll(layer).not.toBeNull();
+	});
+
+	it('honours the in-tab choice when storage refuses it (private mode)', async () => {
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new DOMException('quota', 'QuotaExceededError');
+		});
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		setCursorEnabled(false);
+		await expect.poll(layer).toBeNull();
+		setCursorEnabled(true);
+		await expect.poll(layer).not.toBeNull();
+	});
+
 	it('unmounts when reduced motion turns on after mount', async () => {
 		await render(SiteBlobCursor, { pathname: '/' });
 		await expect.poll(layer).not.toBeNull();

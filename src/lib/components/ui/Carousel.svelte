@@ -14,6 +14,9 @@
 	`ReactElement` entries become the `card` snippet, which renders every entry as a custom card.
 	Chevrons and demo icons are MingCute instead of Hugeicons.
 
+	One additive control: with autoplay, a Pause/Play button after the indicators stops autoplay
+	until pressed again (WCAG 2.2.2); hover, focus and leaving never resume it. While stopped, slide
+	changes are announced (`aria-live="polite"`), as without autoplay.
 	One additive prop: `fit` (default false). When true (and not `round`) the card height is the
 	tallest card's natural content height at the current card width instead of `width / aspectRatio`,
 	so variable-length content never clips. The slides then share one CSS grid cell, so the browser
@@ -25,6 +28,8 @@
 	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from '#lib/motion/preferences.ts';
 	import LeftIcon from '~icons/mingcute/left-line';
+	import PauseIcon from '~icons/mingcute/pause-line';
+	import PlayIcon from '~icons/mingcute/play-line';
 	import RightIcon from '~icons/mingcute/right-line';
 	import {
 		DAMPING,
@@ -94,6 +99,8 @@
 	);
 	let reported = untrack(() => active);
 	let previous = untrack(() => active);
+	/** Autoplay stopped by the Pause control; only Play resumes it. */
+	let stopped = $state(false);
 
 	const side = $derived(stacked || (round && frame) ? 0 : clamp(peek, 0, width * 0.2));
 	const slot = $derived(Math.max(40, width - side * 2));
@@ -182,6 +189,7 @@
 			};
 
 			const paused = (s: Settings) =>
+				stopped ||
 				(s.pauseOnHover && state.hovered) ||
 				state.focused ||
 				Boolean(state.drag) ||
@@ -432,6 +440,7 @@
 			engine = {
 				goTo,
 				step,
+				wake,
 				sync: () => {
 					const s = settings;
 					if (!s.loop && s.count) {
@@ -501,7 +510,7 @@
 		);
 	});
 
-	const controls = $derived(count > 1 && (indicator !== 'none' || arrows));
+	const controls = $derived(count > 1 && (indicator !== 'none' || arrows || settings.autoplay));
 	const atStart = $derived(!settings.loop && active === 0);
 	const atEnd = $derived(!settings.loop && active === count - 1);
 	const perspective = $derived(
@@ -621,6 +630,22 @@
 					onclick={() => engine?.step(1)}><RightIcon aria-hidden="true" /></button
 				>
 			{/if}
+
+			{#if settings.autoplay}
+				<button
+					type="button"
+					class="carousel-arrow"
+					data-autoplay-toggle
+					aria-label={stopped ? 'Play autoplay' : 'Pause autoplay'}
+					onclick={() => {
+						stopped = !stopped;
+						engine?.wake();
+					}}
+					>{#if stopped}<PlayIcon aria-hidden="true" />{:else}<PauseIcon
+							aria-hidden="true"
+						/>{/if}</button
+				>
+			{/if}
 		</div>
 	{/if}
 {/snippet}
@@ -640,7 +665,7 @@
 			bind:this={viewport}
 			class={['carousel-viewport', fitted && 'is-fit']}
 			data-draggable={settings.draggable ? 'true' : undefined}
-			aria-live={settings.autoplay ? 'off' : 'polite'}
+			aria-live={settings.autoplay && !stopped ? 'off' : 'polite'}
 			style:height={fitted ? undefined : `${cardHeight}px`}
 			style:margin-inline={bleed ? `${-bleed}px` : undefined}
 			style:perspective
