@@ -544,3 +544,21 @@ These came from building the feature and from audit round 1, which the owner clo
 - wuchale scope read from wuchale.dev: compile-time extraction from source only.
 - Load-bearing compatibility assumptions with no test run yet. Each is a cheap pre-Stage-4 spike: wuchale × SvelteKit 3/Vite+ (Q6), svelte-motion bundle size (Q9), adapter-vercel ISR on SvelteKit 3 (Q4), Bits UI × SvelteKit 3 (Q19), isomorphic Markdown parity (Q20).
 - Owner pushback was raised once on Q17 (three moments vs Q1's cap). Resolved by scoping the cursor, and Q1 was amended.
+
+## Amendments — real content and visual layer (2026-12-15)
+
+Owner decisions taken during the content pass. Each one overrides the decision it names.
+
+- **P2 / motion (overrides "no WebGL")**: the cursor is the React Bits BlobCursor, ported with full prop parity (three.js, `ink` material, `--accent` colour). It runs site-wide on public pages and replaces the ink cursor. It is loaded after idle as its own chunk, only with a fine pointer, without reduced motion, and with the cursor preference on. The portrait frame is a living SVG blob (spring physics plus noise breathing) that reacts to the pointer.
+- **Icons**: MingCute through unplugin-icons, compiled to Svelte components per icon, with no runtime and no network.
+- **Content policy**:
+  - Metrics: only confirmed outcomes. Engineering numbers are published only with their real context (load test, single-machine benchmark).
+  - Employers: Starti, EdgeDNS and Vituax are named in experience entries; the case studies are confidential and anonymized.
+  - Positioning: headline "product-minded full-stack engineer"; no job-search signal anywhere.
+  - Vituax sits inside the Starti entry.
+  - Titles follow Strider's domain titles.
+  - Certifications: the 18 dated ones from LinkedIn, with credential links.
+  - The IJSNET 2022 paper is mentioned in the education entry.
+  - No résumé PDFs are seeded; they are uploaded from the backoffice.
+- **Testimonials** (new content kind): the 3 LinkedIn recommendations, verbatim in the original language with a faithful translation, shown in a bento grid on the home page.
+- **Content as code**: `content/` holds the real portfolio. `vpx scripts/seed.ts --target dev` loads it locally; `scripts/content-import.ts` loads it into an empty production database. Both go through the publish gate. e2e keeps its fixtures.

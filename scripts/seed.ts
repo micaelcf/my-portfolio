@@ -2,15 +2,15 @@
  * Resets a database, applies the migrations and seeds publishable content through the content
  * service (so every entry passes the publish gate).
  *
- *   vpx scripts/seed.ts --target dev   # DATABASE_URL
+ *   vpx scripts/seed.ts --target dev   # DATABASE_URL, with the real content from `content/`
  *   vpx scripts/seed.ts --target e2e   # `portfolio_e2e` on the DATABASE_URL server, created if
- *                                      # missing, plus the owner session in .data/e2e-session.json
+ *                                      # missing: the spec fixtures plus the owner session in
+ *                                      # .data/e2e-session.json
  *
  * Loads `.env` itself; variables already set in the environment win. Refuses non-local hosts.
  */
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { getCookies } from 'better-auth/cookies';
@@ -20,7 +20,8 @@ import postgres from 'postgres';
 import type { DocByKind, EntryKind, Localized } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import type * as schema from '#lib/server/db/schema.ts';
-import { variables } from '../src/env.ts';
+import { applyContent } from './apply-content.ts';
+import { registerKitShims } from './kit-shims.ts';
 
 const E2E_DATABASE = 'portfolio_e2e';
 const SESSION_FILE = '.data/e2e-session.json';
@@ -82,34 +83,10 @@ async function resetAndMigrate() {
 	});
 }
 
-/**
- * The app modules import SvelteKit virtual modules. Outside Vite, serve `$app/env/private` from
- * `process.env`, and skip OG generation (it reads fonts through Vite `?url` imports and `read()`):
- * publishing from the backoffice regenerates OG images.
- */
-function shimKitModules() {
-	const envModule = Object.keys(variables)
-		.map((name) => `export const ${name} = process.env.${name};`)
-		.join('\n');
-	const shims: Record<string, string> = {
-		'$app/env/private': envModule,
-		'#lib/server/og/generate.ts': 'export async function generateOg() { return null; }'
-	};
-	registerHooks({
-		resolve(specifier, context, nextResolve) {
-			const source = shims[specifier];
-			if (source === undefined) return nextResolve(specifier, context);
-			return {
-				url: `data:text/javascript,${encodeURIComponent(source)}`,
-				shortCircuit: true
-			};
-		}
-	});
-}
-
 const l = (en: string, pt: string): Localized<string> => ({ en, 'pt-BR': pt });
 
-async function seedContent() {
+/** The e2e dataset: fixtures that the specs assert against (never the real content). */
+async function seedFixtures() {
 	// Dynamic: these modules must load after the shims and with DATABASE_URL pointing at the target.
 	const service = await import('#lib/server/content/service.ts');
 	const { db } = await import('#lib/server/db/index.ts');
@@ -208,6 +185,7 @@ async function seedContent() {
 	});
 	await add('education', fixtureDoc('education'));
 	await add('certification', fixtureDoc('certification'));
+	await add('testimonial', { ...fixtureDoc('testimonial'), avatar: null });
 
 	return { db, name: profile.name };
 }
@@ -273,11 +251,18 @@ if (target === 'e2e') await ensureE2eDatabase();
 await resetAndMigrate();
 
 process.env.DATABASE_URL = targetUrl.href;
-shimKitModules();
-const { db, name } = await seedContent();
-try {
-	if (target === 'e2e') await seedOwnerSession(db, name);
-} finally {
+// OG images are rendered for the real content (dev); the e2e dataset skips them for speed.
+registerKitShims({ og: target === 'dev' });
+if (target === 'e2e') {
+	const { db, name } = await seedFixtures();
+	try {
+		await seedOwnerSession(db, name);
+	} finally {
+		await db.$client.end();
+	}
+} else {
+	await applyContent();
+	const { db } = await import('#lib/server/db/index.ts');
 	await db.$client.end();
 }
 console.log(`Seeded ${target} database ${targetUrl.pathname.slice(1)}`);

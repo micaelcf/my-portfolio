@@ -6,6 +6,7 @@ Everything here needs the owner's go-ahead. These are the items no local proof c
 
 - [ ] **Neon (Free) project, Postgres 17.** Copy the pooled URL into `DATABASE_URL` and the direct URL into `DIRECT_DATABASE_URL`.
 - [ ] **Migrate from this machine:** `DIRECT_DATABASE_URL=<neon direct url> vpx drizzle-kit migrate`. An explicit `DIRECT_DATABASE_URL` overrides `.env`, while an ambient `DATABASE_URL` never does. Then run `vpx drizzle-kit check`.
+- [ ] **Load the real content** once the production env vars are set (BYPASS_TOKEN etc. in `.env` or the shell): `vpx scripts/content-import.ts --database-url <neon direct url> --origin https://micaelcf.tech --yes`. It applies pending migrations, refuses if any entry exists, then publishes the profile, 10 roles, 11 case studies, education, 18 certifications, 8 skill groups and 3 testimonials with their media and OG images. Then upload the EN and pt-BR résumé PDFs from `/admin/resume`; none are seeded.
 - [ ] **GitHub OAuth app.**
   - Homepage `https://micaelcf.tech`.
   - Callback `https://micaelcf.tech/api/auth/callback/github`.
