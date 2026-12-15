@@ -12,6 +12,7 @@ import {
 import { render } from 'vitest-browser-svelte';
 import SiteBlobCursor from './SiteBlobCursor.svelte';
 import { setCursorEnabled } from './cursor.ts';
+import { cursorHead } from './cursor-head.ts';
 import { emulateCoarsePointer, emulateReducedMotion, resetEmulation, sleep } from './testing.ts';
 
 vi.mock('#lib/analytics.ts', () => ({ track: vi.fn<() => void>() }));
@@ -46,33 +47,39 @@ afterEach(async () => {
 });
 
 describe('SiteBlobCursor mounting', () => {
-	it('renders a fixed full-viewport layer that hides the native cursor', async () => {
-		const { unmount } = await render(SiteBlobCursor, { pathname: '/' });
-		await expect.poll(layer).not.toBeNull();
-		const style = getComputedStyle(layer()!);
-		expect(style.position).toBe('fixed');
-		expect(style.pointerEvents).toBe('none');
-		expect(style.zIndex).toBe('60');
-		expect(layer()!.querySelector('.blob-cursor > canvas')).not.toBeNull();
-		expect(html.style.cursor).toBe('none');
-		expect(html.hasAttribute('data-blob-cursor')).toBe(true);
-
-		await unmount();
-		expect(html.style.cursor).toBe('');
-		expect(html.hasAttribute('data-blob-cursor')).toBe(false);
-	});
-
-	it('keeps a native cursor over text fields while mounted', async () => {
+	it('renders a fixed full-viewport layer and keeps the native cursor visible', async () => {
 		const field = document.createElement('input');
 		document.body.append(field);
 		try {
 			await render(SiteBlobCursor, { pathname: '/' });
 			await expect.poll(layer).not.toBeNull();
-			expect(getComputedStyle(document.body).cursor).toBe('none');
-			expect(getComputedStyle(field).cursor).toBe('auto');
+			const style = getComputedStyle(layer()!);
+			expect(style.position).toBe('fixed');
+			expect(style.pointerEvents).toBe('none');
+			expect(style.zIndex).toBe('60');
+			expect(layer()!.querySelector('.blob-cursor > canvas')).not.toBeNull();
+			expect(html.style.cursor).toBe('');
+			expect(getComputedStyle(document.body).cursor).not.toBe('none');
+			expect(getComputedStyle(field).cursor).not.toBe('none');
 		} finally {
 			field.remove();
 		}
+	});
+
+	it('publishes a head half the React Bits default size where the pointer is', async () => {
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		document.documentElement.dispatchEvent(
+			new PointerEvent('pointermove', {
+				clientX: 200,
+				clientY: 150,
+				pointerType: 'mouse',
+				bubbles: true
+			})
+		);
+		// The head swells in with a springy overshoot, then rests at half of 140 px across.
+		await expect.poll(() => Math.abs(cursorHead.r - 70 / 2), { timeout: 4000 }).toBeLessThan(1);
+		await expect.poll(() => Math.hypot(cursorHead.x - 200, cursorHead.y - 150)).toBeLessThan(4);
 	});
 
 	it('renders on public paths that merely start with "admin"', async () => {

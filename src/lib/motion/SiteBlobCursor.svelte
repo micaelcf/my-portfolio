@@ -1,12 +1,11 @@
 <!--
-	Site-wide cursor: a fixed full-viewport `BlobCursor` (ink material, `--accent` color, React Bits
-	demo defaults for everything else) that hides the native cursor on `<html>`. Text fields keep a
-	native caret while it is mounted. Renders nothing on touch, under reduced motion, when
-	`localStorage.cursor === 'off'`, or on `/admin`. Load it after idle so three.js stays out of the
-	first-load JS.
+	Site-wide cursor: a fixed full-viewport `BlobCursor` (ink material, `--accent` color, half the
+	React Bits default size, demo defaults for everything else) that trails the native cursor, which
+	stays visible. Its head is published to `cursor-head.ts`, where the living blob portrait reaches
+	for it. Renders nothing on touch, under reduced motion, when `localStorage.cursor === 'off'`, or
+	on `/admin`. Load it after idle so three.js stays out of the first-load JS.
 -->
 <script lang="ts">
-	import type { Attachment } from 'svelte/attachments';
 	import { createSubscriber } from 'svelte/reactivity';
 	import BlobCursor from './BlobCursor.svelte';
 	import { CURSOR_PREFERENCE_EVENT, cursorEnabled } from './cursor.ts';
@@ -18,6 +17,9 @@
 	}
 
 	let { pathname }: Props = $props();
+
+	/** Blob diameter (px): half of React Bits' 140 default. */
+	const SIZE = 70;
 
 	/** The last in-tab choice; it wins over storage, which may be unavailable (private mode). */
 	let chosen: boolean | null = null;
@@ -64,18 +66,11 @@
 		themeChanged();
 		return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
 	});
-
-	/** Scopes the text-field caret rule below to the time the blob hides the native cursor. */
-	const markDocument: Attachment = () => {
-		const html = document.documentElement;
-		html.setAttribute('data-blob-cursor', '');
-		return () => html.removeAttribute('data-blob-cursor');
-	};
 </script>
 
 {#if active}
-	<div class="site-blob-cursor" data-blob-cursor-layer aria-hidden="true" {@attach markDocument}>
-		<BlobCursor material="ink" color={accent} cursorTarget={document.documentElement} />
+	<div class="site-blob-cursor" data-blob-cursor-layer aria-hidden="true">
+		<BlobCursor material="ink" color={accent} size={SIZE} hideCursor={false} />
 	</div>
 {/if}
 
@@ -85,15 +80,5 @@
 		inset: 0;
 		z-index: 60;
 		pointer-events: none;
-	}
-
-	/* Base layer, so cursor utilities on a field (e.g. `cursor-not-allowed`) still win. */
-	@layer base {
-		:global(
-			html[data-blob-cursor]
-				:is(input, textarea, select, [contenteditable]:not([contenteditable='false']))
-		) {
-			cursor: auto;
-		}
 	}
 </style>

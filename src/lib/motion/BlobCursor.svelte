@@ -14,6 +14,8 @@
 
 	One additive prop: `cursorTarget` is the element whose `style.cursor` `hideCursor` sets to `none`
 	(default: the root's parent, as upstream). Changing it while hidden restores the old element first.
+	One additive output: every rendered frame publishes the head (viewport px centre and radius, and
+	its on-screen colour) to `cursor-head.ts`, so the living blob portrait can reach for it.
 	Props, settings, constants and shaders live in `blob-cursor.ts`.
 -->
 <script lang="ts">
@@ -22,6 +24,7 @@
 	import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 	import {
 		CORE,
+		acesFilmic,
 		DROP_LIFE,
 		HEAD_BLEND,
 		HEAD_RADIUS,
@@ -37,6 +40,7 @@
 		sculpt
 	} from './blob-cursor.ts';
 	import type { BlobCursorProps, Body, Drop, Part } from './blob-cursor.ts';
+	import { cursorHead } from './cursor-head.ts';
 	import { prefersReducedMotion } from './preferences.ts';
 
 	let props: BlobCursorProps = $props();
@@ -253,6 +257,11 @@
 			blobFlat.color.copy(tint);
 			sprayFlat.color.copy(tint);
 			const ink = s.material === 'ink';
+			cursorHead.color = ink
+				? new THREE.Color(
+						...acesFilmic(tint.r, tint.g, tint.b, renderer.toneMappingExposure)
+					).getStyle()
+				: tint.getStyle();
 			blob.material = ink ? blobFlat : blobPhysical;
 			spray.material = ink ? sprayFlat : sprayPhysical;
 			ground.material.opacity = 0.22;
@@ -553,6 +562,12 @@
 			const full = (s.size / 2) * Math.max(swell.value, 0);
 			const radius = full * Math.cbrt(mass.value);
 			const present = radius >= 0.5;
+			if (present) {
+				const box = root.getBoundingClientRect();
+				cursorHead.x = box.left + anchor.x;
+				cursorHead.y = box.top + anchor.y;
+				cursorHead.r = radius;
+			} else cursorHead.r = 0;
 			const blend = radius * mix(0.3, 0.9, s.goo);
 			const release = radius + blend;
 			const lift = mix(0.3, 1, s.depth);
@@ -744,6 +759,7 @@
 		return () => {
 			alive = false;
 			cancelAnimationFrame(raf);
+			cursorHead.r = 0;
 			restoreCursor();
 			resizeObserver.disconnect();
 			window.removeEventListener('pointermove', onMove);

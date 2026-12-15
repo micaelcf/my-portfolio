@@ -8,6 +8,7 @@ import {
 	BLOB_COS,
 	BLOB_POINTS,
 	BLOB_SIN,
+	BlobFlowEvent,
 	CALM_PATH,
 	CALM_RADIUS,
 	MEMBRANE_GAP,
@@ -17,6 +18,7 @@ import {
 	breathing,
 	limitRadius
 } from './blob.ts';
+import { cursorHead } from './cursor-head.ts';
 import { visibleLoop } from './loop.ts';
 
 /** Spring toward the target offset (s⁻²): ≈2.1 Hz, a slow gel. */
@@ -47,6 +49,13 @@ export const PRESS_STRETCH = 0.02;
 export const RELEASE_POP = 0.35;
 /** Touch tap: one jiggle (box/s). */
 export const TAP_KICK = 0.45;
+/** Carried motion (box/s) → elongation along it, like pointer slosh but driven by the carrier. */
+export const FLOW = 0.35;
+/** Goo neck toward the cursor head: it holds until the head is NECK_REACH of its radii past the rim. */
+export const NECK_REACH = 2.6;
+/** Neck spread at contact (Varun Vachhar's metaball `v`); it thins to 0 as the neck stretches. */
+const NECK_SPREAD = 0.5;
+const NECK_HANDLE = 2.4;
 /** Settled → calm circle (s, exponential time constant). */
 export const CALM_TIME = 0.25;
 /** Integration sub-step (s): stable well past the highest rim mode. */
@@ -72,6 +81,9 @@ export interface BlobState {
 	settled: boolean;
 	/** 1 alive → 0 calm circle. */
 	calm: number;
+	/** Velocity the carrier moves the box at (box/s), decaying like the pointer's. */
+	fx: number;
+	fy: number;
 }
 
 export function createBlob(settled = false): BlobState {
@@ -87,7 +99,9 @@ export function createBlob(settled = false): BlobState {
 		pressX: 0,
 		pressY: 0,
 		settled,
-		calm: 1
+		calm: 1,
+		fx: 0,
+		fy: 0
 	};
 }
 
@@ -125,6 +139,12 @@ export function pointerAt(state: BlobState, x: number, y: number, time: number):
 	state.px = px;
 	state.py = py;
 	state.sampledAt = time;
+}
+
+/** The carrier moves the box at (vx, vy) box/s: the rim sloshes along it, settled or not. */
+export function flow(state: BlobState, vx: number, vy: number): void {
+	state.fx = vx;
+	state.fy = vy;
 }
 
 export function pointerAway(state: BlobState): void {
@@ -182,9 +202,14 @@ export function stepBlob(state: BlobState, dt: number): boolean {
 	// instead of bulging.
 	const aim =
 		near > 0 && !state.pressed ? near * Math.min(1, Math.hypot(state.px, state.py) / 0.2) : 0;
+	const carried = Math.hypot(state.fx, state.fy);
 	for (let i = 0; i < BLOB_POINTS; i++) {
 		let goal = 0;
 		let push = 0;
+		if (carried > 0) {
+			const along = (state.fx * BLOB_COS[i] + state.fy * BLOB_SIN[i]) / carried;
+			push += FLOW * carried * (2 * along * along - 1);
+		}
 		if (aim > 0) goal += BULGE * aim * facing(i, state.px, state.py, FACING);
 		if (near > 0 && speed > 0) {
 			const radial = state.vx * BLOB_COS[i] + state.vy * BLOB_SIN[i];
@@ -221,8 +246,10 @@ export function stepBlob(state: BlobState, dt: number): boolean {
 	const decay = Math.exp(-dt / VELOCITY_DECAY);
 	state.vx *= decay;
 	state.vy *= decay;
+	state.fx *= decay;
+	state.fy *= decay;
 
-	if (near > 0 || state.pressed) return true;
+	if (near > 0 || state.pressed || carried > REST_SPEED) return true;
 	for (let i = 0; i < BLOB_POINTS; i++) {
 		if (Math.abs(offset[i]) > REST_OFFSET || Math.abs(velocity[i]) > REST_SPEED) return true;
 	}
@@ -246,12 +273,79 @@ export function blobRadii(
 	}
 }
 
+/** Radius of the blob outline toward `angle` (screen radians), between the two nearest points. */
+function radiusToward(shape: ArrayLike<number>, angle: number): number {
+	const n = BLOB_POINTS;
+	const f = (((((angle + Math.PI / 2) / (Math.PI * 2)) * n) % n) + n) % n;
+	const i = Math.floor(f) % n;
+	const t = f - Math.floor(f);
+	return shape[i] * (1 - t) + shape[(i + 1) % n] * t;
+}
+
+const fmt = (n: number) => (Math.round(n * 1e4) / 1e4).toFixed(4);
+
+/**
+ * Goo neck from the blob outline `shape` (radii around the box centre) to a circle of radius `r`
+ * at (x, y), all in box fractions: the metaball connector of Varun Vachhar ("Metaballs", varun.ca),
+ * whose spread thins to nothing as the head pulls away, so the strand narrows and lets go instead
+ * of snapping. Empty when the head is out of reach or swallowed by the blob.
+ */
+export function neckPath(shape: ArrayLike<number>, x: number, y: number, r: number): string {
+	const dx = x - 0.5;
+	const dy = y - 0.5;
+	const d = Math.hypot(dx, dy);
+	if (r <= 0 || d < 1e-6) return '';
+	const toward = Math.atan2(dy, dx);
+	const r1 = radiusToward(shape, toward);
+	const reach = r1 + r * NECK_REACH;
+	if (d >= reach || d <= Math.abs(r1 - r)) return '';
+	let u1 = 0;
+	let u2 = 0;
+	if (d < r1 + r) {
+		u1 = Math.acos(Math.min(1, Math.max(-1, (r1 * r1 + d * d - r * r) / (2 * r1 * d))));
+		u2 = Math.acos(Math.min(1, Math.max(-1, (r * r + d * d - r1 * r1) / (2 * r * d))));
+	}
+	const stretch = Math.min(1, Math.max(0, (d - (r1 + r)) / (reach - (r1 + r))));
+	const v = NECK_SPREAD * (1 - stretch * stretch * (3 - 2 * stretch));
+	const spread = Math.acos(Math.min(1, Math.max(-1, (r1 - r) / d)));
+	const a1 = toward + u1 + (spread - u1) * v;
+	const a2 = toward - u1 - (spread - u1) * v;
+	const a3 = toward + Math.PI - u2 - (Math.PI - u2 - spread) * v;
+	const a4 = toward - Math.PI + u2 + (Math.PI - u2 - spread) * v;
+	const p1x = 0.5 + r1 * Math.cos(a1);
+	const p1y = 0.5 + r1 * Math.sin(a1);
+	const p2x = 0.5 + r1 * Math.cos(a2);
+	const p2y = 0.5 + r1 * Math.sin(a2);
+	const p3x = x + r * Math.cos(a3);
+	const p3y = y + r * Math.sin(a3);
+	const p4x = x + r * Math.cos(a4);
+	const p4y = y + r * Math.sin(a4);
+	const total = r1 + r;
+	const handle =
+		Math.min(v * NECK_HANDLE, Math.hypot(p3x - p1x, p3y - p1y) / total) *
+		Math.min(1, (d * 2) / total);
+	const h1 = r1 * handle;
+	const h2 = r * handle;
+	return (
+		`M${fmt(p1x)} ${fmt(p1y)}` +
+		`C${fmt(p1x + h1 * Math.cos(a1 - Math.PI / 2))} ${fmt(p1y + h1 * Math.sin(a1 - Math.PI / 2))} ` +
+		`${fmt(p3x + h2 * Math.cos(a3 + Math.PI / 2))} ${fmt(p3y + h2 * Math.sin(a3 + Math.PI / 2))} ` +
+		`${fmt(p3x)} ${fmt(p3y)}` +
+		`A${fmt(r)} ${fmt(r)} 0 ${d > r1 ? 1 : 0} 0 ${fmt(p4x)} ${fmt(p4y)}` +
+		`C${fmt(p4x + h2 * Math.cos(a4 - Math.PI / 2))} ${fmt(p4y + h2 * Math.sin(a4 - Math.PI / 2))} ` +
+		`${fmt(p2x + h1 * Math.cos(a2 + Math.PI / 2))} ${fmt(p2y + h1 * Math.sin(a2 + Math.PI / 2))} ` +
+		`${fmt(p2x)} ${fmt(p2y)}Z`
+	);
+}
+
 export interface LivingBlobElements {
 	/** The portrait box: pointer coordinates are measured against its rect. */
 	stage: HTMLElement;
 	/** Paths drawn with the blob outline (clip, backdrop, rim). */
 	shapes: SVGPathElement[];
 	membrane: SVGPathElement;
+	/** Goo neck toward the site cursor's head (behind the photo). */
+	neck: SVGPathElement;
 }
 
 export interface LivingBlob {
@@ -276,10 +370,29 @@ export function startLivingBlob(
 	let start = -1;
 	let lastWrite = 0;
 	let rect: DOMRect | undefined;
+	let neck = '';
 
 	const write = (shapePath: string, membranePath: string) => {
 		for (const path of el.shapes) path.setAttribute('d', shapePath);
 		el.membrane.setAttribute('d', membranePath);
+	};
+	const writeNeck = (path: string) => {
+		if (path === neck) return;
+		neck = path;
+		el.neck.setAttribute('d', path);
+		// Match the cursor head as drawn (tone mapped), not the raw accent.
+		if (path && cursorHead.color) el.neck.style.fill = cursorHead.color;
+	};
+
+	/** The cursor head in box fractions while it is close enough to grow a neck, else null. */
+	const headInReach = () => {
+		if (state.settled || cursorHead.r <= 0) return null;
+		rect ??= el.stage.getBoundingClientRect();
+		if (rect.width === 0) return null;
+		const x = (cursorHead.x - rect.left) / rect.width;
+		const y = (cursorHead.y - rect.top) / rect.width;
+		const r = cursorHead.r / rect.width;
+		return Math.hypot(x - 0.5, y - 0.5) < CALM_RADIUS + r * NECK_REACH ? { x, y, r } : null;
 	};
 
 	const loop = visibleLoop(el.stage, (now, delta) => {
@@ -288,12 +401,15 @@ export function startLivingBlob(
 		if (state.settled && state.calm < 1e-3 && !moving) {
 			state.calm = 0;
 			write(CALM_PATH, CALM_PATH);
+			writeNeck('');
 			return false;
 		}
-		if (moving || state.settled || now - lastWrite >= IDLE_FRAME) {
+		const head = headInReach();
+		if (moving || head || state.settled || now - lastWrite >= IDLE_FRAME) {
 			lastWrite = now;
 			blobRadii(state, now - start, shape, membrane);
 			write(blobPath(shape), blobPath(membrane));
+			writeNeck(head ? neckPath(shape, head.x, head.y, head.r) : '');
 		}
 		return true;
 	});
@@ -322,12 +438,18 @@ export function startLivingBlob(
 		} else tap(state, x, y);
 	};
 	const onUp = () => release(state);
+	const onFlow = (event: Event) => {
+		if (!(event instanceof BlobFlowEvent)) return;
+		flow(state, event.vx, event.vy);
+		loop.wake();
+	};
 
 	const resized = new ResizeObserver(invalidate);
 	resized.observe(el.stage);
 	window.addEventListener('scroll', invalidate, { passive: true, capture: true });
 	window.addEventListener('resize', invalidate, { passive: true });
 	el.stage.addEventListener('pointerdown', onDown);
+	el.stage.addEventListener('blobflow', onFlow);
 	window.addEventListener('pointerup', onUp);
 	window.addEventListener('pointercancel', onUp);
 	if (options.finePointer) {
@@ -349,6 +471,8 @@ export function startLivingBlob(
 			window.removeEventListener('scroll', invalidate, { capture: true });
 			window.removeEventListener('resize', invalidate);
 			el.stage.removeEventListener('pointerdown', onDown);
+			el.stage.removeEventListener('blobflow', onFlow);
+			el.neck.setAttribute('d', '');
 			window.removeEventListener('pointerup', onUp);
 			window.removeEventListener('pointercancel', onUp);
 			window.removeEventListener('pointermove', onMove);

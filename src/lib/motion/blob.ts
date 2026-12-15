@@ -41,6 +41,21 @@ for (let i = 0; i < BLOB_POINTS; i++) {
 	BLOB_SIN[i] = Math.sin(angle);
 }
 
+/**
+ * Dispatched on a living blob's stage by whatever carries it (the portrait dock): the box's own
+ * velocity in box widths per second, so the rim sloshes along the motion like gel.
+ */
+export class BlobFlowEvent extends Event {
+	readonly vx: number;
+	readonly vy: number;
+
+	constructor(vx: number, vy: number) {
+		super('blobflow');
+		this.vx = vx;
+		this.vy = vy;
+	}
+}
+
 /** Organic radial offset of point `i` at time `t` (ms). */
 export function breathing(i: number, t: number): number {
 	let offset = BREATH_AMPLITUDE * Math.sin(BREATH_SPEED * t);

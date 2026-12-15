@@ -4,8 +4,10 @@
 	snippet receives the `clip-path` value). The server renders the static blob, so the content
 	(the portrait <img>, the LCP element) paints at once, clipped, with no layout shift. After idle
 	the physics chunk takes over the paths: breathing, pointer bulge/drag/press (fine pointer), tap
-	jiggle (touch). `settled` eases it into a calm circle and stops reacting. Reduced motion: the
-	static blob (a circle while settled), no rAF.
+	jiggle (touch), a goo neck toward the site cursor's head when it comes close, and slosh when
+	whatever carries it reports its own motion (`BlobFlowEvent`). `settled` eases it into a calm
+	circle and stops reacting; `still` renders that calm circle and never loads the physics.
+	Reduced motion: the static blob (a circle while settled), no rAF.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -20,10 +22,12 @@
 		children: Snippet<[clip: string]>;
 		/** Settle into a still circle that ignores the pointer (e.g. while docked). */
 		settled?: boolean;
+		/** Always the calm circle, no physics (a static copy, e.g. the docked avatar). */
+		still?: boolean;
 		class?: string;
 	}
 
-	let { children, settled = false, class: className }: Props = $props();
+	let { children, settled = false, still = false, class: className }: Props = $props();
 
 	const id = $props.id();
 	const clipId = `${id}-clip`;
@@ -34,17 +38,27 @@
 	let backdrop = $state<SVGPathElement>();
 	let rim = $state<SVGPathElement>();
 	let membrane = $state<SVGPathElement>();
+	let neck = $state<SVGPathElement>();
 	let engine: LivingBlob | undefined;
 
-	const staticSettled = $derived(reducedMotionQuery.current && settled);
+	const staticSettled = $derived(still || (reducedMotionQuery.current && settled));
 	const staticShape = $derived(staticSettled ? CALM_PATH : REST_PATH);
 	const staticMembrane = $derived(staticSettled ? CALM_PATH : REST_MEMBRANE_PATH);
 
 	$effect(() => {
-		if (reducedMotionQuery.current || !stage || !clipShape || !backdrop || !rim || !membrane) {
+		if (
+			still ||
+			reducedMotionQuery.current ||
+			!stage ||
+			!clipShape ||
+			!backdrop ||
+			!rim ||
+			!membrane ||
+			!neck
+		) {
 			return;
 		}
-		const elements = { stage, shapes: [clipShape, backdrop, rim], membrane };
+		const elements = { stage, shapes: [clipShape, backdrop, rim], membrane, neck };
 		const finePointer = finePointerQuery.current;
 		let cancelled = false;
 		const cancel = whenIdle(() => {
@@ -87,6 +101,7 @@
 			</radialGradient>
 		</defs>
 		<path class="membrane" bind:this={membrane} d={staticMembrane} />
+		<path class="neck" bind:this={neck} d="" />
 		<path class="backdrop" bind:this={backdrop} d={staticShape} fill={`url(#${fillId})`} />
 	</svg>
 	{@render children(`url(#${clipId})`)}
@@ -123,6 +138,11 @@
 		stroke: var(--accent);
 		stroke-opacity: calc(var(--goo-opacity) * 0.5);
 		stroke-width: 0.003;
+	}
+
+	/* Same flat accent as the ink cursor it reaches for; the photo and backdrop hide its root. */
+	.neck {
+		fill: var(--accent);
 	}
 
 	.stop-glow {
