@@ -4,7 +4,7 @@
 // (https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md). The renderer lives in
 // `BlobCursor.svelte`.
 import type * as THREE from 'three';
-import { GOO_MAX, GOO_POLAR } from './goo-targets.ts';
+import { GOO_MAX, GOO_POLAR, GOO_SEGS } from './goo-targets.ts';
 
 export type BlobMaterial = 'chrome' | 'jelly' | 'pearl' | 'ink';
 export type BlobBlend = 'normal' | 'difference' | 'exclusion' | 'multiply' | 'screen' | 'overlay';
@@ -110,6 +110,7 @@ const FIELD = `
 #define BLOB_MAX ${MAX_PARTS}
 #define GOO_MAX ${GOO_MAX}
 #define GOO_POLAR ${GOO_POLAR}
+#define GOO_SEGS ${GOO_SEGS}
 uniform vec4 blobSeg[BLOB_MAX];
 uniform vec4 blobInfo[BLOB_MAX];
 uniform int blobCount;
@@ -125,6 +126,9 @@ uniform vec4 blobGooInfo[GOO_MAX];
 uniform int blobGooCount;
 uniform float blobGooPolar[GOO_POLAR];
 uniform int blobGooPolarCount;
+uniform vec4 blobGooSegs[GOO_SEGS];
+uniform int blobGooSegCount;
+uniform float blobGooSegRadius;
 varying vec2 vBlobSpot;
 
 // Radius of the polar goo outline toward screen angle a (point 0 at the top, clockwise on screen),
@@ -142,13 +146,31 @@ float blobGooRadius(float a) {
     + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t * t * t);
 }
 
-// Goo target i (centre xy, half size zw; info: corner, blend, ring, polar): signed 2D distance to
-// it and the outward gradient. A ring is its 1 px outline just inside the edge; a polar target is
-// the outline in blobGooPolar.
+// Goo target i (centre xy, half size zw; info: corner, blend, ring, outline): signed 2D distance to
+// it and the outward gradient. A ring is its 1 px outline just inside the edge; outline 1 is the
+// polar outline in blobGooPolar, 2 the union of capsules in blobGooSegs.
 float blobGooEdge(vec2 p, int i, out vec2 grad) {
   vec4 box = blobGoo[i];
   vec4 info = blobGooInfo[i];
   vec2 rel = p - box.xy;
+  if (info.w > 1.5) {
+    float nearest = 1e9;
+    grad = vec2(0.0, 1.0);
+    for (int s = 0; s < GOO_SEGS; s++) {
+      if (s >= blobGooSegCount) break;
+      vec4 seg = blobGooSegs[s];
+      vec2 pa = p - seg.xy;
+      vec2 ba = seg.zw - seg.xy;
+      float t = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0);
+      vec2 q = pa - ba * t;
+      float d = length(q);
+      if (d < nearest) {
+        nearest = d;
+        grad = q / max(d, 0.0001);
+      }
+    }
+    return nearest - blobGooSegRadius;
+  }
   if (info.w > 0.5) {
     float len = max(length(rel), 0.0001);
     grad = rel / len;

@@ -88,25 +88,25 @@ msgstr "Sending…"
 msgid "Send message"
 msgstr "Send message"
 
-#: src/routes/[[lang=lang]]/+error.svelte
-#: src/routes/[[lang=lang]]/+error.svelte
+#: src/lib/components/public/ErrorPage.svelte
+#: src/lib/components/public/ErrorPage.svelte
 msgid "Page not found"
 msgstr "Page not found"
 
-#: src/routes/[[lang=lang]]/+error.svelte
-#: src/routes/[[lang=lang]]/+error.svelte
+#: src/lib/components/public/ErrorPage.svelte
+#: src/lib/components/public/ErrorPage.svelte
 msgid "Something went wrong"
 msgstr "Something went wrong"
 
-#: src/routes/[[lang=lang]]/+error.svelte
+#: src/lib/components/public/ErrorPage.svelte
 msgid "This page doesn't exist or has moved."
 msgstr "This page doesn't exist or has moved."
 
-#: src/routes/[[lang=lang]]/+error.svelte
+#: src/lib/components/public/ErrorPage.svelte
 msgid "An unexpected error happened. Please try again in a moment."
 msgstr "An unexpected error happened. Please try again in a moment."
 
-#: src/routes/[[lang=lang]]/+error.svelte
+#: src/lib/components/public/ErrorPage.svelte
 msgid "Back to home"
 msgstr "Back to home"
 
@@ -424,3 +424,19 @@ msgstr "Carousel"
 #: src/lib/components/ui/Carousel.svelte
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Play autoplay"
+msgstr "Play autoplay"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Pause autoplay"
+msgstr "Pause autoplay"
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "I'd tell you a joke about UDP, but you might not get it."
+msgstr "I'd tell you a joke about UDP, but you might not get it."
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "In my defense, it works on my machine."
+msgstr "In my defense, it works on my machine."

@@ -44,7 +44,7 @@
 	} from './blob-cursor.ts';
 	import type { BlobCursorProps, Body, Drop, Part } from './blob-cursor.ts';
 	import { cursorHead } from './cursor-head.ts';
-	import { GOO_BLEND, GOO_MAX, GOO_POLAR, GOO_REACH, GooTracker } from './goo-targets.ts';
+	import { GOO_BLEND, GOO_MAX, GOO_POLAR, GOO_REACH, GOO_SEGS, GooTracker } from './goo-targets.ts';
 	import { prefersReducedMotion } from './preferences.ts';
 
 	let props: BlobCursorProps = $props();
@@ -118,7 +118,10 @@
 			blobGooInfo: { value: new Float32Array(GOO_MAX * 4) },
 			blobGooCount: { value: 0 },
 			blobGooPolar: { value: new Float32Array(GOO_POLAR) },
-			blobGooPolarCount: { value: 0 }
+			blobGooPolarCount: { value: 0 },
+			blobGooSegs: { value: new Float32Array(GOO_SEGS * 4) },
+			blobGooSegCount: { value: 0 },
+			blobGooSegRadius: { value: 0 }
 		};
 		const coat = (shader: THREE.WebGLProgramParametersWithUniforms) =>
 			sculpt(shader, field, SURFACE);
@@ -616,17 +619,32 @@
 			const gooBox = field.blobGoo.value;
 			const gooInfo = field.blobGooInfo.value;
 			let polar = false;
+			let strokes = false;
 			if (goo.slots.length > 0) {
 				const box = root.getBoundingClientRect();
 				goo.slots.forEach(({ shape, strength }, i) => {
 					const k = GOO_BLEND * radius * strength;
 					bridge = Math.max(bridge, k);
-					// One polar outline per frame (the portrait); any other blob falls back to a circle.
-					let exact = false;
+					// One polar outline (the portrait) and one strokes shape (the error digits) per frame;
+					// any other falls back to its box (a circle for a blob).
+					let outline = 0;
 					if (!polar && shape.polar && shape.polar.length <= GOO_POLAR) {
 						field.blobGooPolar.value.set(shape.polar);
 						field.blobGooPolarCount.value = shape.polar.length;
-						polar = exact = true;
+						polar = true;
+						outline = 1;
+					} else if (!strokes && shape.strokes) {
+						const segs = field.blobGooSegs.value;
+						const source = shape.strokes.segments;
+						const count = Math.min(source.length / 4, GOO_SEGS);
+						for (let s = 0; s < count * 4; s += 2) {
+							segs[s] = source[s] - box.left - view.width / 2;
+							segs[s + 1] = view.height / 2 - (source[s + 1] - box.top);
+						}
+						field.blobGooSegCount.value = count;
+						field.blobGooSegRadius.value = shape.strokes.radius;
+						strokes = true;
+						outline = 2;
 					}
 					gooBox.set(
 						[
@@ -637,7 +655,7 @@
 						],
 						i * 4
 					);
-					gooInfo.set([shape.corner, k, shape.ring ? 1 : 0, exact ? 1 : 0], i * 4);
+					gooInfo.set([shape.corner, k, shape.ring ? 1 : 0, outline], i * 4);
 				});
 			}
 			field.blobGooCount.value = goo.slots.length;

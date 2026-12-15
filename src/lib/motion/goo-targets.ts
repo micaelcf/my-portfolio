@@ -3,7 +3,8 @@
 // edge and never paints over it. `"ring"` is only its outline (cards): the blob still shows over
 // the card's content and, from inside, bridges to the border it lights up on hover. `"blob"` is the
 // living blob portrait: its physics reports the exact outline of the photo (`polar` radii), a
-// circle filling its box until then. Shapes are in viewport px.
+// circle filling its box until then. A `strokes` shape is a union of round-capped segments (the
+// liquid error-page digits). Shapes are in viewport px.
 //
 // The goo never conjures mass on the target: the attached target carries its attach strength as
 // `--goo` (0..1) in its inline style, so its own border or rim can turn into the liquid as the
@@ -14,6 +15,8 @@ export const GOO_SELECTOR = '[data-goo]';
 export const GOO_MAX = 8;
 /** Most points a polar outline may have (one polar target per frame). */
 export const GOO_POLAR = 16;
+/** Most segments a strokes shape may have (one strokes target per frame). */
+export const GOO_SEGS = 96;
 /** Smooth-union width, in head radii: the goo bridges a gap up to half of it. */
 export const GOO_BLEND = 1.6;
 /** The goo reaches for a target once the head's edge is this many head radii from it. */
@@ -41,6 +44,11 @@ export interface GooShape {
 	 * screen (the living blob's membrane). Overrides the box.
 	 */
 	polar?: ArrayLike<number>;
+	/**
+	 * Exact outline as the union of capsules: segments as (ax, ay, bx, by) quadruples and one
+	 * radius. Overrides the box, which still bounds it.
+	 */
+	strokes?: { segments: ArrayLike<number>; radius: number };
 }
 
 type GooProvider = () => GooShape | null;
@@ -103,6 +111,20 @@ export function polarRadius(radii: ArrayLike<number>, angle: number): number {
 
 /** Signed distance (px) from (x, y) to the filled shape's edge, ignoring `ring` (negative inside). */
 function edgeDistance(shape: GooShape, x: number, y: number): number {
+	if (shape.strokes) {
+		const { segments, radius } = shape.strokes;
+		let nearest = Infinity;
+		for (let i = 0; i + 3 < segments.length; i += 4) {
+			const ax = segments[i];
+			const ay = segments[i + 1];
+			const bx = segments[i + 2] - ax;
+			const by = segments[i + 3] - ay;
+			const length = bx * bx + by * by;
+			const t = length > 0 ? Math.min(1, Math.max(0, ((x - ax) * bx + (y - ay) * by) / length)) : 0;
+			nearest = Math.min(nearest, Math.hypot(x - ax - bx * t, y - ay - by * t));
+		}
+		return nearest - radius;
+	}
 	if (shape.polar) {
 		const dx = x - shape.x;
 		const dy = y - shape.y;

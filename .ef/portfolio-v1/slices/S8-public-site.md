@@ -1,6 +1,6 @@
 # S8 — public site: home (hero → split), projects, case study, résumé, SEO · ~30 files · new
 
-Owns: `src/routes/[[lang=lang]]/+page.svelte`, `src/routes/[[lang=lang]]/+page.server.ts`, `src/routes/[[lang=lang]]/+layout.svelte`, `src/routes/[[lang=lang]]/+error.svelte`, `src/routes/[[lang=lang]]/projects/**`, `src/routes/[[lang=lang]]/resume/**`, `src/routes/sitemap.xml/**`, `src/routes/robots.txt/**`, `src/lib/components/public/**`, `src/routes/public.e2e.ts`, `src/routes/home.e2e.ts`
+Owns: `src/routes/[[lang=lang]]/+page.svelte`, `src/routes/[[lang=lang]]/+page.server.ts`, `src/routes/[[lang=lang]]/+layout.svelte`, `src/routes/[[lang=lang]]/+error.svelte`, `src/routes/+error.svelte`, `src/routes/[[lang=lang]]/projects/**`, `src/routes/[[lang=lang]]/resume/**`, `src/routes/sitemap.xml/**`, `src/routes/robots.txt/**`, `src/lib/components/public/**`, `src/routes/public.e2e.ts`, `src/routes/home.e2e.ts`
 Except: `src/lib/components/public/ContactForm.svelte`, `src/lib/components/public/ContactForm.svelte.spec.ts`
 Reads: contract/bindings.md, contract/naming.md, contract/boundaries.md, contract/signatures.md, contract/i18n.md, contract/motion.md, contract/content-rendering.md
 
@@ -32,8 +32,8 @@ Proof: `bunx playwright test src/routes/home.e2e.ts -g "now strip"`
 **C89** · RF-011 — clicking the copy-email control writes the seeded email to the clipboard and shows a "Copied" state
 Proof: `bunx playwright test src/routes/home.e2e.ts -g "copy email" --project edge`
 
-**C90** · RF-002 — `/projects` lists the 2 published projects and not the draft-only one; `/projects/<slug>` renders the title and Markdown body; `/projects/nope` → 404 with the localized error page
-Proof: `bunx playwright test src/routes/public.e2e.ts -g "projects"`
+**C90** · RF-002 — `/projects` lists the 2 published projects and not the draft-only one; `/projects/<slug>` renders the title and Markdown body; `/projects/nope` → 404 with the localized error page; a URL that matches no route (`/no-such-page`, `/pt/no-such-page`) → 404 with the same page, in the URL's locale, with a link home in that locale
+Proof: `bunx playwright test src/routes/public.e2e.ts -g "projects"` and `bunx playwright test src/routes/i18n.e2e.ts -g "unmatched url"`
 
 **C91** · RF-002 — `/resume` shows experiences, education, the certification and skill groups
 Proof: `bunx playwright test src/routes/public.e2e.ts -g "resume"`
