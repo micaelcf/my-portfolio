@@ -37,8 +37,8 @@ export default {
 		},
 		{
 			label: {
-				en: 'place IDs the cuckoo filter holds before calling Google',
-				'pt-BR': 'IDs de lugares no cuckoo filter antes de chamar o Google'
+				en: 'place IDs the cuckoo filter can track to skip places already saved',
+				'pt-BR': 'IDs de lugares que o cuckoo filter comporta para pular os já salvos'
 			},
 			value: '10M'
 		},

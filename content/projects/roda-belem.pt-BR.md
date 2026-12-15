@@ -34,21 +34,23 @@ Uma nota em estrelas tira a média justamente do detalhe que alguém precisa. Co
 O caminho fácil era carregar os lugares da cidade na API e filtrar em Go. Joguei isso para o MySQL 8:
 
 ```sql
--- lugares próximos
-WHERE ST_DISTANCE_SPHERE(POINT(lat, lng), POINT(?, ?)) <= ?
+-- lugares próximos: o MySQL lê POINT(x, y) como longitude, depois latitude
+WHERE ST_DISTANCE_SPHERE(POINT(lng, lat), POINT(?, ?)) <= ?
 -- "todo lugar com rampa"
 WHERE FIND_IN_SET(?, accessibility_features)
 ```
 
 A API nunca carrega uma cidade inteira na memória para jogar a maior parte fora. O filtro de acessibilidade também é resolvido no servidor, então um celular no 4G só baixa os lugares que batem.
 
+Um erro que é meu: a query no repositório está escrita `POINT(lat, lng)`, com a latitude primeiro. O MySQL espera a longitude primeiro, então em Belém um lugar 1 km ao norte aparece a 663 m e o círculo de busca se estica para norte e sul. Em qualquer lugar com longitude acima de 90°, a query falha de vez. A ordem acima é a correta.
+
 ### sqlc no lugar de ORM
 
 As queries ficam em arquivos SQL comuns, e o sqlc compila tudo num pacote Go tipado. Eu leio e ajusto exatamente a query que roda, e o compilador pega uma coluna que não existe. O custo é gerar o código de novo a cada mudança de query, o que é um comando.
 
-### Um cuckoo filter na frente do Google Places
+### Um cuckoo filter entre o Google Places e o MySQL
 
-Cada movimento do mapa pergunta ao Google pelos lugares próximos, e a maioria a API já conhece. O caso de uso de busca mantém um cuckoo filter com espaço para 10 milhões de IDs de lugares e descarta os já vistos antes de enriquecer os dados. Ele responde "já vi esse?" em tempo constante, com pouquíssima memória, e é isso que deixa barato mover o mapa várias vezes.
+Cada movimento do mapa pergunta ao Google pelos lugares próximos, e a maior parte do que volta já está no banco. O caso de uso de busca mantém um cuckoo filter com espaço para 10 milhões de IDs de lugares. Cada ID que o Google devolve é conferido nele, e só os que ele ainda não viu são salvos no MySQL. Ele responde "já vi esse?" em tempo constante, em cerca de 32 MB, então mover o mapa de novo não vira gravação duplicada. A chamada ao Google em si continua: ela acontece a cada movimento.
 
 ### Ports and adapters, onde compensa
 
@@ -72,4 +74,4 @@ O app levou 24 commits entre abril e julho de 2023, e a API levou 26 entre maio 
 
 - Modele a pergunta que a pessoa de fato faz. Critérios concretos ganham de uma nota que os esconde.
 - Coloque conta geográfica e filtro no banco, perto dos dados, e mande para o celular só o que ele mostra.
-- Confira o que você já buscou antes de pagar por uma chamada a uma API externa.
+- Confira o que você já tem antes de salvar o que uma API externa devolve. Melhor ainda, confira antes de fazer a chamada.

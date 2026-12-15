@@ -34,21 +34,23 @@ A star rating averages away exactly the detail someone needs. With criteria, a w
 The easy option was to load a city's places into the API and filter them in Go. I pushed it into MySQL 8 instead:
 
 ```sql
--- nearby places
-WHERE ST_DISTANCE_SPHERE(POINT(lat, lng), POINT(?, ?)) <= ?
+-- nearby places: MySQL reads POINT(x, y) as longitude, then latitude
+WHERE ST_DISTANCE_SPHERE(POINT(lng, lat), POINT(?, ?)) <= ?
 -- "every place with a ramp"
 WHERE FIND_IN_SET(?, accessibility_features)
 ```
 
 The API never pages a whole city into memory to throw most of it away. The accessibility filter is answered by the server too, so a phone on mobile data downloads only the matching venues.
 
+One mistake to own: the query in the repo is written `POINT(lat, lng)`, latitude first. MySQL takes longitude first, so in Belém a place 1 km north comes out as 663 m away and the search circle stretches north and south. Anywhere with a longitude past 90°, the query fails outright. The order above is the correct one.
+
 ### sqlc over an ORM
 
 Queries live as plain SQL files, and sqlc compiles them into a typed Go package. I can read and tune the exact query that runs, and the compiler catches a column that doesn't exist. The cost is regenerating code after every query change, which is one command.
 
-### A cuckoo filter in front of Google Places
+### A cuckoo filter between Google Places and MySQL
 
-Every map pan asks Google for nearby places, and most of them are places the API already knows. The nearby use case keeps a cuckoo filter with room for 10M place IDs and drops the ones it has already seen before enrichment. It answers "seen this one?" in constant time with very little memory, and that's what makes repeated pans cheap.
+Every map pan asks Google for nearby places, and most of what comes back is already in the database. The nearby use case keeps a cuckoo filter with room for 10M place IDs. Each ID Google returns is checked against it, and only the ones it hasn't seen get saved to MySQL. It answers "seen this one?" in constant time in about 32 MB, so a repeated pan doesn't turn into duplicate writes. It doesn't save the Google call itself: that still happens on every pan.
 
 ### Ports and adapters, applied where they pay
 
@@ -72,4 +74,4 @@ The app took 24 commits between April and July 2023, and the API took 26 between
 
 - Model the question the user actually asks. Concrete criteria beat a score that hides them.
 - Put spatial math and filtering in the database, next to the data, and send the phone only what it shows.
-- Check what you've already fetched before paying for an external API call.
+- Check what you already have before saving what an external API returns. Better still, check before making the call.
