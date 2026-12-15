@@ -13,11 +13,21 @@ export default [
 		location: { en: 'São Paulo, Brazil', 'pt-BR': 'São Paulo, Brasil' },
 		workMode: 'remote',
 		summary: {
-			en: "Starti is a Brazilian IT-security and operations company, in the market since 2007 with 300+ partners. On EdgeDNS, its DNS-security SaaS for MSPs, I've written about half of the code in the product today, front and back, and I drive the features where the money moves, from distributor billing to reports. Since August 2026 I've also worked on Vituax, the group's white-label cloud sold through MSPs, where I rebuilt the API and the app as v2, billing included.",
+			en: "Starti is a Brazilian IT-security and operations company, in the market since 2007 with 300+ partners. Since August 2026 most of my time goes into Vituax, the group's white-label cloud: a full cloud platform MSPs resell under their own brand, where I rebuilt the APIs and the app as v2, billing included, and reorganized the infrastructure for multi-tenancy. On EdgeDNS, its DNS-security SaaS for MSPs, I've written about half of the code in the product today, front and back, and drove the features where the money moves, from distributor billing to reports.",
 			'pt-BR':
-				'A Starti é uma empresa brasileira de segurança e operações de TI, no mercado desde 2007, com mais de 300 parceiros. No EdgeDNS, o SaaS de segurança DNS da empresa para MSPs, escrevi cerca de metade do código que está hoje no produto, front e back, e conduzo as features onde o dinheiro passa, do faturamento de distribuidores aos relatórios. Desde agosto de 2026 também trabalho na Vituax, a cloud white-label do grupo vendida por MSPs, onde reconstruí a API e o app como v2, faturamento incluído.'
+				'A Starti é uma empresa brasileira de segurança e operações de TI, no mercado desde 2007, com mais de 300 parceiros. Desde agosto de 2026 a maior parte do meu tempo vai para a Vituax, a cloud white-label do grupo: uma plataforma de cloud completa que MSPs revendem com a própria marca, onde reconstruí as APIs e o app como v2, faturamento incluído, e reorganizei a infraestrutura para multi-tenant. No EdgeDNS, o SaaS de segurança DNS da empresa para MSPs, escrevi cerca de metade do código que está hoje no produto, front e back, e conduzi as features onde o dinheiro passa, do faturamento de distribuidores aos relatórios.'
 		},
 		highlights: [
+			{
+				en: 'On Vituax, chose a strangler rewrite of the 374-route legacy API over a single cutover and shipped v2 in the November 2026 release, authoring 722 of its 869 commits; public reads ran 5.1× faster in a single-machine benchmark.',
+				'pt-BR':
+					'Na Vituax, escolhi reescrever a API legada de 374 rotas no padrão strangler, em vez de uma virada única, e entreguei a v2 no release de novembro de 2026, com 722 dos 869 commits; num benchmark em uma única máquina, as leituras públicas ficaram 5,1× mais rápidas.'
+			},
+			{
+				en: "Reorganized Vituax's infrastructure around multi-tenancy: every partner's brand and custom domain runs on the same platform and configuration, instead of per-domain copies kept in sync by hand.",
+				'pt-BR':
+					'Reorganizei a infraestrutura da Vituax em torno de multi-tenant: a marca e o domínio próprio de cada parceiro rodam na mesma plataforma e na mesma configuração, em vez de cópias por domínio mantidas em sincronia na mão.'
+			},
 			{
 				en: 'Drove distributor accounts from discovery with the CPO and stakeholders to production: partners now manage their own customers, plans, prices and invoices, which opened a reseller channel and replaced manual invoicing.',
 				'pt-BR':
@@ -42,11 +52,6 @@ export default [
 				en: 'Built an 11-stage AI code-review pipeline on my own initiative; across about 117 reviews in two products, it caught a report endpoint that ignored per-client access scope before merge.',
 				'pt-BR':
 					'Por iniciativa própria, criei um pipeline de code review com IA em 11 etapas; em cerca de 117 revisões em dois produtos, ele barrou antes do merge um endpoint de relatório que ignorava o escopo de acesso por cliente.'
-			},
-			{
-				en: 'On Vituax, chose a strangler rewrite of the 374-route legacy API over a single cutover and shipped v2 in the November 2026 release, authoring 722 of its 869 commits; public reads ran 5.1× faster in a single-machine benchmark.',
-				'pt-BR':
-					'Na Vituax, escolhi reescrever a API legada de 374 rotas no padrão strangler, em vez de uma virada única, e entreguei a v2 no release de novembro de 2026, com 722 dos 869 commits; num benchmark em uma única máquina, as leituras públicas ficaram 5,1× mais rápidas.'
 			}
 		],
 		stack: [
