@@ -83,7 +83,7 @@
 				{vm.profile.headline}
 			</p>
 			<div class="flex flex-wrap gap-3">
-				<a href="#work" class={buttonClasses('primary', 'lg')} use:magnetic>
+				<a href="#work" class={buttonClasses('primary', 'lg')} data-goo use:magnetic>
 					<span>See the work</span>
 					<ArrowDownIcon aria-hidden="true" />
 				</a>

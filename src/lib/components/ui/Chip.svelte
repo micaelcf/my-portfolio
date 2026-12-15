@@ -1,7 +1,11 @@
 <!--
-	Small monospace tag for skills, stacks and metadata. `interactive` (the home toolkit) adds a hover
-	of its own: an accent fill sweeps in from the left, the tag lifts on a spring with an accent rim
-	and glow, and the site blob cursor swells over it (`data-blob-grow`). Reduced motion: colours only.
+	Small monospace tag for skills, stacks and metadata. `interactive` (the home toolkit) makes it a
+	goo target (`data-goo`): the site blob cursor's liquid reaches for it and flows behind it, and on
+	hover the tag turns into that liquid: as the goo attaches its border turns accent (`--goo`, the
+	mass the bridge grows from), and under the pointer the accent floods in from that border to fill
+	it (ink text), so the two read as one drop. With no blob cursor (touch, cursor off) the hover is
+	its own: an accent fill sweeps in from the left and the tag lifts on a spring with an accent rim
+	and glow. Reduced motion: colours only.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -21,7 +25,7 @@
 		interactive && 'chip-interactive',
 		className
 	]}
-	data-blob-grow={interactive ? '' : undefined}
+	data-goo={interactive ? '' : undefined}
 	{...rest}
 >
 	{@render children()}
@@ -73,5 +77,25 @@
 			translate: 0 -3px;
 			box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 		}
+	}
+
+	/* With the blob cursor the chip stays put (the goo hugs its live box) and becomes the liquid. */
+	:global(html[data-blob-cursor]) .chip-interactive {
+		border-color: color-mix(in srgb, var(--accent) calc(var(--goo, 0) * 100%), var(--border));
+		box-shadow: inset 0 0 0 0 var(--accent);
+		transition:
+			color 0.2s 0.05s,
+			box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(html[data-blob-cursor]) .chip-interactive::before {
+		display: none;
+	}
+
+	:global(html[data-blob-cursor]) .chip-interactive:hover {
+		translate: none;
+		border-color: var(--accent);
+		box-shadow: inset 0 0 0 1.5em var(--accent);
+		color: var(--on-accent);
 	}
 </style>

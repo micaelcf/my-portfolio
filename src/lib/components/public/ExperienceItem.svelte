@@ -1,4 +1,7 @@
-<!-- One experience: period, title · company, location · work mode, summary, highlights, stack. -->
+<!--
+	One experience: period, title · company, location · work mode, summary, highlights, stack. Its
+	outline is a goo target (`data-goo="ring"`): the blob cursor's liquid bridges to its border.
+-->
 <script lang="ts">
 	import type { ExperienceVM } from '#lib/content/view-models.ts';
 	import Chip from '#lib/components/ui/Chip.svelte';
@@ -12,6 +15,7 @@
 
 <article
 	class="grid gap-3 rounded-xl border border-transparent p-4 transition-colors duration-200 hover:border-border hover:bg-surface sm:grid-cols-[9rem_1fr] sm:gap-6 sm:p-5"
+	data-goo="ring"
 >
 	<Period period={vm.period} class="pt-1 font-mono text-xs text-faint" />
 	<div class="grid gap-2">

@@ -147,4 +147,19 @@ describe('SiteBlobCursor color', () => {
 		html.dataset.theme = 'light';
 		await expect.poll(painted).toContain(LIGHT_ACCENT);
 	});
+
+	it('shows exactly --accent on screen (no tone mapping), so goo targets in accent match it', async () => {
+		const onScreen = () => `#${new Color(cursorHead.color).getHexString()}`;
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(onScreen).toBe(DARK_ACCENT);
+		html.dataset.theme = 'light';
+		await expect.poll(onScreen).toBe(LIGHT_ACCENT);
+	});
+
+	it('marks <html> with data-blob-cursor while it shows', async () => {
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(() => html.dataset.blobCursor).toBe('');
+		setCursorEnabled(false);
+		await expect.poll(() => html.dataset.blobCursor).toBeUndefined();
+	});
 });

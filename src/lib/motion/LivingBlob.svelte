@@ -4,9 +4,11 @@
 	snippet receives the `clip-path` value). The server renders the static blob, so the content
 	(the portrait <img>, the LCP element) paints at once, clipped, with no layout shift. After idle
 	the physics chunk takes over the paths: breathing, pointer bulge/drag/press (fine pointer), tap
-	jiggle (touch), a goo neck toward the site cursor's head when it comes close, and slosh when
-	whatever carries it reports its own motion (`BlobFlowEvent`). `settled` eases it into a calm
-	circle and stops reacting; `still` renders that calm circle and never loads the physics.
+	jiggle (touch), and slosh when whatever carries it reports its own motion (`BlobFlowEvent`).
+	The stage is a goo target (`data-goo="blob"`): the site cursor's liquid bridges to the photo's
+	rim and flows behind it, and the rim thickens into solid accent as it attaches (`--goo`), so the
+	bridge grows out of the rim instead of a dark seam. `settled` eases it into a calm circle and
+	stops reacting; `still` renders that calm circle and never loads the physics.
 	Reduced motion: the static blob (a circle while settled), no rAF.
 -->
 <script lang="ts">
@@ -38,7 +40,6 @@
 	let backdrop = $state<SVGPathElement>();
 	let rim = $state<SVGPathElement>();
 	let membrane = $state<SVGPathElement>();
-	let neck = $state<SVGPathElement>();
 	let engine: LivingBlob | undefined;
 
 	const staticSettled = $derived(still || (reducedMotionQuery.current && settled));
@@ -53,12 +54,11 @@
 			!clipShape ||
 			!backdrop ||
 			!rim ||
-			!membrane ||
-			!neck
+			!membrane
 		) {
 			return;
 		}
-		const elements = { stage, shapes: [clipShape, backdrop, rim], membrane, neck };
+		const elements = { stage, shapes: [clipShape, backdrop, rim], membrane };
 		const finePointer = finePointerQuery.current;
 		let cancelled = false;
 		const cancel = whenIdle(() => {
@@ -89,7 +89,7 @@
 	});
 </script>
 
-<div class={['living-blob', className]} bind:this={stage}>
+<div class={['living-blob', className]} bind:this={stage} data-goo="blob">
 	<svg class="layer back" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
 		<defs>
 			<clipPath id={clipId} clipPathUnits="objectBoundingBox">
@@ -101,7 +101,6 @@
 			</radialGradient>
 		</defs>
 		<path class="membrane" bind:this={membrane} d={staticMembrane} />
-		<path class="neck" bind:this={neck} d="" />
 		<path class="backdrop" bind:this={backdrop} d={staticShape} fill={`url(#${fillId})`} />
 	</svg>
 	{@render children(`url(#${clipId})`)}
@@ -140,11 +139,6 @@
 		stroke-width: 0.003;
 	}
 
-	/* Same flat accent as the ink cursor it reaches for; the photo and backdrop hide its root. */
-	.neck {
-		fill: var(--accent);
-	}
-
 	.stop-glow {
 		stop-color: color-mix(in srgb, var(--accent) 55%, var(--surface-2));
 	}
@@ -155,7 +149,7 @@
 
 	.rim {
 		fill: none;
-		stroke: color-mix(in srgb, var(--accent) 45%, transparent);
-		stroke-width: 1.5;
+		stroke: color-mix(in srgb, var(--accent) calc(45% + var(--goo, 0) * 55%), transparent);
+		stroke-width: calc(1.5px + var(--goo, 0) * 2.5px);
 	}
 </style>

@@ -13,7 +13,6 @@ import {
 	blobRadii,
 	createBlob,
 	flow,
-	neckPath,
 	pointerAt,
 	pointerAway,
 	press,
@@ -150,39 +149,5 @@ describe('carried motion', () => {
 			expect(along).toBeGreaterThan(across + 0.005);
 			expect(run(blob, 4)).toBe(false);
 		}
-	});
-});
-
-describe('goo neck toward the cursor head', () => {
-	const circle = new Float64Array(BLOB_POINTS).fill(0.44);
-	/** Width of the neck where it leaves the blob (distance between its two roots). */
-	const rootWidth = (path: string) => {
-		const numbers = [...path.matchAll(/-?\d+\.\d+/g)].map((m) => Number(m[0]));
-		const [x1, y1] = numbers;
-		const [x2, y2] = numbers.slice(-2);
-		return Math.hypot(x1 - x2, y1 - y2);
-	};
-
-	it('joins a head just outside the rim, narrows as it pulls away, and lets go out of reach', () => {
-		const near = neckPath(circle, 0.5 + 0.44 + 0.12, 0.5, 0.1);
-		const far = neckPath(circle, 0.5 + 0.44 + 0.22, 0.5, 0.1);
-		expect(near).toMatch(/^M.*Z$/);
-		expect(far).toMatch(/^M.*Z$/);
-		expect(rootWidth(far)).toBeLessThan(rootWidth(near));
-		expect(neckPath(circle, 0.5 + 0.44 + 0.1 * 2.7, 0.5, 0.1)).toBe('');
-	});
-
-	it('grows toward the head on any side', () => {
-		const left = neckPath(circle, 0.5 - 0.6, 0.5, 0.1);
-		const xs = [...left.matchAll(/-?\d+\.\d+/g)]
-			.map((m) => Number(m[0]))
-			.filter((_, i) => i % 2 === 0);
-		expect(Math.min(...xs)).toBeLessThan(0);
-		expect(Math.max(...xs)).toBeLessThan(0.5);
-	});
-
-	it('is empty with no head, or with the head inside the blob', () => {
-		expect(neckPath(circle, 1.2, 0.5, 0)).toBe('');
-		expect(neckPath(circle, 0.6, 0.5, 0.1)).toBe('');
 	});
 });

@@ -12,10 +12,13 @@
 	`apply()` live (material, color, hideCursor) without recreating the renderer; `blend` is a
 	`style:` directive so a changing `style` prop cannot wipe it.
 
-	One additive prop: `cursorTarget` is the element whose `style.cursor` `hideCursor` sets to `none`
-	(default: the root's parent, as upstream). Changing it while hidden restores the old element first.
+	Additive props: `cursorTarget` is the element whose `style.cursor` `hideCursor` sets to `none`
+	(default: the root's parent, as upstream; changing it while hidden restores the old element
+	first). `attach` is a selector of goo targets (`goo-targets.ts`): the head bridges to the nearest
+	through a smooth union in the same SDF field, and every target near it is carved out, so the
+	liquid flows behind them up to their edges. `toneMapped={false}` paints `ink` in exactly `color`.
 	One additive output: every rendered frame publishes the head (viewport px centre and radius, and
-	its on-screen colour) to `cursor-head.ts`, so the living blob portrait can reach for it.
+	its on-screen colour) to `cursor-head.ts`.
 	Props, settings, constants and shaders live in `blob-cursor.ts`.
 -->
 <script lang="ts">
@@ -41,6 +44,7 @@
 	} from './blob-cursor.ts';
 	import type { BlobCursorProps, Body, Drop, Part } from './blob-cursor.ts';
 	import { cursorHead } from './cursor-head.ts';
+	import { GOO_BLEND, GOO_MAX, GOO_POLAR, GOO_REACH, GooTracker } from './goo-targets.ts';
 	import { prefersReducedMotion } from './preferences.ts';
 
 	let props: BlobCursorProps = $props();
@@ -109,7 +113,12 @@
 					(camera.position.z - camera.near) / (camera.far - camera.near),
 					1 / (camera.far - camera.near)
 				)
-			}
+			},
+			blobGoo: { value: new Float32Array(GOO_MAX * 4) },
+			blobGooInfo: { value: new Float32Array(GOO_MAX * 4) },
+			blobGooCount: { value: 0 },
+			blobGooPolar: { value: new Float32Array(GOO_POLAR) },
+			blobGooPolarCount: { value: 0 }
 		};
 		const coat = (shader: THREE.WebGLProgramParametersWithUniforms) =>
 			sculpt(shader, field, SURFACE);
@@ -182,6 +191,8 @@
 		// Upstream's `restoreCursor` closure, split so a changed `cursorTarget` can be detected.
 		let cursorHost: HTMLElement | null = null;
 		let cursorBefore = '';
+		const goo = new GooTracker();
+		let scanDue = false;
 
 		const restoreCursor = () => {
 			if (!cursorHost) return;
@@ -256,12 +267,19 @@
 			}
 			blobFlat.color.copy(tint);
 			sprayFlat.color.copy(tint);
+			const toneMapped = props.toneMapped !== false;
+			for (const flat of [blobFlat, sprayFlat]) {
+				if (flat.toneMapped === toneMapped) continue;
+				flat.toneMapped = toneMapped;
+				flat.needsUpdate = true;
+			}
 			const ink = s.material === 'ink';
-			cursorHead.color = ink
-				? new THREE.Color(
-						...acesFilmic(tint.r, tint.g, tint.b, renderer.toneMappingExposure)
-					).getStyle()
-				: tint.getStyle();
+			cursorHead.color =
+				ink && toneMapped
+					? new THREE.Color(
+							...acesFilmic(tint.r, tint.g, tint.b, renderer.toneMappingExposure)
+						).getStyle()
+					: tint.getStyle();
 			blob.material = ink ? blobFlat : blobPhysical;
 			spray.material = ink ? sprayFlat : sprayPhysical;
 			ground.material.opacity = 0.22;
@@ -302,7 +320,33 @@
 			pointer.seen = true;
 			const target = event.target instanceof Element ? event.target : null;
 			pointer.hover = spot.inside && !!target?.closest(INTERACTIVE);
+			scanDue = true;
 			start();
+		};
+
+		const onScroll = () => {
+			if (!props.attach) return;
+			scanDue = true;
+			start();
+		};
+
+		/** This frame's goo targets (`goo.slots`); returns how much the attach strengths moved. */
+		const updateGoo = (dt: number) => {
+			const selector = props.attach;
+			if (!selector) {
+				goo.clear();
+				return 0;
+			}
+			const s = settings;
+			const box = root.getBoundingClientRect();
+			const visible = pointer.inside && pointer.seen;
+			if (!visible) goo.forget();
+			else if (scanDue) {
+				goo.scan(selector, box.left + pointer.x, box.top + pointer.y, (s.size / 2) * GOO_REACH);
+			}
+			scanDue = false;
+			const head = visible ? (s.size / 2) * Math.max(swell.value, 0) * Math.cbrt(mass.value) : 0;
+			return goo.update(box.left + anchor.x, box.top + anchor.y, head, dt);
 		};
 
 		const burst = () => {
@@ -568,6 +612,35 @@
 				cursorHead.y = box.top + anchor.y;
 				cursorHead.r = radius;
 			} else cursorHead.r = 0;
+			let bridge = 0;
+			const gooBox = field.blobGoo.value;
+			const gooInfo = field.blobGooInfo.value;
+			let polar = false;
+			if (goo.slots.length > 0) {
+				const box = root.getBoundingClientRect();
+				goo.slots.forEach(({ shape, strength }, i) => {
+					const k = GOO_BLEND * radius * strength;
+					bridge = Math.max(bridge, k);
+					// One polar outline per frame (the portrait); any other blob falls back to a circle.
+					let exact = false;
+					if (!polar && shape.polar && shape.polar.length <= GOO_POLAR) {
+						field.blobGooPolar.value.set(shape.polar);
+						field.blobGooPolarCount.value = shape.polar.length;
+						polar = exact = true;
+					}
+					gooBox.set(
+						[
+							shape.x - box.left - view.width / 2,
+							view.height / 2 - (shape.y - box.top),
+							shape.hx,
+							shape.hy
+						],
+						i * 4
+					);
+					gooInfo.set([shape.corner, k, shape.ring ? 1 : 0, exact ? 1 : 0], i * 4);
+				});
+			}
+			field.blobGooCount.value = goo.slots.length;
 			const blend = radius * mix(0.3, 0.9, s.goo);
 			const release = radius + blend;
 			const lift = mix(0.3, 1, s.depth);
@@ -700,8 +773,10 @@
 			field.blobTop.value = top;
 			field.blobRef.value = radius;
 			field.blobLift.value = lift;
+			// The bridge reaches at most 5/4 of its width past the body (quadratic smooth-union bound).
+			const spill = bridge * 1.25;
 			blob.position.set((minX + maxX) / 2, (minY + maxY) / 2, 0);
-			blob.scale.set(maxX - minX + 4, maxY - minY + 4, 1);
+			blob.scale.set(maxX - minX + 4 + spill * 2, maxY - minY + 4 + spill * 2, 1);
 			return { blob: true, spray: spray.count > 0 };
 		};
 
@@ -715,6 +790,7 @@
 			const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
 			last = now;
 			step(dt);
+			const gooMoved = updateGoo(dt);
 			const built = build();
 			const shown = built.blob || built.spray;
 			const s = settings;
@@ -726,7 +802,8 @@
 				Math.hypot(anchor.vx, anchor.vy) +
 				Math.abs(swell.velocity) * 40 +
 				drops.length * 100 +
-				Math.abs(1 - mass.value) * 400;
+				Math.abs(1 - mass.value) * 400 +
+				(gooMoved / dt) * 40;
 			for (const ball of core) energy += Math.hypot(ball.vx, ball.vy);
 			for (let c = 0; c < s.trail; c++) energy += Math.hypot(chain[c].vx, chain[c].vy);
 			const breathing = pointer.inside && s.morph > 0 && s.morphSpeed > 0 && !reducedMotion;
@@ -751,6 +828,7 @@
 		window.addEventListener('pointercancel', onUp, { passive: true });
 		document.addEventListener('pointerout', onLeave);
 		window.addEventListener('blur', onBlur);
+		window.addEventListener('scroll', onScroll, { passive: true, capture: true });
 
 		resize();
 		// Runs `apply` once now and again whenever a setting it reads (or `cursorTarget`) changes.
@@ -768,6 +846,8 @@
 			window.removeEventListener('pointercancel', onUp);
 			document.removeEventListener('pointerout', onLeave);
 			window.removeEventListener('blur', onBlur);
+			window.removeEventListener('scroll', onScroll, { capture: true });
+			goo.clear();
 			blob.geometry.dispose();
 			blobPhysical.dispose();
 			blobFlat.dispose();

@@ -141,3 +141,15 @@
 		scroll-behavior: auto !important;
 	}
 }
+
+/* Blob cursor on (`SiteBlobCursor`): goo targets keep the liquid's exact colour on hover, so the
+   cursor's bridge and the target read as one drop. Unlayered, so it beats the utilities' hovers. */
+html[data-blob-cursor] [data-goo].bg-accent:hover {
+	background-color: var(--accent);
+}
+
+/* An attached card border turns into the liquid as the bridge forms (`--goo`, 0..1): the goo grows
+   out of colour that is already there instead of meeting a dark edge. */
+html[data-blob-cursor] [data-goo='ring'][style*='--goo'] {
+	border-color: color-mix(in srgb, var(--accent) calc(var(--goo) * 100%), var(--border));
+}

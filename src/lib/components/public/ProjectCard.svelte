@@ -37,6 +37,7 @@
 	href={pageHref({ route: 'project', slug: vm.slug }, locale)}
 	class="group grid gap-4 rounded-2xl border border-border bg-surface p-3 transition-colors duration-200 hover:border-accent/50 sm:grid-cols-[11rem_1fr] sm:gap-5"
 	data-project-card={vm.slug}
+	data-goo="ring"
 	onclick={nameForMorph}
 >
 	<div
