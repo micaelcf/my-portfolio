@@ -26,6 +26,12 @@ const html = document.documentElement;
 /** Lets media-query listeners and effects settle before asserting absence. */
 const settle = () => sleep(100);
 
+/**
+ * Time for the physics to come to rest. A GPU renders it in well under a second; a CI runner
+ * renders WebGL in software: hundreds of milliseconds a frame, more for the first (shader compile).
+ */
+const REST_BUDGET = { timeout: 20_000 };
+
 const tokens = document.createElement('style');
 
 beforeAll(() => {
@@ -66,21 +72,27 @@ describe('SiteBlobCursor mounting', () => {
 		}
 	});
 
-	it('publishes a head half the React Bits default size where the pointer is', async () => {
-		await render(SiteBlobCursor, { pathname: '/' });
-		await expect.poll(layer).not.toBeNull();
-		document.documentElement.dispatchEvent(
-			new PointerEvent('pointermove', {
-				clientX: 200,
-				clientY: 150,
-				pointerType: 'mouse',
-				bubbles: true
-			})
-		);
-		// The head swells in with a springy overshoot, then rests at half of 140 px across.
-		await expect.poll(() => Math.abs(cursorHead.r - 70 / 2), { timeout: 4000 }).toBeLessThan(1);
-		await expect.poll(() => Math.hypot(cursorHead.x - 200, cursorHead.y - 150)).toBeLessThan(4);
-	});
+	it(
+		'publishes a head half the React Bits default size where the pointer is',
+		{ timeout: 60_000 },
+		async () => {
+			await render(SiteBlobCursor, { pathname: '/' });
+			await expect.poll(layer).not.toBeNull();
+			document.documentElement.dispatchEvent(
+				new PointerEvent('pointermove', {
+					clientX: 200,
+					clientY: 150,
+					pointerType: 'mouse',
+					bubbles: true
+				})
+			);
+			// The head swells in with a springy overshoot, then rests at half of 140 px across.
+			await expect.poll(() => Math.abs(cursorHead.r - 70 / 2), REST_BUDGET).toBeLessThan(1);
+			await expect
+				.poll(() => Math.hypot(cursorHead.x - 200, cursorHead.y - 150), REST_BUDGET)
+				.toBeLessThan(4);
+		}
+	);
 
 	it('renders on public paths that merely start with "admin"', async () => {
 		await render(SiteBlobCursor, { pathname: '/administrator' });
