@@ -27,7 +27,8 @@
 
 <fieldset class="grid gap-3 rounded-lg border border-border p-4" data-path={path}>
 	<legend class="px-1 text-sm font-medium text-fg">Gallery</legend>
-	{#each value as ref, i (i)}
+	<!-- Keyed by the row object, so a row's field state (a pending translation) follows it. -->
+	{#each value as ref, i (ref)}
 		{@const thumb = resolved?.current?.[ref.assetId]?.fallback}
 		<div class="grid gap-3 border-b border-border pb-3 last:border-b-0">
 			<div class="flex flex-wrap items-center gap-3">

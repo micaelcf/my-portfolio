@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { untrack } from 'svelte';
+	import { endsBeforeStart } from '#lib/content/completeness.ts';
 	import { emptyDoc } from '#lib/content/docs.ts';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
 	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
@@ -12,6 +13,10 @@
 	let { entry }: { entry: EditorEntry<'certification'> } = $props();
 
 	let doc = $state(untrack(() => structuredClone(entry.draft)));
+
+	// The same rule the publish gate applies to `expiresAt`.
+	const expiresEarly = $derived(endsBeforeStart({ start: doc.issuedAt, end: doc.expiresAt }));
+	const ORDER_ERROR_ID = 'field-expires-at-order';
 
 	async function loadPreview() {
 		const [viewModels, section] = await Promise.all([
@@ -60,8 +65,15 @@
 				nullable
 				hint="Leave empty if it does not expire."
 				bind:value={doc.expiresAt}
+				aria-invalid={expiresEarly}
+				aria-describedby={expiresEarly ? ORDER_ERROR_ID : undefined}
 			/>
 		</div>
+		{#if expiresEarly}
+			<p id={ORDER_ERROR_ID} role="alert" class="text-sm text-red-700 dark:text-red-400">
+				Expires before it was issued
+			</p>
+		{/if}
 		<TextField
 			id="field-credential-url"
 			label="Credential URL"

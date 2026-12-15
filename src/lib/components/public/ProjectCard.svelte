@@ -85,7 +85,8 @@
 		</p>
 		{#if vm.stack.length > 0}
 			<div class="flex flex-wrap gap-1.5 pt-1">
-				{#each vm.stack as tech (tech)}
+				<!-- Index keys: a tech saved twice must not crash the page. -->
+				{#each vm.stack as tech, i (i)}
 					<Chip>{tech}</Chip>
 				{/each}
 			</div>

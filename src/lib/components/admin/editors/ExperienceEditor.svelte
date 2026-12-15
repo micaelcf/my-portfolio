@@ -73,7 +73,8 @@
 	<section class={section} aria-labelledby="experience-story">
 		<h2 id="experience-story" class={heading}>Summary and highlights</h2>
 		<LocalizedField bind:value={doc.summary} label="Summary" path="summary" multiline />
-		{#each doc.highlights as _, i (i)}
+		<!-- Keyed by the row object, so a row's field state (a pending translation) follows it. -->
+		{#each doc.highlights as highlight, i (highlight)}
 			<div class="grid gap-2 border-b border-border pb-4 last:border-b-0">
 				<LocalizedField
 					bind:value={doc.highlights[i]}

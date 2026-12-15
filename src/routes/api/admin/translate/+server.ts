@@ -66,5 +66,8 @@ export const POST: RequestHandler = async ({ request, fetch }) => {
 
 	const parsed = v.safeParse(completion, await response.json().catch(() => null));
 	if (!parsed.success) error(502, 'The translation provider sent an unexpected response');
-	return json({ text: parsed.output.choices[0].message.content.trim() });
+	// An empty completion would silently wipe the pt-BR draft it is written into.
+	const text = parsed.output.choices[0].message.content.trim();
+	if (text === '') error(502, 'The translation provider returned an empty translation');
+	return json({ text });
 };

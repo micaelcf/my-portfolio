@@ -84,6 +84,7 @@ export const markRead = command(messageId, async (id) => {
 		.update(contactMessage)
 		.set({ readAt: new Date() })
 		.where(and(eq(contactMessage.id, id), isNull(contactMessage.readAt)));
+	void getMessage(id).refresh();
 	await requested(listMessages, LIST_INSTANCES).refreshAll();
 });
 

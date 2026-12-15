@@ -1,7 +1,8 @@
 import * as v from 'valibot';
 import { toast } from 'svelte-sonner';
 
-const translated = v.object({ text: v.string() });
+/** Never an empty text: it would overwrite the pt-BR draft with nothing. */
+const translated = v.object({ text: v.pipe(v.string(), v.trim(), v.nonEmpty()) });
 
 /**
  * EN → pt-BR for one field through `POST /api/admin/translate`. Returns `null` after toasting the
@@ -17,7 +18,12 @@ export async function translateToPtBr(
 			headers: { 'content-type': 'application/json', accept: 'application/json' },
 			body: JSON.stringify({ text, kind })
 		});
-		if (response.ok) return v.parse(translated, await response.json()).text;
+		if (response.ok) {
+			const result = v.safeParse(translated, await response.json());
+			if (result.success) return result.output.text;
+			toast.error('The translation came back empty. Try again.');
+			return null;
+		}
 		toast.error(
 			response.status === 409
 				? 'Translation is not configured: add the OpenAI integration first'

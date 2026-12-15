@@ -68,7 +68,7 @@
 						<CodeIcon aria-hidden="true" /><span>Stack</span>
 					</dt>
 					<dd class="flex flex-wrap gap-1.5">
-						{#each vm.stack as tech (tech)}
+						{#each vm.stack as tech, i (i)}
 							<Chip>{tech}</Chip>
 						{/each}
 					</dd>

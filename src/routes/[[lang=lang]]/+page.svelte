@@ -134,7 +134,7 @@
 		class="right px-5 pt-10 pb-24 sm:px-8 lg:px-0 lg:pt-14 [&>section]:scroll-mt-20 [&>section]:pb-24 lg:[&>section]:scroll-mt-10"
 	>
 		<section id="about" aria-labelledby="about-title">
-			<h2 id="about-title" class="eyebrow" data-cursor-zone>About</h2>
+			<h2 id="about-title" class="eyebrow">About</h2>
 			<div class="grid max-w-2xl gap-4 text-lg leading-relaxed text-pretty text-fg sm:text-xl">
 				{#each profile.bio as paragraph, i (i)}
 					<p>{paragraph}</p>
@@ -143,7 +143,7 @@
 		</section>
 
 		<section id="experience" aria-labelledby="experience-title">
-			<h2 id="experience-title" class="eyebrow" data-cursor-zone>Experience</h2>
+			<h2 id="experience-title" class="eyebrow">Experience</h2>
 			<ExperienceList experiences={vm.experiences} />
 			<a
 				href={pageHref({ route: 'resume' }, data.locale)}
@@ -153,7 +153,7 @@
 		</section>
 
 		<section id="work" aria-labelledby="work-title">
-			<h2 id="work-title" class="eyebrow" data-cursor-zone>Work</h2>
+			<h2 id="work-title" class="eyebrow">Work</h2>
 			<div class="grid gap-4">
 				{#each vm.featuredProjects as project (project.slug)}
 					<ProjectCard vm={project} locale={data.locale} />
@@ -168,19 +168,20 @@
 
 		{#if vm.testimonials.length > 0}
 			<section id="testimonials" aria-labelledby="testimonials-title">
-				<h2 id="testimonials-title" class="eyebrow" data-cursor-zone>What people say</h2>
+				<h2 id="testimonials-title" class="eyebrow">What people say</h2>
 				<Testimonials items={vm.testimonials} />
 			</section>
 		{/if}
 
 		<section id="toolkit" aria-labelledby="toolkit-title">
-			<h2 id="toolkit-title" class="eyebrow" data-cursor-zone>Toolkit</h2>
+			<h2 id="toolkit-title" class="eyebrow">Toolkit</h2>
 			<div class="grid gap-6 sm:grid-cols-2">
 				{#each vm.skills as group, i (i)}
 					<div class="grid content-start gap-2">
 						<h3 class="text-sm text-muted">{group.name}</h3>
 						<div class="flex flex-wrap gap-1.5">
-							{#each group.skills as skill (skill)}
+							<!-- Index keys: a skill saved twice must not crash the page. -->
+							{#each group.skills as skill, j (j)}
 								<Chip interactive>{skill}</Chip>
 							{/each}
 						</div>
@@ -190,7 +191,7 @@
 		</section>
 
 		<section id="contact" aria-labelledby="contact-title">
-			<h2 id="contact-title" class="eyebrow" data-cursor-zone>Contact</h2>
+			<h2 id="contact-title" class="eyebrow">Contact</h2>
 			<p class="mb-6 text-3xl font-semibold tracking-tight text-balance text-fg sm:text-4xl">
 				Let's build something.
 			</p>

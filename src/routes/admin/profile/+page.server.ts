@@ -5,17 +5,21 @@ import type { PageServerLoad } from './$types';
 
 /**
  * The profile is a singleton; before it exists the page offers to create it. The preview maps the
- * draft with the published experiences and résumé locales, as the home page does.
+ * draft with the published experiences, résumé locales and published project count, as the home
+ * page does.
  */
 export const load: PageServerLoad = async () => {
-	const [rows, experiences, resumes] = await Promise.all([
+	const [rows, experiences, resumes, projects] = await Promise.all([
 		listEntries({ kind: 'profile' }),
 		experienceOptions(),
-		getResumes()
+		getResumes(),
+		listEntries({ kind: 'project' })
 	]);
 	const home = {
 		experiences: experiences.flatMap((e) => (e.published ? [e.published] : [])),
-		resumeLocales: LOCALES.filter((locale) => resumes[locale] !== null)
+		resumeLocales: LOCALES.filter((locale) => resumes[locale] !== null),
+		// Draft-only projects have no public version; `changed` ones are live with pending edits.
+		publishedProjectCount: projects.filter((p) => p.status !== 'draft').length
 	};
 	const [row] = rows;
 	if (!row) return { entry: null, home };

@@ -12,8 +12,8 @@
 
 	interface Props {
 		entry: EditorEntry<'profile'>;
-		/** What the home page maps next to the profile: published experiences, résumé locales. */
-		home: { experiences: ExperienceDoc[]; resumeLocales: Locale[] };
+		/** What the home page maps next to the profile: published experiences, résumé locales, count. */
+		home: { experiences: ExperienceDoc[]; resumeLocales: Locale[]; publishedProjectCount: number };
 	}
 
 	let { entry, home }: Props = $props();
@@ -121,7 +121,7 @@
 						skills: [],
 						testimonials: [],
 						resumeLocales: home.resumeLocales,
-						publishedProjectCount: 0
+						publishedProjectCount: home.publishedProjectCount
 					},
 					locale,
 					media

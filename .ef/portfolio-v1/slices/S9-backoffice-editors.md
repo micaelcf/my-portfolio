@@ -1,6 +1,6 @@
 # S9 — backoffice shell, entry editors, preview, publish, translate · ~30 files · new
 
-Owns: `src/routes/admin/+layout.svelte`, `src/routes/admin/+layout.server.ts`, `src/routes/admin/+page.svelte`, `src/routes/admin/+page.server.ts`, `src/routes/admin/projects/**`, `src/routes/admin/experiences/**`, `src/routes/admin/education/**`, `src/routes/admin/certifications/**`, `src/routes/admin/skills/**`, `src/routes/admin/profile/**`, `src/routes/api/admin/translate/**`, `src/lib/components/admin/**`, `src/lib/remote/admin-content.remote.ts`, `src/lib/remote/admin-content.spec.ts`, `src/routes/admin.e2e.ts`
+Owns: `src/routes/admin/+layout.svelte`, `src/routes/admin/+layout.server.ts`, `src/routes/admin/+page.svelte`, `src/routes/admin/+page.server.ts`, `src/routes/admin/projects/**`, `src/routes/admin/experiences/**`, `src/routes/admin/education/**`, `src/routes/admin/certifications/**`, `src/routes/admin/skills/**`, `src/routes/admin/testimonials/**`, `src/routes/admin/profile/**`, `src/routes/api/admin/translate/**`, `src/lib/components/admin/**`, `src/lib/remote/admin-content.remote.ts`, `src/lib/remote/admin-content.spec.ts`, `src/routes/admin.e2e.ts`
 Reads: contract/bindings.md, contract/naming.md, contract/boundaries.md, contract/signatures.md, contract/i18n.md, contract/motion.md, contract/content-rendering.md
 
 Outcome: the owner edits every content kind with EN | pt-BR side by side, sees completeness per locale, previews the real public components live, and saves/publishes/unpublishes/discards under the gate. Backoffice chrome is EN-only, built on Bits UI + S4 primitives, toasts via `svelte-sonner`. A media picker dialog consumes S10's list API through `src/lib/remote/admin-media.remote.ts` signatures (S10 owns it); render it from the contract, never edit it.
@@ -30,7 +30,7 @@ Proof: `bunx playwright test src/routes/admin.e2e.ts -g "profile"`
 **C104** · RF-033 — the dashboard shows the unread inbox count, a stale-résumé warning per stale locale, entries with unpublished changes, and "Revalidate everything" calls `revalidateAll` (reported paths)
 Proof: `bunx playwright test src/routes/admin.e2e.ts -g "dashboard"`
 
-**C105** · RF-032 — `POST /api/admin/translate` with `{ text, kind }` calls `{baseUrl}/chat/completions` with the configured model and returns `{ text }`; upstream 500 → 502 whose body contains neither the API key nor the upstream body; no integration → 409; no session → 401
+**C105** · RF-032 — `POST /api/admin/translate` with `{ text, kind }` calls `{baseUrl}/chat/completions` with the configured model and returns `{ text }`; upstream 500 → 502 whose body contains neither the API key nor the upstream body; an empty or whitespace-only completion → 502; no integration → 409; no session → 401
 Proof: `vp test src/routes/api/admin/translate/server.spec.ts`
 
 **C106** · RF-032 — clicking "Translate to pt-BR" on a field fills only that pt-BR input with the response and performs no save request

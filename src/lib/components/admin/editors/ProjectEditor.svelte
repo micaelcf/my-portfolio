@@ -137,7 +137,8 @@
 
 	<section class={section} aria-labelledby="project-metrics">
 		<h2 id="project-metrics" class={heading}>Metrics</h2>
-		{#each doc.metrics as metric, i (i)}
+		<!-- Keyed by the row object, so a row's field state (a pending translation) follows it. -->
+		{#each doc.metrics as metric, i (metric)}
 			<div class="grid gap-3 border-b border-border pb-4 last:border-b-0">
 				<LocalizedField
 					bind:value={metric.label}

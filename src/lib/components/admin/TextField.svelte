@@ -14,7 +14,20 @@
 		hint?: string;
 	}
 
-	let { value = $bindable(), label, id, nullable = false, hint, ...rest }: Props = $props();
+	let {
+		value = $bindable(),
+		label,
+		id,
+		nullable = false,
+		hint,
+		'aria-describedby': describedBy,
+		...rest
+	}: Props = $props();
+
+	// The caller's descriptions first, then the hint: neither replaces the other.
+	const describedByIds = $derived(
+		[describedBy, hint ? `${id}-hint` : null].filter(Boolean).join(' ') || undefined
+	);
 </script>
 
 <div class="grid content-start gap-1.5">
@@ -25,7 +38,7 @@
 		bind:value={
 			() => value ?? '', (next: string) => (value = nullable && next.trim() === '' ? null : next)
 		}
-		aria-describedby={hint ? `${id}-hint` : undefined}
+		aria-describedby={describedByIds}
 	/>
 	{#if hint}
 		<p id={`${id}-hint`} class="text-xs text-muted">{hint}</p>

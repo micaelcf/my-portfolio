@@ -22,7 +22,8 @@
 			<div class="grid content-start gap-2">
 				<h3 class="text-sm text-muted">{group.name}</h3>
 				<div class="flex flex-wrap gap-1.5">
-					{#each group.skills as skill (skill)}
+					<!-- Index keys: a skill saved twice must not crash the page. -->
+					{#each group.skills as skill, j (j)}
 						<Chip>{skill}</Chip>
 					{/each}
 				</div>

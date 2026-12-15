@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import type { Localized } from '#lib/content/docs.ts';
+	import { toast } from 'svelte-sonner';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Input from '#lib/components/ui/Input.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
@@ -34,11 +35,24 @@
 	let insertInto = $state<keyof Localized<string> | null>(null);
 	let pickerOpen = $state(false);
 
+	/**
+	 * Writes into the value object the request started from, and only if neither locale changed
+	 * while it was pending: a stale translation never replaces newer text.
+	 */
 	async function translate() {
+		const target = value;
+		const { en, 'pt-BR': ptBr } = target;
 		translating = true;
 		try {
-			const text = await translateToPtBr(value.en, markdown ? 'markdown' : 'plain');
-			if (text !== null) value['pt-BR'] = text;
+			const text = await translateToPtBr(en, markdown ? 'markdown' : 'plain');
+			if (text === null) return;
+			if (target.en !== en || target['pt-BR'] !== ptBr) {
+				toast.warning(`${label}: the translation was discarded`, {
+					description: 'The text changed while it was being translated. Translate again.'
+				});
+				return;
+			}
+			target['pt-BR'] = text;
 		} finally {
 			translating = false;
 		}
@@ -53,10 +67,20 @@
 	async function insertImage(assetId: string) {
 		const locale = insertInto;
 		if (locale === null) return;
-		const src = (await resolveMedia({ ids: [assetId] }))[assetId]?.fallback;
-		if (!src) return;
-		const current = value[locale].trimEnd();
-		value[locale] = `${current}${current === '' ? '' : '\n\n'}![Describe the image](${src})\n`;
+		const target = value;
+		let src: string | undefined;
+		try {
+			src = (await resolveMedia({ ids: [assetId] }))[assetId]?.fallback;
+		} catch {
+			toast.error('The image could not be inserted: its address could not be loaded');
+			return;
+		}
+		if (!src) {
+			toast.error('The image could not be inserted: it is no longer in the media library');
+			return;
+		}
+		const current = target[locale].trimEnd();
+		target[locale] = `${current}${current === '' ? '' : '\n\n'}![Describe the image](${src})\n`;
 	}
 </script>
 

@@ -1,4 +1,7 @@
-<!-- A list of short strings (stack, skills) edited as comma-separated text. -->
+<!--
+	A list of short strings (stack, skills) edited as comma-separated text. Items are trimmed and
+	kept once, first spelling wins, ignoring case: the public lists show each item as a chip.
+-->
 <script lang="ts">
 	import Input from '#lib/components/ui/Input.svelte';
 
@@ -8,7 +11,10 @@
 		text
 			.split(',')
 			.map((part) => part.trim())
-			.filter((part) => part !== '');
+			.filter(
+				(item, i, all) =>
+					item !== '' && all.findIndex((other) => other.toLowerCase() === item.toLowerCase()) === i
+			);
 
 	// While focused, the input shows exactly what is typed ("Svelte, "); otherwise the list.
 	let typing = $state<string | null>(null);

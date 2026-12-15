@@ -89,6 +89,16 @@ describe('POST /api/admin/translate', () => {
 		expect(exposed).not.toContain('sk-leaky');
 	});
 
+	it('an empty or whitespace-only completion → 502, never an empty translation', async () => {
+		for (const content of ['', '  \n ']) {
+			const upstream = vi.fn<typeof fetch>(() => Promise.resolve(completion(content)));
+			const { response, error } = await call({ text: 'Hello', kind: 'plain' }, upstream);
+
+			expect(response).toBeNull();
+			expect(error?.status).toBe(502);
+		}
+	});
+
 	it('no integration → 409 and no upstream call', async () => {
 		t.openai = null;
 		const upstream = vi.fn<typeof fetch>(() => Promise.resolve(completion('x')));
