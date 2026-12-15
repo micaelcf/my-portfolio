@@ -63,9 +63,11 @@ async function arrangeProjectOg(): Promise<{ en: string; 'pt-BR': string }> {
 				insert into media_asset (kind, original_name, width, height)
 				values ('og', ${`og-${SLUG}-${locale}.png`}, 1200, 630) returning id`;
 			await sql`
-				insert into media_blob (hash, asset_id, format, width, size, bytes)
-				values (${hash}, ${asset.id}, 'png', 1200, ${png.length}, ${png})
+				insert into media_bytes (hash, bytes) values (${hash}, ${png})
 				on conflict (hash) do nothing`;
+			await sql`
+				insert into media_blob (asset_id, hash, format, width, size)
+				values (${asset.id}, ${hash}, 'png', 1200, ${png.length})`;
 			ids[locale] = asset.id;
 			hashes[locale] = hash;
 		}

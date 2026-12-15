@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { mediaAsset, mediaBlob } from '#lib/server/db/schema.ts';
+import { mediaAsset, mediaBlob, mediaBytes } from '#lib/server/db/schema.ts';
 import { createTestDb, type TestDb } from '#lib/server/db/test-db.ts';
-import { ingestImage, ingestPdf } from './ingest.ts';
+import { ingestImage, ingestPdf, MAX_UPLOAD_BYTES } from './ingest.ts';
 
 const t = vi.hoisted(() => ({ testDb: undefined as unknown as TestDb }));
 vi.mock('#lib/server/db/index.ts', () => ({
@@ -29,9 +29,11 @@ async function blobsOf(assetId: string) {
 			hash: mediaBlob.hash,
 			format: mediaBlob.format,
 			width: mediaBlob.width,
-			bytes: mediaBlob.bytes
+			size: mediaBlob.size,
+			bytes: mediaBytes.bytes
 		})
 		.from(mediaBlob)
+		.innerJoin(mediaBytes, eq(mediaBytes.hash, mediaBlob.hash))
 		.where(eq(mediaBlob.assetId, assetId));
 }
 
@@ -86,11 +88,82 @@ describe('ingestImage', () => {
 			const blobs = await blobsOf(first.assetId);
 			expect(blobs.length).toBeLessThanOrEqual(2);
 			expect(blobs.every((b) => b.width === 500)).toBe(true);
+			expect(first.created.sort()).toEqual(blobs.map((b) => `/media/${b.hash}.${b.format}`).sort());
 
 			const second = await ingestImage(png, 'small.png');
-			expect(second.assetId).toBe(first.assetId);
-			const all = await t.testDb.db.select({ hash: mediaBlob.hash }).from(mediaBlob);
+			expect(second).toEqual({ assetId: first.assetId, created: [] });
+			const all = await t.testDb.db.select({ hash: mediaBytes.hash }).from(mediaBytes);
 			expect(new Set(all.map((b) => b.hash)).size).toBe(all.length);
+		}
+	);
+
+	it(
+		'an image whose variants are partly stored already still gets every variant',
+		{ timeout: 60_000 },
+		async () => {
+			// The 1280 px image resized to 640 px is pixel-identical to the 640 px one, so both
+			// encode the same 640 px AVIF and WebP bytes.
+			const solid = (width: number, height: number) =>
+				sharp({ create: { width, height, channels: 3, background: '#7c3aed' } })
+					.png()
+					.toBuffer();
+			const small = await ingestImage(await solid(640, 512), 'small.png');
+			const large = await ingestImage(await solid(1280, 1024), 'large.png');
+
+			expect(large.assetId).not.toBe(small.assetId);
+			const smallBlobs = await blobsOf(small.assetId);
+			const largeBlobs = await blobsOf(large.assetId);
+			// Only the 1280 px bytes are new; the shared 640 px ones were stored by the first ingest.
+			expect(large.created.sort()).toEqual(
+				largeBlobs
+					.filter((b) => b.width === 1280)
+					.map((b) => `/media/${b.hash}.${b.format}`)
+					.sort()
+			);
+			expect(smallBlobs.map((b) => `${b.format}@${b.width}`).sort()).toEqual([
+				'avif@640',
+				'webp@640'
+			]);
+			expect(largeBlobs.map((b) => `${b.format}@${b.width}`).sort()).toEqual([
+				'avif@1280',
+				'avif@640',
+				'webp@1280',
+				'webp@640'
+			]);
+			const shared = largeBlobs.filter((b) => smallBlobs.some((s) => s.hash === b.hash));
+			expect(shared).toHaveLength(2);
+		}
+	);
+
+	it(
+		're-encodes a variant that would exceed the cap, so every stored blob fits a response',
+		{ timeout: 120_000 },
+		async () => {
+			// Noise encodes poorly: this ~2 MB JPEG yields a ~5 MB WebP at quality 80, over
+			// Vercel's 4.5 MB response limit.
+			const jpeg = await sharp({
+				create: {
+					width: 1920,
+					height: 5000,
+					channels: 3,
+					background: '#808080',
+					noise: { type: 'gaussian', mean: 128, sigma: 120 }
+				}
+			})
+				.jpeg({ quality: 25 })
+				.toBuffer();
+			expect(jpeg.byteLength).toBeLessThanOrEqual(MAX_UPLOAD_BYTES);
+
+			const { assetId } = await ingestImage(jpeg, 'noise.jpg');
+
+			const blobs = await blobsOf(assetId);
+			expect(blobs.map((b) => `${b.format}@${b.width}`).sort()).toEqual(
+				['avif@1280', 'avif@1920', 'avif@640', 'webp@1280', 'webp@1920', 'webp@640'].sort()
+			);
+			for (const blob of blobs) {
+				expect(blob.bytes.byteLength).toBe(blob.size);
+				expect(blob.size).toBeLessThanOrEqual(MAX_UPLOAD_BYTES);
+			}
 		}
 	);
 });

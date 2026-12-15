@@ -1,13 +1,33 @@
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { gonePathsFor, pathsFor, revalidate, type Change } from './revalidate.ts';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
+import { db } from '#lib/server/db/index.ts';
+import { entry, revalidationPending } from '#lib/server/db/schema.ts';
+import type { TestDb } from '#lib/server/db/test-db.ts';
+import { gonePathsFor, pathsFor, revalidate, revalidateAll, type Change } from './revalidate.ts';
 
 const TOKEN = 'bypass-token-'.padEnd(40, 'x');
 vi.mock('$app/env/private', () => ({
 	ORIGIN: 'https://example.test',
 	BYPASS_TOKEN: 'bypass-token-'.padEnd(40, 'x')
 }));
-// pathsFor/revalidate never touch the DB; only revalidateAll reads published slugs.
-vi.mock('#lib/server/db/index.ts', () => ({ db: {} }));
+// `db` is the module client swapped for a throwaway database (see createTestDb): failed paths
+// are kept in `revalidation_pending` and `revalidateAll` reads published slugs.
+const h = vi.hoisted(() => ({ t: undefined as TestDb | undefined }));
+// vi.mock factories are hoisted above the static imports, so they load modules dynamically.
+vi.mock('#lib/server/db/index.ts', async () => {
+	const { createTestDb } = await import('#lib/server/db/test-db.ts');
+	h.t = await createTestDb();
+	return { db: h.t.db };
+});
+
+afterAll(async () => {
+	await h.t?.close();
+});
+
+beforeEach(async () => {
+	await db.delete(revalidationPending);
+	await db.delete(entry);
+});
 
 const sorted = (paths: string[]) => [...paths].sort();
 
@@ -177,6 +197,69 @@ describe('revalidate requests', () => {
 		warn.mockClear();
 		await revalidate(['/']);
 		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it('revalidateAll replays a retired project page whose revalidation failed, until it succeeds', async () => {
+		vi.stubEnv('VERCEL', '1');
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const retired = page('/projects/old');
+		stubFetch(Object.fromEntries(retired.map((path) => [path, 'offline'])));
+		// The unpublish (or slug change) revalidation could not reach Vercel.
+		expect(
+			sorted((await revalidate([...page('/'), ...retired], { gone: retired })).failed)
+		).toEqual(sorted(retired));
+
+		// The slug is gone from `entry`; recovery still reaches the stale page, and a 404 is success.
+		let fetchMock = stubFetch(Object.fromEntries(retired.map((path) => [path, 404])));
+		expect(await revalidateAll()).toEqual({ failed: [] });
+		const requested = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
+		for (const path of retired) expect(requested).toContain(path);
+
+		// Resolved: the next recovery no longer requests it.
+		fetchMock = stubFetch({});
+		await revalidateAll();
+		const again = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
+		for (const path of retired) expect(again).not.toContain(path);
+	});
+
+	it('revalidateAll keeps reporting a replayed path that still fails', async () => {
+		vi.stubEnv('VERCEL', '1');
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const retired = page('/projects/old');
+		stubFetch(Object.fromEntries(retired.map((path) => [path, 500])));
+		await revalidate(retired, { gone: retired });
+
+		expect(sorted((await revalidateAll()).failed)).toEqual(sorted(retired));
+		expect(sorted((await revalidateAll()).failed)).toEqual(sorted(retired));
+	});
+
+	it('revalidateAll expects a 2xx again from a retired page whose slug is published again', async () => {
+		vi.stubEnv('VERCEL', '1');
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const retired = page('/projects/old');
+		stubFetch(Object.fromEntries(retired.map((path) => [path, 'offline'])));
+		await revalidate(retired, { gone: retired });
+		const doc = { ...fixtureDoc('project'), slug: 'old' };
+		await db.insert(entry).values({ kind: 'project', slug: 'old', draft: doc, published: doc });
+
+		stubFetch(Object.fromEntries(retired.map((path) => [path, 404])));
+		expect(sorted((await revalidateAll()).failed)).toEqual(sorted(retired));
+	});
+
+	it('a later successful revalidation clears the earlier failure', async () => {
+		vi.stubEnv('VERCEL', '1');
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+		// `/projects/x` failed while published, then its unpublish revalidated it fine (404).
+		const pages = page('/projects/x');
+		stubFetch(Object.fromEntries(pages.map((path) => [path, 500])));
+		await revalidate(pages);
+		stubFetch(Object.fromEntries(pages.map((path) => [path, 404])));
+		expect(await revalidate(pages, { gone: pages })).toEqual({ failed: [] });
+
+		const fetchMock = stubFetch({});
+		expect(await revalidateAll()).toEqual({ failed: [] });
+		const requested = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
+		for (const path of pages) expect(requested).not.toContain(path);
 	});
 
 	it('sends nothing outside Vercel', async () => {

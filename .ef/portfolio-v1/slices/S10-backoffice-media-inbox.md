@@ -9,8 +9,8 @@ UI uses S4 primitives and S9's admin layout (render inside it; do not edit S9 fi
 **C108** · RF-020 — every export of the three `admin-*.remote.ts` modules this slice owns, invoked with no `locals.user`, rejects with status 401
 Proof: `vp test src/lib/remote/admin-ops.spec.ts -t "owner only"`
 
-**C109** · RF-028 — uploading an image in `/admin/media` (client downscale → POST) adds a thumbnail to the grid; deleting an asset referenced by a draft is refused with a message naming the entry; deleting an unreferenced one removes it
-Proof: `bunx playwright test src/routes/admin-ops.e2e.ts -g "media library"`
+**C109** · RF-028 — uploading an image in `/admin/media` (client downscale → POST) adds a thumbnail to the grid; deleting an asset referenced by a draft, or only by a published snapshot, is refused with a message naming the entry; deleting an unreferenced one removes it, deletes the bytes no other asset shares and revalidates their `/media` paths (contract/media.md "Deleting")
+Proof: `bunx playwright test src/routes/admin-ops.e2e.ts -g "media library"` (upload, draft refusal, removal) and `vp test src/lib/server/media/delete.spec.ts` (published-only refusal, draft refusal, bytes and revalidation, shared bytes kept)
 
 **C110** · RF-029 — uploading a PDF for pt-BR in `/admin/resume` makes `/pt/resume.pdf` redirect to the new hash; a 5 MiB file is refused client-side before upload
 Proof: `bunx playwright test src/routes/admin-ops.e2e.ts -g "resume upload"`

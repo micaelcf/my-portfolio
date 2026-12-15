@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { and, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import * as v from 'valibot';
 import { command, query } from '$app/server';
-import type { DocByKind, EntryKind } from '#lib/content/docs.ts';
 import { LOCALES, type Locale } from '#lib/i18n/locale.ts';
 import { requireOwner } from '#lib/server/auth/guard.ts';
 import { db } from '#lib/server/db/index.ts';
-import { entry, mediaAsset, mediaBlob, resumeFile } from '#lib/server/db/schema.ts';
+import { mediaAsset, mediaBlob, resumeFile } from '#lib/server/db/schema.ts';
+import { deleteAsset } from '#lib/server/media/delete.ts';
 import { resumeStaleness } from '#lib/server/media/resume.ts';
 import { localizedPages, revalidate } from '#lib/server/revalidate.ts';
 
@@ -19,8 +19,6 @@ export type MediaListItem = {
 	thumbSrc: string | null; // `/media/<hash>.webp` of the smallest WebP variant; null for pdf
 	createdAt: string; // ISO 8601
 };
-
-export type DeleteMediaResult = { ok: true } | { ok: false; usedBy: string[] };
 
 export type ResumeSlot = {
 	hash: string;
@@ -37,27 +35,6 @@ const locale = v.picklist(LOCALES);
  * locales and with their `__data.json` twins (client navigation reads those, F-02).
  */
 const RESUME_LINK_PATHS = localizedPages(['/', '/resume']);
-
-const KIND_LABEL: Record<EntryKind, string> = {
-	project: 'project',
-	experience: 'experience',
-	education: 'education',
-	certification: 'certification',
-	skill_group: 'skill group',
-	testimonial: 'testimonial',
-	profile: 'profile'
-};
-
-/** The name the owner knows an entry by, in English (the backoffice language). */
-function entryName(doc: DocByKind[EntryKind]): string {
-	if ('slug' in doc) return doc.title.en || doc.slug;
-	if ('company' in doc) return doc.company;
-	if ('institution' in doc) return doc.institution;
-	if ('issuer' in doc) return doc.name.en || doc.issuer;
-	if ('skills' in doc) return doc.name.en;
-	if ('quote' in doc) return doc.author;
-	return doc.name;
-}
 
 /** Newest first. Images carry their smallest WebP variant as a thumbnail. */
 export const listMedia = query(
@@ -108,52 +85,10 @@ export const listMedia = query(
 	}
 );
 
-/**
- * Hard delete (blobs cascade). Refused while anything points at the asset: a `MediaRef` or a
- * `/media/<hash>` link in any entry's draft or published snapshot, an entry's OG images, or a
- * résumé slot. `usedBy` names each user so the owner knows where to remove it first.
- */
-export const deleteMedia = command(assetId, (id): Promise<DeleteMediaResult> => {
+/** Hard delete, refused while anything uses the asset (`deleteAsset`). */
+export const deleteMedia = command(assetId, (id) => {
 	requireOwner();
-	return db.transaction(async (tx): Promise<DeleteMediaResult> => {
-		const [asset] = await tx
-			.select({ id: mediaAsset.id })
-			.from(mediaAsset)
-			.where(eq(mediaAsset.id, id))
-			.for('update');
-		if (!asset) error(404, 'Media not found');
-
-		const hashes = await tx
-			.select({ hash: mediaBlob.hash })
-			.from(mediaBlob)
-			.where(eq(mediaBlob.assetId, id));
-		const needles = [id, ...hashes.map((b) => b.hash)].map((n) => `%${n}%`);
-		const mentions = (
-			column: typeof entry.draft | typeof entry.published | typeof entry.ogAssets
-		) => needles.map((needle) => sql`${column}::text like ${needle}`);
-
-		const [entries, resumes] = await Promise.all([
-			tx
-				.select({ kind: entry.kind, draft: entry.draft, published: entry.published })
-				.from(entry)
-				.where(
-					or(...mentions(entry.draft), ...mentions(entry.published), ...mentions(entry.ogAssets))
-				)
-				.orderBy(entry.kind, entry.position),
-			tx.select({ locale: resumeFile.locale }).from(resumeFile).where(eq(resumeFile.assetId, id))
-		]);
-
-		const usedBy = [
-			...entries.map(
-				(e) => `${KIND_LABEL[e.kind]} “${entryName(e.published ?? e.draft) || 'Untitled'}”`
-			),
-			...resumes.map((r) => `the ${r.locale === 'en' ? 'EN' : 'pt-BR'} résumé`)
-		];
-		if (usedBy.length > 0) return { ok: false, usedBy };
-
-		await tx.delete(mediaAsset).where(eq(mediaAsset.id, id));
-		return { ok: true };
-	});
+	return deleteAsset(id);
 });
 
 /** The current PDF per locale, with the staleness warning from `resumeStaleness`. */

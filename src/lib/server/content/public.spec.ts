@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { DocByKind, EntryKind, MediaRef } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { db } from '#lib/server/db/index.ts';
-import { entry, mediaAsset, mediaBlob, resumeFile } from '#lib/server/db/schema.ts';
+import { entry, mediaAsset, mediaBlob, mediaBytes, resumeFile } from '#lib/server/db/schema.ts';
 import type { TestDb } from '#lib/server/db/test-db.ts';
 import {
 	getHomeData,
@@ -67,6 +67,7 @@ async function imageAsset(name: string) {
 			return { hash, assetId: asset.id, format, width, size: bytes.length, bytes };
 		})
 	);
+	await db.insert(mediaBytes).values(blobs.map(({ hash, bytes }) => ({ hash, bytes })));
 	await db.insert(mediaBlob).values(blobs);
 	return { id: asset.id, hashes: blobs.map((b) => b.hash) };
 }
@@ -212,9 +213,10 @@ describe('public reads', () => {
 				.returning({ id: mediaAsset.id });
 			const bytes = Buffer.from(`og-${name}`);
 			const hash = createHash('sha256').update(bytes).digest('hex');
+			await db.insert(mediaBytes).values({ hash, bytes });
 			await db
 				.insert(mediaBlob)
-				.values({ hash, assetId: asset.id, format: 'png', width: 1200, size: bytes.length, bytes });
+				.values({ hash, assetId: asset.id, format: 'png', width: 1200, size: bytes.length });
 			return { id: asset.id, path: `/media/${hash}.png` };
 		}
 		const [en, pt, profileEn, profilePt] = await Promise.all(

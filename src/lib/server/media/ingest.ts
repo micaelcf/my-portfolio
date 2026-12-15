@@ -1,10 +1,20 @@
 import { hash } from 'node:crypto';
-import { inArray } from 'drizzle-orm';
-import sharp from 'sharp';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import sharp, { type Sharp } from 'sharp';
 import { db } from '#lib/server/db/index.ts';
-import { mediaAsset, mediaBlob, type mediaFormat, type mediaKind } from '#lib/server/db/schema.ts';
+import {
+	mediaAsset,
+	mediaBlob,
+	mediaBytes,
+	type mediaFormat,
+	type mediaKind
+} from '#lib/server/db/schema.ts';
+import { MEDIA_FORMATS } from '#lib/server/media/formats.ts';
 
-/** Upload cap (Vercel's body limit is 4.5 MB). The upload route and `ingestPdf` enforce it. */
+/**
+ * Upload cap and stored-blob cap (Vercel's request and response body limit is 4.5 MB). The upload
+ * route and `ingestPdf` enforce it on input, `ingestImage` on every encoded variant.
+ */
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 /** Responsive widths. Widths above the source collapse onto identical bytes (hash dedupe). */
@@ -12,6 +22,23 @@ export const IMAGE_WIDTHS = [640, 1280, 1920] as const;
 
 type MediaKind = (typeof mediaKind.enumValues)[number];
 type MediaFormat = (typeof mediaFormat.enumValues)[number];
+
+/**
+ * Variant encoders, each with a quality ladder: noisy, tall images can encode larger than the
+ * input, so a variant over `MAX_UPLOAD_BYTES` is re-encoded at the next quality down.
+ */
+const ENCODINGS = [
+	{
+		format: 'avif',
+		qualities: [50, 35, 20],
+		encode: (image: Sharp, quality: number) => image.avif({ quality, effort: 3 })
+	},
+	{
+		format: 'webp',
+		qualities: [80, 60, 40, 20],
+		encode: (image: Sharp, quality: number) => image.webp({ quality })
+	}
+] as const;
 
 export type MediaErrorCode = 'too_large' | 'not_pdf' | 'invalid_image';
 
@@ -32,55 +59,86 @@ type AssetInput = {
 };
 
 /**
- * Inserts the asset and its blobs in one transaction. Blobs are content-addressed: a hash
- * that already exists is skipped (`on conflict do nothing`), and when every hash already
- * exists the same bytes were ingested before, so the existing asset is returned instead
- * of creating an asset with no blobs.
+ * `created` lists the `/media/<hash>.<ext>` paths of bytes this ingest stored for the first time.
+ * One of them may have been deleted before, leaving a cached 404 at its path: the upload route
+ * revalidates them.
  */
-async function store(asset: AssetInput, blobs: BlobInput[]): Promise<{ assetId: string }> {
+export type Ingested = { assetId: string; created: string[] };
+
+/**
+ * Inserts the asset and its blobs in one transaction. Bytes are content-addressed: bytes whose
+ * hash is already stored are not sent again, and another asset sharing some of them keeps its own
+ * blob rows. When an asset of the same kind has exactly these blobs, the same bytes were ingested
+ * before and that asset is returned instead of a duplicate.
+ */
+async function store(asset: AssetInput, blobs: BlobInput[]): Promise<Ingested> {
 	const unique = new Map<string, BlobInput>();
 	for (const blob of blobs) unique.set(hash('sha256', blob.bytes, 'hex'), blob);
 	const hashes = [...unique.keys()];
 
 	return db.transaction(async (tx) => {
-		const existing = await tx
-			.select({ hash: mediaBlob.hash, assetId: mediaBlob.assetId })
+		const [same] = await tx
+			.select({ assetId: mediaBlob.assetId })
 			.from(mediaBlob)
-			.where(inArray(mediaBlob.hash, hashes));
-		const owners = new Set(existing.map((row) => row.assetId));
-		if (existing.length === hashes.length && owners.size === 1) {
-			return { assetId: existing[0].assetId };
-		}
+			.innerJoin(mediaAsset, eq(mediaAsset.id, mediaBlob.assetId))
+			.where(
+				and(
+					eq(mediaAsset.kind, asset.kind),
+					inArray(
+						mediaBlob.assetId,
+						tx
+							.select({ assetId: mediaBlob.assetId })
+							.from(mediaBlob)
+							.where(inArray(mediaBlob.hash, hashes))
+					)
+				)
+			)
+			.groupBy(mediaBlob.assetId)
+			.having(sql`count(*) = ${hashes.length} and bool_and(${inArray(mediaBlob.hash, hashes)})`)
+			.limit(1);
+		if (same) return { assetId: same.assetId, created: [] };
+
+		// `key share` keeps a concurrent `deleteAsset` from removing bytes this asset is reusing.
+		const stored = await tx
+			.select({ hash: mediaBytes.hash })
+			.from(mediaBytes)
+			.where(inArray(mediaBytes.hash, hashes))
+			.for('key share');
+		const storedHashes = new Set(stored.map((row) => row.hash));
+		const missing = [...unique].filter(([h]) => !storedHashes.has(h));
+		const inserted =
+			missing.length === 0
+				? []
+				: await tx
+						.insert(mediaBytes)
+						.values(missing.map(([h, blob]) => ({ hash: h, bytes: blob.bytes })))
+						.onConflictDoNothing({ target: mediaBytes.hash })
+						.returning({ hash: mediaBytes.hash });
+		const insertedHashes = new Set(inserted.map((row) => row.hash));
+		const created = missing.flatMap(([h, blob]) =>
+			insertedHashes.has(h) ? [`/media/${h}.${MEDIA_FORMATS[blob.format].ext}`] : []
+		);
 
 		const [{ id }] = await tx.insert(mediaAsset).values(asset).returning({ id: mediaAsset.id });
-		await tx
-			.insert(mediaBlob)
-			.values(
-				hashes.map((h) => {
-					const blob = unique.get(h) as BlobInput;
-					return {
-						hash: h,
-						assetId: id,
-						format: blob.format,
-						width: blob.width,
-						size: blob.bytes.byteLength,
-						bytes: blob.bytes
-					};
-				})
-			)
-			.onConflictDoNothing({ target: mediaBlob.hash });
-		return { assetId: id };
+		await tx.insert(mediaBlob).values(
+			[...unique].map(([h, blob]) => ({
+				assetId: id,
+				hash: h,
+				format: blob.format,
+				width: blob.width,
+				size: blob.bytes.byteLength
+			}))
+		);
+		return { assetId: id, created };
 	});
 }
 
 /**
- * Decodes once, then encodes AVIF + WebP at each of `IMAGE_WIDTHS`. EXIF (GPS included) is
+ * Decodes once, then encodes AVIF + WebP at each of `IMAGE_WIDTHS`, each within
+ * `MAX_UPLOAD_BYTES` (`too_large` when even the lowest quality is over). EXIF (GPS included) is
  * dropped because `withMetadata()` is never called; `autoOrient` bakes the orientation in.
  */
-export async function ingestImage(
-	bytes: Uint8Array,
-	originalName: string
-): Promise<{ assetId: string }> {
+export async function ingestImage(bytes: Uint8Array, originalName: string): Promise<Ingested> {
 	if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new MediaError('too_large');
 	const base = sharp(bytes, { autoOrient: true, failOn: 'warning', limitInputPixels: 50_000_000 });
 
@@ -93,14 +151,22 @@ export async function ingestImage(
 		blobs = [];
 		for (const w of IMAGE_WIDTHS) {
 			const resized = base.clone().resize({ width: w, withoutEnlargement: true });
-			const [avif, webp] = await Promise.all([
-				resized.clone().avif({ quality: 50, effort: 3 }).toBuffer({ resolveWithObject: true }),
-				resized.clone().webp({ quality: 80 }).toBuffer({ resolveWithObject: true })
-			]);
-			blobs.push({ format: 'avif', width: avif.info.width, bytes: avif.data });
-			blobs.push({ format: 'webp', width: webp.info.width, bytes: webp.data });
+			const variants = await Promise.all(
+				ENCODINGS.map(async ({ format, qualities, encode }) => {
+					for (const quality of qualities) {
+						const { data, info } = await encode(resized.clone(), quality).toBuffer({
+							resolveWithObject: true
+						});
+						if (data.byteLength <= MAX_UPLOAD_BYTES)
+							return { format, width: info.width, bytes: data };
+					}
+					throw new MediaError('too_large');
+				})
+			);
+			blobs.push(...variants);
 		}
-	} catch {
+	} catch (e) {
+		if (e instanceof MediaError) throw e;
 		throw new MediaError('invalid_image');
 	}
 
@@ -113,19 +179,19 @@ const PDF_MAGIC = Buffer.from('%PDF-', 'latin1');
 export async function ingestPdf(
 	bytes: Uint8Array,
 	originalName: string
-): Promise<{ assetId: string; hash: string }> {
+): Promise<Ingested & { hash: string }> {
 	if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new MediaError('too_large');
 	const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 	if (!buffer.subarray(0, PDF_MAGIC.length).equals(PDF_MAGIC)) throw new MediaError('not_pdf');
 
-	const { assetId } = await store({ kind: 'pdf', originalName, width: null, height: null }, [
+	const stored = await store({ kind: 'pdf', originalName, width: null, height: null }, [
 		{ format: 'pdf', width: null, bytes: buffer }
 	]);
-	return { assetId, hash: hash('sha256', buffer, 'hex') };
+	return { ...stored, hash: hash('sha256', buffer, 'hex') };
 }
 
 /** Stores a rendered Open Graph PNG as one `png` blob of an `og` asset. */
-export async function ingestOg(png: Uint8Array, name: string): Promise<{ assetId: string }> {
+export async function ingestOg(png: Uint8Array, name: string): Promise<Ingested> {
 	const buffer = Buffer.from(png.buffer, png.byteOffset, png.byteLength);
 	const { width, height } = await sharp(buffer).metadata();
 	return store({ kind: 'og', originalName: name, width, height }, [

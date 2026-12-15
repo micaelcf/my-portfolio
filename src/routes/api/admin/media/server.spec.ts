@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { isHttpError } from '@sveltejs/kit';
 import type { User } from 'better-auth';
 import { count, eq } from 'drizzle-orm';
@@ -9,8 +10,12 @@ import { config, POST } from './+server.ts';
 
 const t = vi.hoisted(() => ({
 	testDb: undefined as unknown as TestDb,
-	locals: {} as { user?: User }
+	locals: {} as { user?: User },
+	revalidate: vi.fn<(paths: string[]) => Promise<{ failed: string[] }>>(() =>
+		Promise.resolve({ failed: [] })
+	)
 }));
+vi.mock('#lib/server/revalidate.ts', () => ({ revalidate: t.revalidate }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
 		return t.testDb.db;
@@ -49,6 +54,7 @@ beforeAll(async () => {
 afterAll(() => t.testDb?.close());
 beforeEach(() => {
 	t.locals = {};
+	t.revalidate.mockClear();
 });
 
 /** A multipart request with the real body and the `content-length` a browser would send. */
@@ -99,6 +105,27 @@ describe('POST /api/admin/media', () => {
 				.from(mediaBlob)
 				.where(eq(mediaBlob.assetId, assetId));
 			expect(blobs.length).toBeGreaterThan(0);
+		}
+	);
+
+	it(
+		'revalidates the paths of newly stored bytes, and none when the same file comes again',
+		{ timeout: 60_000 },
+		async () => {
+			t.locals = { user: owner };
+			const pdf = Buffer.alloc(10_000, 0x20);
+			pdf.write('%PDF-1.7\n', 0, 'latin1');
+			pdf.write('revalidate-test', 100, 'latin1');
+			const hash = createHash('sha256').update(pdf).digest('hex');
+
+			const first = await upload(new Blob([pdf], { type: 'application/pdf' }), 'cv.pdf');
+			expect(first.status).toBe(200);
+			expect(t.revalidate.mock.calls).toEqual([[[`/media/${hash}.pdf`]]]);
+
+			t.revalidate.mockClear();
+			const again = await upload(new Blob([pdf], { type: 'application/pdf' }), 'cv.pdf');
+			expect(again.status).toBe(200);
+			expect(t.revalidate).not.toHaveBeenCalled();
 		}
 	);
 

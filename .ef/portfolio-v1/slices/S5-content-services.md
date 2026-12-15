@@ -25,10 +25,10 @@ Proof: `vp test src/lib/server/content/service.spec.ts -t "transitions"`
 **C52** · RF-010 — after a successful publish, `revalidate` is called once with `pathsFor(change)`; a `revalidate` that rejects does not roll back the publish and its failed paths are returned to the caller
 Proof: `vp test src/lib/server/content/service.spec.ts -t "revalidate after commit"`
 
-**C53** · RF-010 — `pathsFor` returns exactly the `contract/boundaries.md` table for each of the 6 kinds, including `/pt` variants, the previous slug on slug change, and linked project pages for experiences
+**C53** · RF-010 — `pathsFor` returns exactly the `contract/boundaries.md` table for each of the 7 kinds, including `/pt` variants and `__data.json` twins, the previous slug on slug change, `/projects` and the linked project pages for experiences, and only `/` for testimonials; `gonePathsFor` returns the unpublished or previous project page
 Proof: `vp test src/lib/server/revalidate.spec.ts -t "paths"`
 
-**C54** · RF-010 — `revalidate(paths)` with `VERCEL=1` sends one `HEAD` per path to `ORIGIN + path` with header `x-prerender-revalidate: BYPASS_TOKEN`, returns non-2xx/timeouts in `failed`; without `VERCEL` it sends nothing
+**C54** · RF-010 — `revalidate(paths)` with `VERCEL=1` sends one `HEAD` per path to `ORIGIN + path` with header `x-prerender-revalidate: BYPASS_TOKEN`, returns non-2xx/timeouts in `failed` (a 404 only on a `gone` path is success); without `VERCEL` it sends nothing. Failed paths persist in `revalidation_pending` until a later success, and `revalidateAll` replays them, so a retired project page whose unpublish/slug-change revalidation failed is still repaired
 Proof: `vp test src/lib/server/revalidate.spec.ts -t "requests"`
 
 **C55** · RF-002 — after publish(v1) then saveDraft(v2), `getProjectBySlug` and `listProjects` return v1; an unpublished project is absent; no public query selects `media_blob.bytes`

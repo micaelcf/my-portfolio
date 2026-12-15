@@ -10,6 +10,7 @@ import {
 	uuid,
 	customType,
 	index,
+	primaryKey,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import type { DocByKind, EntryKind } from '#lib/content/docs.ts';
@@ -67,20 +68,30 @@ export const mediaAsset = pgTable('media_asset', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
-/** Immutable bytes, addressed by sha256 of the bytes. Served at /media/<hash>.<ext>. */
+/** Immutable bytes, addressed by sha256 of the bytes, stored once however many assets use them. */
+export const mediaBytes = pgTable('media_bytes', {
+	hash: text('hash').primaryKey(),
+	bytes: bytea('bytes').notNull()
+});
+
+/**
+ * One variant of an asset, served at /media/<hash>.<ext>. Two assets may share a variant (same
+ * bytes): each has its own row, and the bytes are deleted with the last row pointing at them.
+ */
 export const mediaBlob = pgTable(
 	'media_blob',
 	{
-		hash: text('hash').primaryKey(),
 		assetId: uuid('asset_id')
 			.notNull()
 			.references(() => mediaAsset.id, { onDelete: 'cascade' }),
+		hash: text('hash')
+			.notNull()
+			.references(() => mediaBytes.hash, { onDelete: 'restrict' }),
 		format: mediaFormat('format').notNull(),
 		width: integer('width'),
-		size: integer('size').notNull(),
-		bytes: bytea('bytes').notNull()
+		size: integer('size').notNull()
 	},
-	(t) => [index('media_blob_asset_idx').on(t.assetId)]
+	(t) => [primaryKey({ columns: [t.assetId, t.hash] }), index('media_blob_hash_idx').on(t.hash)]
 );
 
 export const resumeFile = pgTable('resume_file', {
@@ -119,6 +130,17 @@ export const integration = pgTable('integration', {
 	secretCiphertext: text('secret_ciphertext').notNull(),
 	secretLast4: text('secret_last4').notNull(),
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+});
+
+/**
+ * ISR paths whose revalidation failed, replayed by `revalidateAll` until they succeed. Keeps the
+ * pages of an unpublished or renamed project recoverable after the slug is gone from `entry`.
+ */
+export const revalidationPending = pgTable('revalidation_pending', {
+	path: text('path').primaryKey(),
+	/** The path is expected to answer 404 (a retired project page). */
+	gone: boolean('gone').notNull(),
+	failedAt: timestamp('failed_at', { withTimezone: true }).notNull().defaultNow()
 });
 
 export * from './auth.schema';

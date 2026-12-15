@@ -59,9 +59,11 @@ export function emptyDoc<K extends EntryKind>(kind: K): DocByKind[K];
 export type MissingField = { path: string; locale: Locale | null }; // locale null = non-localized field
 export type Completeness = { ok: boolean; missing: MissingField[] };
 export function completeness<K extends EntryKind>(kind: K, doc: DocByKind[K]): Completeness;
+/** Both months filled and `end` before `start`; shared by the gate and the period field's inline error. */
+export function endsBeforeStart(period: Period): boolean;
 ```
 
-Rule: required strings are non-blank. A `Localized` value counts as complete only when **both** locales are non-blank. An optional `Localized` field (`| null`) is either `null` or complete. Every `MediaRef.alt` is required in both locales. URLs must be `https:`.
+Rule: required strings are non-blank. A `Localized` value counts as complete only when **both** locales are non-blank. An optional `Localized` field (`| null`) is either `null` or complete. Every `MediaRef.alt` is required in both locales. URLs must be `https:`. The email must fit a `mailto:` link (dot-atom local part without `?#%&`, a dotted domain). The time zone must be a valid IANA zone (`Intl.DateTimeFormat` accepts it). `stack` and `skills` items must be unique (trimmed, case-insensitive); a repeat is reported at its index. An end month (period end, certification expiry) must not precede its start month.
 
 ## `#lib/content/markdown.ts` (isomorphic, no Node imports)
 
@@ -162,6 +164,8 @@ export async function discardDraft(id: string): Promise<void>; // draft := publi
 export async function reorder(kind: EntryKind, orderedIds: string[]): Promise<void>;
 export async function setFeatured(id: string, featured: boolean): Promise<void>;
 export async function deleteEntry(id: string): Promise<void>; // unpublished only
+/** "Revalidate everything": `revalidateAll`, then, only if nothing failed, `discardUnrecordedOg`. */
+export async function revalidateEverything(): Promise<{ failed: string[] }>;
 ```
 
 ## `#lib/server/content/public.ts` (reads `published` only, never `draft`, never `bytes`)
@@ -189,8 +193,11 @@ export function resolverFromIndex(index: MediaIndex): MediaResolver;
 ```ts
 export type Change = { kind: EntryKind; slug?: string | null; previousSlug?: string | null };
 export function pathsFor(change: Change): string[]; // both locales, see boundaries.md
-export async function revalidate(paths: string[]): Promise<{ failed: string[] }>;
-export async function revalidateAll(): Promise<{ failed: string[] }>;
+export async function revalidate(
+	paths: string[],
+	options?: { gone?: string[] } // a 404 on these is success
+): Promise<{ failed: string[] }>; // failures persist in `revalidation_pending`
+export async function revalidateAll(): Promise<{ failed: string[] }>; // public paths + pending
 ```
 
 ## `#lib/server/media/ingest.ts`
@@ -211,6 +218,8 @@ export async function ingestOg(png: Uint8Array, name: string): Promise<{ assetId
 
 ```ts
 export async function generateOg(entryId: string): Promise<{ en: string; 'pt-BR': string } | null>; // asset ids; null for kinds without OG
+export async function discardOg(ids: string[]): Promise<void>; // deleteAsset each; recorded ones are refused
+export async function discardUnrecordedOg(): Promise<void>; // og assets no entry records, older than 10 min
 ```
 
 ## `#lib/server/crypto/secrets.ts`, `#lib/server/integrations.ts`

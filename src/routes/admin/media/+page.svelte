@@ -2,6 +2,7 @@
 	import { AlertDialog } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import { SvelteMap } from 'svelte/reactivity';
+	import { notifyRevalidated } from '#lib/components/admin/notify.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { deleteMedia, listMedia, type MediaListItem } from '#lib/remote/admin-media.remote.ts';
@@ -42,7 +43,7 @@
 		try {
 			const result = await deleteMedia(item.assetId);
 			if (result.ok) {
-				toast.success(`Deleted “${item.originalName}”`);
+				notifyRevalidated(`Deleted “${item.originalName}”`, result.failed);
 				await media.refresh();
 			} else {
 				const message = `Can’t delete “${item.originalName}”: used by ${result.usedBy.join(', ')}. Remove it there first.`;

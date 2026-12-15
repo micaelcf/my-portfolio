@@ -37,7 +37,7 @@ Root-level routes, not localized:
 
 ## Database tables (snake_case in SQL, camelCase in Drizzle)
 
-`entry` · `media_asset` · `media_blob` · `resume_file` · `contact_message` · `integration`. The better-auth tables (`user`, `session`, `account`, `verification`) stay as generated. Delete the demo `task` table.
+`entry` · `media_asset` · `media_blob` · `media_bytes` · `resume_file` · `contact_message` · `integration` · `revalidation_pending`. The better-auth tables (`user`, `session`, `account`, `verification`) stay as generated. Delete the demo `task` table.
 
 ## Enums
 

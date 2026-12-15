@@ -15,6 +15,7 @@ import {
 	uuid,
 	customType,
 	index,
+	primaryKey,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
 import type { DocByKind, EntryKind } from '#lib/content/docs.ts';
@@ -71,20 +72,30 @@ export const mediaAsset = pgTable('media_asset', {
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
-/** Immutable bytes, addressed by sha256 of the bytes. Served at /media/<hash>.<ext>. */
+/** Immutable bytes, addressed by sha256 of the bytes, stored once however many assets use them. */
+export const mediaBytes = pgTable('media_bytes', {
+	hash: text('hash').primaryKey(),
+	bytes: bytea('bytes').notNull()
+});
+
+/**
+ * One variant of an asset, served at /media/<hash>.<ext>. Two assets may share a variant (same
+ * bytes): each has its own row, and the bytes are deleted with the last row pointing at them.
+ */
 export const mediaBlob = pgTable(
 	'media_blob',
 	{
-		hash: text('hash').primaryKey(),
 		assetId: uuid('asset_id')
 			.notNull()
 			.references(() => mediaAsset.id, { onDelete: 'cascade' }),
+		hash: text('hash')
+			.notNull()
+			.references(() => mediaBytes.hash, { onDelete: 'restrict' }),
 		format: mediaFormat('format').notNull(),
 		width: integer('width'),
-		size: integer('size').notNull(),
-		bytes: bytea('bytes').notNull()
+		size: integer('size').notNull()
 	},
-	(t) => [index('media_blob_asset_idx').on(t.assetId)]
+	(t) => [primaryKey({ columns: [t.assetId, t.hash] }), index('media_blob_hash_idx').on(t.hash)]
 );
 
 export const resumeFile = pgTable('resume_file', {
@@ -125,6 +136,17 @@ export const integration = pgTable('integration', {
 	updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });
 
+/**
+ * ISR paths whose revalidation failed, replayed by `revalidateAll` until they succeed. Keeps the
+ * pages of an unpublished or renamed project recoverable after the slug is gone from `entry`.
+ */
+export const revalidationPending = pgTable('revalidation_pending', {
+	path: text('path').primaryKey(),
+	/** The path is expected to answer 404 (a retired project page). */
+	gone: boolean('gone').notNull(),
+	failedAt: timestamp('failed_at', { withTimezone: true }).notNull().defaultNow()
+});
+
 export * from './auth.schema';
 ```
 
@@ -133,5 +155,6 @@ export * from './auth.schema';
 - `published` is `null` ⇔ `publishedAt` is `null` ⇔ (for projects) `slug` is `null`.
 - `published` always passes `completeness(kind, doc)` with zero missing fields in both locales.
 - A published project's `experienceId`, if set, references an `entry` of kind `experience` that is published.
-- Every `MediaRef.assetId` inside a published doc references an existing `media_asset`. Media deletion is refused while referenced by any `draft` or `published` doc (scan; fine at portfolio scale).
-- Bytes on the wire: postgres.js returns `bytea` hex-encoded (~2× egress per DB read, B) — only `/media` reads bytes, and it is ISR-cached; never `select` `bytes` anywhere else.
+- Every `MediaRef.assetId` inside a published doc references an existing `media_asset`. Media deletion (`deleteAsset` in `#lib/server/media/delete.ts`, not `service.ts`) is refused while the asset is used by any `draft` or `published` doc, an entry's `og_assets` or a `resume_file` row (text scan; fine at portfolio scale). contract/media.md "Deleting" has the full rule.
+- `media_bytes` rows are shared, `media_blob` rows are not: two assets with identical variant bytes each own a `media_blob` row pointing at one `media_bytes` row. Deleting an asset cascades its `media_blob` rows; `deleteAsset` then deletes the `media_bytes` no other asset points at, and `on delete restrict` makes deleting bytes still in use fail.
+- Bytes on the wire: postgres.js returns `bytea` hex-encoded (~2× egress per DB read, B). Only `/media` reads `media_bytes.bytes`, and it is ISR-cached; never `select` `bytes` anywhere else (ingest only checks which hashes exist).

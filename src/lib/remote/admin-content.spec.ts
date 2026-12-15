@@ -44,11 +44,11 @@ vi.mock('#lib/server/content/service.ts', () => ({
 	discardDraft: spy('discardDraft'),
 	deleteEntry: spy('deleteEntry'),
 	reorder: spy('reorder'),
-	setFeatured: spy('setFeatured')
+	setFeatured: spy('setFeatured'),
+	revalidateEverything: spy('revalidateEverything')
 }));
 vi.mock('#lib/server/content/public.ts', () => ({ resolverFromIndex: spy('resolverFromIndex') }));
 vi.mock('#lib/server/media/resume.ts', () => ({ resumeStaleness: spy('resumeStaleness') }));
-vi.mock('#lib/server/revalidate.ts', () => ({ revalidateAll: spy('revalidateAll') }));
 
 /** One argument shaped for every export, so a 401 can only come from the owner check. */
 const arg = {

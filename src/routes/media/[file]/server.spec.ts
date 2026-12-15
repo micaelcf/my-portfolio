@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { isHttpError } from '@sveltejs/kit';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { mediaAsset, mediaBlob } from '#lib/server/db/schema.ts';
+import { mediaAsset, mediaBlob, mediaBytes } from '#lib/server/db/schema.ts';
 import { createTestDb, type TestDb } from '#lib/server/db/test-db.ts';
 import { config, GET } from './+server.ts';
 
@@ -26,9 +26,10 @@ beforeAll(async () => {
 		.insert(mediaAsset)
 		.values({ kind: 'image', originalName: 'x.png', width: 64, height: 48 })
 		.returning({ id: mediaAsset.id });
+	await t.testDb.db.insert(mediaBytes).values({ hash, bytes: webp });
 	await t.testDb.db
 		.insert(mediaBlob)
-		.values({ hash, assetId: id, format: 'webp', width: 64, size: webp.byteLength, bytes: webp });
+		.values({ hash, assetId: id, format: 'webp', width: 64, size: webp.byteLength });
 }, 60_000);
 afterAll(() => t.testDb?.close());
 

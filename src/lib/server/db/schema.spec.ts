@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { sql } from 'drizzle-orm';
 import { emptyDoc } from '#lib/content/docs.ts';
 import { createTestDb, type TestDb } from '#lib/server/db/test-db.ts';
-import { entry, mediaAsset, mediaBlob } from '#lib/server/db/schema.ts';
+import { entry, mediaBytes } from '#lib/server/db/schema.ts';
 
 // Wrap the real postgres.js factory so C21 can count the clients `db/index.ts` creates.
 const postgresSpy = vi.hoisted(() => ({ calls: [] as unknown[][] }));
@@ -49,7 +49,9 @@ describe('schema', () => {
 				'integration',
 				'media_asset',
 				'media_blob',
+				'media_bytes',
 				'resume_file',
+				'revalidation_pending',
 				'session',
 				'user',
 				'verification'
@@ -93,22 +95,12 @@ describe('schema', () => {
 
 	it('bytea roundtrip', async () => {
 		const bytes = randomBytes(1024 * 1024);
-		const [asset] = await t.db
-			.insert(mediaAsset)
-			.values({ kind: 'image', originalName: 'noise.bin' })
-			.returning({ id: mediaAsset.id });
-		await t.db.insert(mediaBlob).values({
-			hash: 'roundtrip',
-			assetId: asset.id,
-			format: 'avif',
-			size: bytes.length,
-			bytes
-		});
+		await t.db.insert(mediaBytes).values({ hash: 'roundtrip', bytes });
 
 		const [row] = await t.db
-			.select({ bytes: mediaBlob.bytes })
-			.from(mediaBlob)
-			.where(sql`${mediaBlob.hash} = 'roundtrip'`);
+			.select({ bytes: mediaBytes.bytes })
+			.from(mediaBytes)
+			.where(sql`${mediaBytes.hash} = 'roundtrip'`);
 		expect(Buffer.isBuffer(row.bytes)).toBe(true);
 		expect(row.bytes.length).toBe(bytes.length);
 		expect(row.bytes.equals(bytes)).toBe(true);

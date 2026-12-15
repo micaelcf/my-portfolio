@@ -20,8 +20,13 @@ export function read(path) { return new Response(readFileSync(path)); }`;
 		'$app/env/private': envModule,
 		'$app/server': serverModule
 	};
+	// Without OG generation there are no OG images to discard either.
 	if (!og)
-		shims['#lib/server/og/generate.ts'] = 'export async function generateOg() { return null; }';
+		shims['#lib/server/og/generate.ts'] = [
+			'export async function generateOg() { return null; }',
+			'export async function discardOg() {}',
+			'export async function discardUnrecordedOg() {}'
+		].join('\n');
 
 	registerHooks({
 		resolve(specifier, context, nextResolve) {

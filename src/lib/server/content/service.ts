@@ -15,12 +15,13 @@ import {
 import { publishedProjectSlugs } from '#lib/server/content/public.ts';
 import { db } from '#lib/server/db/index.ts';
 import { entry, mediaAsset } from '#lib/server/db/schema.ts';
-import { generateOg } from '#lib/server/og/generate.ts';
+import { discardOg, discardUnrecordedOg, generateOg } from '#lib/server/og/generate.ts';
 import {
 	gonePathsFor,
 	localizedPages,
 	pathsFor,
 	revalidate,
+	revalidateAll,
 	type Change
 } from '#lib/server/revalidate.ts';
 
@@ -76,7 +77,13 @@ export async function saveDraft<K extends EntryKind>(
 
 async function lockEntry(tx: Tx, id: string) {
 	const [row] = await tx
-		.select({ kind: entry.kind, draft: entry.draft, published: entry.published, slug: entry.slug })
+		.select({
+			kind: entry.kind,
+			draft: entry.draft,
+			published: entry.published,
+			slug: entry.slug,
+			ogAssets: entry.ogAssets
+		})
 		.from(entry)
 		.where(eq(entry.id, id))
 		.for('update');
@@ -170,6 +177,7 @@ async function revalidateSafely(paths: string[], gone: string[] = []): Promise<s
 
 export async function publish(id: string): Promise<PublishResult> {
 	let change: Change;
+	let previousOg: string[];
 	try {
 		const gated = await db.transaction(async (tx) => {
 			const row = await lockEntry(tx, id);
@@ -202,23 +210,48 @@ export async function publish(id: string): Promise<PublishResult> {
 					slug,
 					previousSlug: row.slug,
 					projectSlugs: await affectedProjectSlugs(tx, row.kind, id)
-				}
+				},
+				previousOg: row.ogAssets ? Object.values(row.ogAssets) : []
 			} as const;
 		});
 		if (!gated.ok) return gated;
-		change = gated.change;
+		({ change, previousOg } = gated);
 	} catch (error) {
 		if (isSlugConflict(error)) return { ok: false, reason: 'slug_taken' };
 		throw error;
 	}
 
 	// After commit: failures are reported, never rolled back.
+	let og: string[] = [];
 	try {
-		await generateOg(id);
+		const generated = await generateOg(id);
+		if (generated) og = Object.values(generated);
 	} catch (error) {
 		console.error(`OG generation failed for entry ${id}`, error);
 	}
-	return { ok: true, failed: await revalidateSafely(pathsFor(change), gonePathsFor(change)) };
+	const failed = await revalidateSafely(pathsFor(change), gonePathsFor(change));
+	// The superseded OG images go once every page that linked them is fresh; after a failed
+	// revalidation they stay until `revalidateEverything` sweeps them.
+	const superseded = previousOg.filter((assetId) => !og.includes(assetId));
+	if (failed.length === 0 && superseded.length > 0) {
+		try {
+			await discardOg(superseded);
+		} catch (error) {
+			console.error(`Discarding the previous OG images of entry ${id} failed`, error);
+		}
+	}
+	return { ok: true, failed };
+}
+
+/**
+ * Manual recovery: `revalidateAll`, then, only when every path refreshed (no cached page links
+ * them any more), the OG images no entry records: superseded by a publish whose revalidation
+ * failed, or left by a deleted entry.
+ */
+export async function revalidateEverything(): Promise<Revalidation> {
+	const result = await revalidateAll();
+	if (result.failed.length === 0) await discardUnrecordedOg();
+	return result;
 }
 
 /**

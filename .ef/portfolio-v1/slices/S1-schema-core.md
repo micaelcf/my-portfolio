@@ -16,13 +16,13 @@ Proof: `vp test src/lib/server/db/schema.spec.ts -t "project slug unique"`
 **C14** · RF-022 — a second `entry` row of kind `profile` violates `entry_profile_singleton_uq`
 Proof: `vp test src/lib/server/db/schema.spec.ts -t "profile singleton"`
 
-**C15** · RF-028 — a `media_blob` row round-trips 1 MiB of random bytes through the `bytea` custom type byte-for-byte
+**C15** · RF-028 — a `media_bytes` row round-trips 1 MiB of random bytes through the `bytea` custom type byte-for-byte
 Proof: `vp test src/lib/server/db/schema.spec.ts -t "bytea roundtrip"`
 
-**C16** · RF-021 — for each of the 6 kinds, `draftSchemas[kind]` accepts `emptyDoc(kind)`; a project doc with `visibility: 'secret'` is rejected
+**C16** · RF-021 — for each of the 7 kinds, `draftSchemas[kind]` accepts `emptyDoc(kind)`; a project doc with `visibility: 'secret'` is rejected
 Proof: `vp test src/lib/content/docs.spec.ts -t "draft schemas"`
 
-**C17** · RF-025 — for each of the 6 kinds, `completeness(kind, emptyDoc(kind)).ok` is `false` and a filled fixture doc returns `ok: true` with `missing: []`
+**C17** · RF-025 — for each of the 7 kinds, `completeness(kind, emptyDoc(kind)).ok` is `false` and a filled fixture doc returns `ok: true` with `missing: []`
 Proof: `vp test src/lib/content/completeness.spec.ts -t "per kind"`
 
 **C18** · RF-023 — a `Localized` field with `en` filled and `'pt-BR'` blank (whitespace only) yields exactly `{ path, locale: 'pt-BR' }`

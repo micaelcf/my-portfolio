@@ -1,10 +1,11 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, lt, notExists, sql } from 'drizzle-orm';
 import satori, { type Font } from 'satori';
 import sharp from 'sharp';
 import { read } from '$app/server';
 import type { Locale, ProfileDoc, ProjectDoc } from '#lib/content/docs.ts';
 import { db } from '#lib/server/db/index.ts';
-import { entry } from '#lib/server/db/schema.ts';
+import { entry, mediaAsset } from '#lib/server/db/schema.ts';
+import { deleteAsset } from '#lib/server/media/delete.ts';
 import { ingestOg } from '#lib/server/media/ingest.ts';
 import geistBoldUrl from '../../../../static/og-fonts/Geist-Bold.ttf?url';
 import geistRegularUrl from '../../../../static/og-fonts/Geist-Regular.ttf?url';
@@ -168,12 +169,63 @@ export async function generateOg(entryId: string): Promise<{ en: string; 'pt-BR'
 	const source = { kind: row.kind, doc: row.published } as OgSource;
 
 	const fonts = await loadFonts();
-	const [en, pt] = await Promise.all([
+	const [en, pt] = await Promise.allSettled([
 		renderOg(source, 'en', fonts),
 		renderOg(source, 'pt-BR', fonts)
 	]);
+	if (en.status === 'fulfilled' && pt.status === 'fulfilled') {
+		const ogAssets = { en: en.value, 'pt-BR': pt.value };
+		await db.update(entry).set({ ogAssets }).where(eq(entry.id, entryId));
+		return ogAssets;
+	}
 
-	const ogAssets = { en, 'pt-BR': pt };
-	await db.update(entry).set({ ogAssets }).where(eq(entry.id, entryId));
-	return ogAssets;
+	// The locale that was stored is recorded nowhere. `discardOg` keeps it when it deduped to an
+	// image an entry already records (the same card stored by an earlier publish).
+	await discardOg(
+		[en, pt].flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+	);
+	const failure = [en, pt].find(
+		(result): result is PromiseRejectedResult => result.status === 'rejected'
+	);
+	throw failure?.reason;
+}
+
+/**
+ * Deletes OG assets and purges their cached `/media` paths. One that anything still uses (an
+ * entry's `og_assets`) is refused by `deleteAsset` and kept.
+ */
+export async function discardOg(ids: string[]): Promise<void> {
+	for (const id of new Set(ids)) await deleteAsset(id);
+}
+
+/**
+ * Longer than any request lives (Vercel caps a function at 300 s): an OG image this old that no
+ * entry records is not one a publish in flight is about to record.
+ */
+const ORPHAN_GRACE = sql`interval '10 minutes'`;
+
+/**
+ * Deletes every OG image no entry records any more (superseded by a publish whose revalidation
+ * failed, or left by a deleted entry). Run only once every cached page is fresh, so none of them
+ * still links one.
+ */
+export async function discardUnrecordedOg(): Promise<void> {
+	const orphans = await db
+		.select({ id: mediaAsset.id })
+		.from(mediaAsset)
+		.where(
+			and(
+				eq(mediaAsset.kind, 'og'),
+				lt(mediaAsset.createdAt, sql`now() - ${ORPHAN_GRACE}`),
+				notExists(
+					db
+						.select({ id: entry.id })
+						.from(entry)
+						.where(
+							sql`${entry.ogAssets}->>'en' = ${mediaAsset.id}::text or ${entry.ogAssets}->>'pt-BR' = ${mediaAsset.id}::text`
+						)
+				)
+			)
+		);
+	await discardOg(orphans.map(({ id }) => id));
 }

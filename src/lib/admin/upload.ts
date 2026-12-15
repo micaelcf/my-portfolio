@@ -35,7 +35,8 @@ function rejection(status: number, code: string | undefined, name: string): stri
 
 /**
  * Client side of `POST /api/admin/media`: images go through `downscale` first, PDFs are sent as
- * they are. Anything over `MAX_FILE_BYTES` is refused here, before any request is made.
+ * they are. Anything over `MAX_FILE_BYTES` is refused here, before any request is made. Never
+ * rejects: every failure, a dropped connection included, comes back as `{ ok: false, message }`.
  */
 export async function uploadMedia(file: File): Promise<UploadResult> {
 	let body: Blob;
@@ -66,21 +67,28 @@ export async function uploadMedia(file: File): Promise<UploadResult> {
 
 	const form = new FormData();
 	form.set('file', body, file.name);
-	const response = await fetch('/api/admin/media', {
-		method: 'POST',
-		body: form,
-		headers: { accept: 'application/json' }
-	});
-	if (response.ok) {
-		return { ok: true, assetId: v.parse(created, await response.json()).assetId };
+	try {
+		const response = await fetch('/api/admin/media', {
+			method: 'POST',
+			body: form,
+			headers: { accept: 'application/json' }
+		});
+		if (response.ok) {
+			return { ok: true, assetId: v.parse(created, await response.json()).assetId };
+		}
+		const parsed = v.safeParse(failure, await response.json().catch(() => null));
+		return {
+			ok: false,
+			message: rejection(
+				response.status,
+				parsed.success ? parsed.output.message : undefined,
+				file.name
+			)
+		};
+	} catch {
+		return {
+			ok: false,
+			message: `Upload of “${file.name}” failed: the server could not be reached. Check your connection and try again.`
+		};
 	}
-	const parsed = v.safeParse(failure, await response.json().catch(() => null));
-	return {
-		ok: false,
-		message: rejection(
-			response.status,
-			parsed.success ? parsed.output.message : undefined,
-			file.name
-		)
-	};
 }

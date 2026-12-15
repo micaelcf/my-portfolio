@@ -7,13 +7,14 @@ import { db } from '#lib/server/db/index.ts';
 import { entry, mediaAsset } from '#lib/server/db/schema.ts';
 import type { TestDb } from '#lib/server/db/test-db.ts';
 import { generateOg } from '#lib/server/og/generate.ts';
-import { pathsFor, revalidate } from '#lib/server/revalidate.ts';
+import { pathsFor, revalidate, revalidateAll } from '#lib/server/revalidate.ts';
 import {
 	createEntry,
 	deleteEntry,
 	discardDraft,
 	publish,
 	reorder,
+	revalidateEverything,
 	saveDraft,
 	setFeatured,
 	unpublish
@@ -31,10 +32,14 @@ vi.mock('$app/env/private', () => ({
 	ORIGIN: 'https://example.test',
 	BYPASS_TOKEN: 'bypass-token-'.padEnd(40, 'x')
 }));
-vi.mock('#lib/server/og/generate.ts', () => ({ generateOg: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('#lib/server/og/generate.ts', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	generateOg: vi.fn(() => Promise.resolve(null))
+}));
 vi.mock('#lib/server/revalidate.ts', async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	revalidate: vi.fn(() => Promise.resolve({ failed: [] as string[] }))
+	revalidate: vi.fn(() => Promise.resolve({ failed: [] as string[] })),
+	revalidateAll: vi.fn(() => Promise.resolve({ failed: [] as string[] }))
 }));
 
 afterAll(async () => {
@@ -374,6 +379,83 @@ describe('content service', () => {
 			vi.mocked(revalidate).mockResolvedValueOnce({ failed: ['/pt/projects'] });
 			const id = await draftEntry('project');
 			expect(await publish(id)).toEqual({ ok: true, failed: ['/pt/projects'] });
+		});
+
+		describe('superseded OG images', () => {
+			async function ogAsset() {
+				const [{ id }] = await db
+					.insert(mediaAsset)
+					.values({ kind: 'og', originalName: 'og.png' })
+					.returning({ id: mediaAsset.id });
+				return id;
+			}
+
+			/** The next `generateOg` stores two new images and records them, as the real one does. */
+			function regenerates() {
+				vi.mocked(generateOg).mockImplementationOnce(async (entryId) => {
+					const ogAssets = { en: await ogAsset(), 'pt-BR': await ogAsset() };
+					await db.update(entry).set({ ogAssets }).where(eq(entry.id, entryId));
+					return ogAssets;
+				});
+			}
+
+			async function ogIds() {
+				const rows = await db
+					.select({ id: mediaAsset.id })
+					.from(mediaAsset)
+					.where(eq(mediaAsset.kind, 'og'));
+				return rows.map(({ id }) => id).sort();
+			}
+
+			async function recordedOg(id: string) {
+				return Object.values((await row(id)).ogAssets ?? {});
+			}
+
+			it('a republish deletes the previous images once its revalidation succeeded', async () => {
+				regenerates();
+				const id = await publishedEntry('profile');
+				regenerates();
+
+				expect(await publish(id)).toEqual({ ok: true, failed: [] });
+
+				expect(await ogIds()).toEqual((await recordedOg(id)).sort());
+			});
+
+			it('keeps them after a failed revalidation, until revalidateEverything fully succeeds', async () => {
+				regenerates();
+				const id = await publishedEntry('profile');
+				const first = await recordedOg(id);
+				regenerates();
+				vi.mocked(revalidate).mockResolvedValueOnce({ failed: ['/'] });
+
+				await publish(id);
+				const second = await recordedOg(id);
+				expect(await ogIds()).toEqual([...first, ...second].sort());
+
+				// Past the sweep's grace window, as they would be by the time the owner recovers.
+				await db
+					.update(mediaAsset)
+					.set({ createdAt: new Date(Date.now() - 60 * 60 * 1000) })
+					.where(eq(mediaAsset.kind, 'og'));
+				vi.mocked(revalidateAll).mockResolvedValueOnce({ failed: ['/pt'] });
+				expect(await revalidateEverything()).toEqual({ failed: ['/pt'] });
+				expect(await ogIds()).toEqual([...first, ...second].sort());
+
+				expect(await revalidateEverything()).toEqual({ failed: [] });
+				expect(await ogIds()).toEqual([...second].sort());
+			});
+
+			it('keeps the recorded images when OG generation fails on republish', async () => {
+				regenerates();
+				const id = await publishedEntry('profile');
+				const recorded = await recordedOg(id);
+				vi.mocked(generateOg).mockRejectedValueOnce(new Error('satori failed'));
+
+				expect(await publish(id)).toEqual({ ok: true, failed: [] });
+
+				expect(await recordedOg(id)).toEqual(recorded);
+				expect(await ogIds()).toEqual([...recorded].sort());
+			});
 		});
 
 		it('keeps the publish and still revalidates when OG generation fails', async () => {

@@ -47,4 +47,37 @@ describe('downscale', () => {
 			bitmap.close();
 		}
 	);
+
+	it('keeps a 1 px side when scaling a very narrow image', async () => {
+		const canvas = new OffscreenCanvas(10_000, 1);
+		const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
+		ctx.fillStyle = '#65a30d';
+		ctx.fillRect(0, 0, 10_000, 1);
+		const png = await canvas.convertToBlob({ type: 'image/png' });
+
+		const out = await downscale(new File([png], 'line.png', { type: 'image/png' }));
+
+		const bitmap = await createImageBitmap(out);
+		expect([bitmap.width, bitmap.height]).toEqual([2560, 1]);
+		bitmap.close();
+	});
+
+	it('keeps the transparency of a PNG it has to shrink', async () => {
+		const canvas = new OffscreenCanvas(3000, 2000);
+		const ctx = canvas.getContext('2d') as OffscreenCanvasRenderingContext2D;
+		ctx.fillStyle = '#2563eb';
+		ctx.fillRect(0, 0, 1500, 2000); // the right half stays fully transparent
+		const png = await canvas.convertToBlob({ type: 'image/png' });
+
+		const out = await downscale(new File([png], 'logo.png', { type: 'image/png' }));
+
+		expect(['image/webp', 'image/png']).toContain(out.type);
+		const bitmap = await createImageBitmap(out);
+		const check = new OffscreenCanvas(bitmap.width, bitmap.height);
+		const checkCtx = check.getContext('2d') as OffscreenCanvasRenderingContext2D;
+		checkCtx.drawImage(bitmap, 0, 0);
+		expect(checkCtx.getImageData(bitmap.width - 10, 10, 1, 1).data[3]).toBe(0);
+		expect(checkCtx.getImageData(10, 10, 1, 1).data[3]).toBe(255);
+		bitmap.close();
+	});
 });

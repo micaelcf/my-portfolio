@@ -1,6 +1,9 @@
+import { inArray, sql } from 'drizzle-orm';
 import { BYPASS_TOKEN, ORIGIN } from '$app/env/private';
 import type { EntryKind } from '#lib/content/docs.ts';
 import { publishedProjectSlugs } from '#lib/server/content/public.ts';
+import { db } from '#lib/server/db/index.ts';
+import { revalidationPending } from '#lib/server/db/schema.ts';
 
 export type Change = {
 	kind: EntryKind;
@@ -81,6 +84,7 @@ export function gonePathsFor(change: Change): string[] {
 /**
  * `HEAD {ORIGIN}{path}` with the ISR bypass token, in parallel, 10 s each. Returns the paths that
  * answered non-2xx (except a 404 on a `gone` path), failed or timed out, and logs them once.
+ * Failed paths are kept in `revalidation_pending` for `revalidateAll`; a later success clears them.
  * A no-op outside Vercel.
  */
 export async function revalidate(
@@ -89,8 +93,9 @@ export async function revalidate(
 ): Promise<{ failed: string[] }> {
 	if (!process.env.VERCEL) return { failed: [] };
 	const gone = new Set(options.gone);
+	const unique = [...new Set(paths)];
 	const results = await Promise.all(
-		paths.map(async (path) => {
+		unique.map(async (path) => {
 			const controller = new AbortController();
 			const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 			try {
@@ -108,11 +113,36 @@ export async function revalidate(
 		})
 	);
 	const failed = results.filter((path) => path !== null);
-	if (failed.length > 0) console.warn(`Revalidation failed for: ${failed.join(', ')}`);
+	const succeeded = unique.filter((_, i) => results[i] === null);
+	if (succeeded.length > 0)
+		await db.delete(revalidationPending).where(inArray(revalidationPending.path, succeeded));
+	if (failed.length > 0) {
+		console.warn(`Revalidation failed for: ${failed.join(', ')}`);
+		await db
+			.insert(revalidationPending)
+			.values(failed.map((path) => ({ path, gone: gone.has(path) })))
+			.onConflictDoUpdate({
+				target: revalidationPending.path,
+				set: { gone: sql`excluded.gone`, failedAt: sql`now()` }
+			});
+	}
 	return { failed };
 }
 
-/** Manual recovery: every public path, including every published project page. */
+/**
+ * Manual recovery: every public path, including every published project page, plus every path
+ * whose revalidation failed earlier. Those include retired project pages (unpublished or renamed)
+ * that no published entry names any more; they may answer 404 unless the slug is public again.
+ */
 export async function revalidateAll(): Promise<{ failed: string[] }> {
-	return revalidate(pathsFor({ kind: 'profile', projectSlugs: await publishedProjectSlugs() }));
+	const [slugs, pending] = await Promise.all([
+		publishedProjectSlugs(),
+		db
+			.select({ path: revalidationPending.path, gone: revalidationPending.gone })
+			.from(revalidationPending)
+	]);
+	const live = new Set(pathsFor({ kind: 'profile', projectSlugs: slugs }));
+	return revalidate([...live, ...pending.map(({ path }) => path)], {
+		gone: pending.filter(({ path, gone }) => gone && !live.has(path)).map(({ path }) => path)
+	});
 }

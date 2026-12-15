@@ -17,7 +17,6 @@ import * as service from '#lib/server/content/service.ts';
 import { db } from '#lib/server/db/index.ts';
 import { contactMessage, entry, mediaAsset, mediaBlob } from '#lib/server/db/schema.ts';
 import { resumeStaleness } from '#lib/server/media/resume.ts';
-import { revalidateAll } from '#lib/server/revalidate.ts';
 
 // Backoffice content API over the content service. `requireOwner()` is the first statement of
 // every function: remote calls reach `/_app/remote/<id>`, which the hooks' path guard never sees.
@@ -294,10 +293,10 @@ export const setFeatured = command(
 	}
 );
 
-/** Manual recovery after a failed revalidation: every public path. */
-export const revalidateEverything = command((): Promise<{ failed: string[] }> => {
+/** Manual recovery after a failed revalidation (`service.revalidateEverything`). */
+export const revalidateEverything = command((): Promise<service.Revalidation> => {
 	requireOwner();
-	return revalidateAll();
+	return service.revalidateEverything();
 });
 
 /** Ends the owner session; the client then navigates to `/admin/login`. */
