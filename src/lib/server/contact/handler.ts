@@ -1,4 +1,4 @@
-import { and, count, eq, gt } from 'drizzle-orm';
+import { and, count, eq, gt, sql } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { ORIGIN } from '$app/env/private';
 import type { ContactData } from '#lib/contact/schema.svelte.ts';
@@ -44,35 +44,48 @@ export async function handleContact(input: ContactData, deps: ContactDeps): Prom
 	}
 	const ipHash = hashIp(ip);
 
-	// 4
-	const [{ recent }] = await db
-		.select({ recent: count() })
-		.from(contactMessage)
-		.where(
-			and(eq(contactMessage.ipHash, ipHash), gt(contactMessage.createdAt, new Date(now - HOUR_MS)))
-		);
-	if (recent >= IP_LIMIT_PER_HOUR) return { ok: false, reason: 'rate_limited' };
+	// 4–6 in one transaction behind a transaction-scoped advisory lock, so parallel submissions
+	// run them one at a time: none can slip past the per-IP limit or take another's daily-cap
+	// slot. The lock is released on commit, before any email is sent.
+	const accepted = await db.transaction(async (tx) => {
+		await tx.execute(sql`select pg_advisory_xact_lock(hashtext('contact_message'))`);
 
-	// 5: saved before any email attempt, so a delivery failure never loses the message.
-	const [{ id }] = await db
-		.insert(contactMessage)
-		.values({
-			name: input.name,
-			email: input.email,
-			message: input.message,
-			locale: input.locale,
-			ipHash,
-			notified: false,
-			createdAt: new Date(now)
-		})
-		.returning({ id: contactMessage.id });
+		// 4
+		const [{ recent }] = await tx
+			.select({ recent: count() })
+			.from(contactMessage)
+			.where(
+				and(
+					eq(contactMessage.ipHash, ipHash),
+					gt(contactMessage.createdAt, new Date(now - HOUR_MS))
+				)
+			);
+		if (recent >= IP_LIMIT_PER_HOUR) return null;
 
-	// 6
-	const [{ daily }] = await db
-		.select({ daily: count() })
-		.from(contactMessage)
-		.where(gt(contactMessage.createdAt, new Date(now - DAY_MS)));
-	if (daily > DAILY_EMAIL_CAP) return { ok: true };
+		// 5: saved before any email attempt, so a delivery failure never loses the message.
+		const [{ id }] = await tx
+			.insert(contactMessage)
+			.values({
+				name: input.name,
+				email: input.email,
+				message: input.message,
+				locale: input.locale,
+				ipHash,
+				notified: false,
+				createdAt: new Date(now)
+			})
+			.returning({ id: contactMessage.id });
+
+		// 6
+		const [{ daily }] = await tx
+			.select({ daily: count() })
+			.from(contactMessage)
+			.where(gt(contactMessage.createdAt, new Date(now - DAY_MS)));
+		return { id, underCap: daily <= DAILY_EMAIL_CAP };
+	});
+	if (!accepted) return { ok: false, reason: 'rate_limited' };
+	if (!accepted.underCap) return { ok: true };
+	const { id } = accepted;
 
 	// 7
 	const resend = await deps.getResend();

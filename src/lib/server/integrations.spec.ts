@@ -54,7 +54,7 @@ describe('write-only', () => {
 		await saveIntegration(
 			'resend',
 			{ fromAddress: 'site@x.dev', toAddress: 'me@x.dev' },
-			're_ABCD9876'
+			're_live_ABCD9876'
 		);
 		const items = await listIntegrations();
 		expect(items.map((i) => [i.kind, i.secretLast4])).toEqual([
@@ -66,9 +66,29 @@ describe('write-only', () => {
 			expect(item).not.toHaveProperty('secretCiphertext');
 			const serialized = JSON.stringify(item);
 			expect(serialized).not.toContain(KEY);
-			expect(serialized).not.toContain('re_ABCD9876');
+			expect(serialized).not.toContain('re_live_ABCD9876');
 			expect(serialized).not.toContain(before.secretCiphertext);
 		}
+	});
+
+	it.each(['k', 'ab12', 're_1234', 'fifteen-chars-1'])(
+		'keeps no hint of a key shorter than 16 characters (%s)',
+		async (key) => {
+			await saveIntegration('resend', { fromAddress: 'site@x.dev', toAddress: 'me@x.dev' }, key);
+			const [item] = await listIntegrations();
+			expect(item.secretLast4).toBe('');
+			expect((await storedRow('resend')).secretLast4).toBe('');
+			expect((await getResend())?.apiKey).toBe(key);
+		}
+	);
+
+	it('keeps the last 4 of a key of 16 characters or more', async () => {
+		await saveIntegration(
+			'resend',
+			{ fromAddress: 'site@x.dev', toAddress: 'me@x.dev' },
+			'sixteen-chars-AB'
+		);
+		expect((await listIntegrations())[0].secretLast4).toBe('s-AB');
 	});
 
 	it('refuses a null key when no key was ever stored', async () => {

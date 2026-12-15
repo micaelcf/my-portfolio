@@ -285,6 +285,22 @@ describe('daily cap', () => {
 		expect(await rows()).toHaveLength(51);
 	});
 
+	it('emails exactly the messages that fit under the cap when they arrive in parallel', async () => {
+		await configureResend();
+		await seed(48);
+		const fetchFn = okFetch();
+
+		const results = await Promise.all(
+			Array.from({ length: 6 }, (_, i) =>
+				handleContact(input(), deps({ fetch: fetchFn, ip: () => `198.51.100.${i}` }))
+			)
+		);
+
+		expect(results).toEqual(Array.from({ length: 6 }, () => ({ ok: true })));
+		expect(await rows()).toHaveLength(54);
+		expect(fetchFn).toHaveBeenCalledTimes(2);
+	});
+
 	it('still emails the 50th message of the day', async () => {
 		await configureResend();
 		await seed(49);

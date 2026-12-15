@@ -72,15 +72,37 @@ export async function fetchGithubStats(
 }
 
 const UNAVAILABLE = { status: 503, headers: { 'cache-control': 'no-store' } };
+const MEMO_MS = 60_000;
+
+/**
+ * The last GitHub call of this instance, shared (in flight or done, failures included) by every
+ * request for a minute, so neither CDN cache misses nor a failing GitHub multiply token calls.
+ */
+let memo: { login: string; at: number; stats: Promise<GithubStats | null> } | undefined;
 
 /**
  * 200 with the stats, CDN-cached for 10 minutes (stale for an hour while it refreshes); 503
  * `no-store` without a token, without a GitHub login on the profile, or when GitHub fails.
+ * Any query string gets a cacheable 308 to the bare path first: the CDN keys its cache by the
+ * full URL, so `?anything` must not reach GitHub.
  */
-export async function githubStatsResponse(fetchFn: typeof fetch): Promise<Response> {
+export async function githubStatsResponse(url: URL, fetchFn: typeof fetch): Promise<Response> {
+	if (url.href.includes('?')) {
+		return new Response(null, {
+			status: 308,
+			headers: { location: url.pathname, 'cache-control': 'public, max-age=86400' }
+		});
+	}
 	if (!GITHUB_TOKEN) return json({ message: 'GitHub stats are not configured' }, UNAVAILABLE);
 	const login = githubLogin((await publishedProfile()).githubUrl);
-	const stats = login === null ? null : await fetchGithubStats(login, GITHUB_TOKEN, fetchFn);
+	let stats: GithubStats | null = null;
+	if (login !== null) {
+		const now = Date.now();
+		if (memo?.login !== login || now - memo.at >= MEMO_MS) {
+			memo = { login, at: now, stats: fetchGithubStats(login, GITHUB_TOKEN, fetchFn) };
+		}
+		stats = await memo.stats;
+	}
 	if (stats === null) return json({ message: 'GitHub stats are unavailable' }, UNAVAILABLE);
 	return json(stats, {
 		headers: { 'cache-control': 'public, s-maxage=600, stale-while-revalidate=3600' }

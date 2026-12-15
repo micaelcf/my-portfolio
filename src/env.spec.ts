@@ -29,10 +29,13 @@ describe('env schemas', () => {
 		expect(() => parseEncryptionKey(undefined)).toThrow('exactly 32 bytes');
 	});
 
-	it('accepts a numeric GitHub id and rejects "abc"', () => {
+	it('accepts a positive numeric GitHub id and rejects anything else', () => {
 		expect(parseGithubId('4242')).toBe('4242');
 		expect(() => parseGithubId('abc')).toThrow('numeric GitHub user id');
 		expect(() => parseGithubId('')).toThrow('numeric GitHub user id');
+		expect(() => parseGithubId('0')).toThrow('positive');
+		expect(() => parseGithubId('0042')).toThrow('positive');
+		expect(() => parseGithubId('-5')).toThrow('positive');
 	});
 
 	it('requires long secrets of at least 32 characters', () => {

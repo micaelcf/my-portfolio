@@ -16,6 +16,8 @@ export type IntegrationView = {
 };
 
 const TEST_TIMEOUT_MS = 10_000;
+/** Shorter keys keep no hint: their last 4 would be a quarter or more of the secret. */
+const HINT_MIN_KEY_LENGTH = 16;
 const RESEND_TEST_URL = 'https://api.resend.com/domains';
 
 /**
@@ -89,7 +91,10 @@ export async function saveIntegration(
 
 	const key = apiKey.trim();
 	if (!key) throw new Error('apiKey must not be blank');
-	const secret = { secretCiphertext: encryptSecret(key), secretLast4: key.slice(-4) };
+	const secret = {
+		secretCiphertext: encryptSecret(key),
+		secretLast4: key.length >= HINT_MIN_KEY_LENGTH ? key.slice(-4) : ''
+	};
 	await db
 		.insert(integration)
 		.values({ kind, config: parsed, ...secret, updatedAt: now })
@@ -99,7 +104,10 @@ export async function saveIntegration(
 		});
 }
 
-/** Never selects the ciphertext: `secretLast4` is the only part of a key that leaves the server. */
+/**
+ * Never selects the ciphertext: `secretLast4` is the only part of a key that leaves the server,
+ * and it is `''` for keys under 16 characters. A listed row always has a stored key.
+ */
 export async function listIntegrations(): Promise<IntegrationView[]> {
 	const rows = await db
 		.select({

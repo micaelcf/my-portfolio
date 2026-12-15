@@ -69,11 +69,12 @@
 	<title>Integrations · Backoffice</title>
 </svelte:head>
 
+<!-- `last4` is undefined when no key is stored and `''` for a stored key too short to hint at. -->
 {#snippet keyField(field: RemoteFormField<string>, last4: string | undefined, id: string)}
 	<div class="flex flex-col gap-1.5">
 		<Label for={id}>API key</Label>
 		<p class="text-xs text-muted" data-testid="key-status">
-			{#if last4}
+			{#if last4 !== undefined}
 				Stored key: <span class="font-mono">••••{last4}</span>. Leave blank to keep it.
 			{:else}
 				No key stored yet.
@@ -83,7 +84,7 @@
 			{id}
 			{...field.as('password')}
 			autocomplete="off"
-			placeholder={last4 ? 'Replace key' : 'Paste the key'}
+			placeholder={last4 === undefined ? 'Paste the key' : 'Replace key'}
 		/>
 		{#each field.issues() ?? [] as issue (issue.message)}
 			<p class="text-sm text-red-500">{issue.message}</p>
@@ -126,7 +127,8 @@
 	<header>
 		<h1 class="text-2xl font-semibold text-fg">Integrations</h1>
 		<p class="text-sm text-muted">
-			Keys are encrypted at rest and never shown again; only their last four characters are.
+			Keys are encrypted at rest and never shown again; only the last four characters of a long key
+			are.
 		</p>
 	</header>
 

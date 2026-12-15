@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { githubLogin, githubStatsResponse } from './github.ts';
 
@@ -44,15 +44,25 @@ async function expectUnavailable(res: Response) {
 	expect(JSON.stringify(body)).not.toContain(TOKEN);
 }
 
+const ENDPOINT = new URL('https://micaelcf.test/api/github');
+const MIN = 60_000;
+let clock = Date.UTC(2026, 11, 14, 12, 0, 0);
+
 beforeEach(() => {
 	t.token = TOKEN;
 	t.githubUrl = 'https://github.com/micaelcf';
+	// Each test starts past the previous one's in-process memo.
+	clock += 10 * MIN;
+	vi.useFakeTimers({ toFake: ['Date'], now: clock });
+});
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 describe('GET /api/github', () => {
 	it('returns the contribution and public repository counts with a shared cache header', async () => {
 		const { calls, fetchFn } = upstream(() => graphql(1234, 42));
-		const res = await githubStatsResponse(fetchFn);
+		const res = await githubStatsResponse(ENDPOINT, fetchFn);
 
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({ contributions: 1234, publicRepos: 42 });
@@ -67,7 +77,7 @@ describe('GET /api/github', () => {
 	it('sends the token as a bearer and asks for the login from the published profile', async () => {
 		t.githubUrl = 'https://github.com/Someone-Else/';
 		const { calls, fetchFn } = upstream(() => graphql(1, 1));
-		await githubStatsResponse(fetchFn);
+		await githubStatsResponse(ENDPOINT, fetchFn);
 
 		const headers = new Headers(calls[0].init.headers);
 		expect(headers.get('authorization')).toBe(`bearer ${TOKEN}`);
@@ -80,14 +90,14 @@ describe('GET /api/github', () => {
 	it('is unavailable without a token and never calls GitHub', async () => {
 		t.token = undefined;
 		const { calls, fetchFn } = upstream(() => graphql(1, 1));
-		await expectUnavailable(await githubStatsResponse(fetchFn));
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
 		expect(calls).toHaveLength(0);
 	});
 
 	it('is unavailable when the profile has no GitHub URL', async () => {
 		t.githubUrl = '';
 		const { calls, fetchFn } = upstream(() => graphql(1, 1));
-		await expectUnavailable(await githubStatsResponse(fetchFn));
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
 		expect(calls).toHaveLength(0);
 	});
 
@@ -100,7 +110,7 @@ describe('GET /api/github', () => {
 		['a non-JSON body', () => new Response('<html>', { status: 200 })]
 	])('is unavailable when GitHub answers with %s', async (_label, respond) => {
 		const { calls, fetchFn } = upstream(respond);
-		await expectUnavailable(await githubStatsResponse(fetchFn));
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
 		expect(calls).toHaveLength(1);
 	});
 
@@ -110,8 +120,58 @@ describe('GET /api/github', () => {
 			attempts++;
 			return Promise.reject(new DOMException('timed out', 'TimeoutError'));
 		};
-		await expectUnavailable(await githubStatsResponse(fetchFn));
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
 		expect(attempts).toBe(1);
+	});
+
+	it.each(['?v=1', '?', '?login=someone&_=123'])(
+		'redirects %s to the bare endpoint without calling GitHub',
+		async (search) => {
+			const { calls, fetchFn } = upstream(() => graphql(1, 1));
+			const res = await githubStatsResponse(new URL(`${ENDPOINT.href}${search}`), fetchFn);
+
+			expect(res.status).toBe(308);
+			expect(res.headers.get('location')).toBe('/api/github');
+			expect(res.headers.get('cache-control')).toMatch(/^public, /);
+			expect(calls).toHaveLength(0);
+		}
+	);
+
+	it('shares one GitHub call per minute across requests, in flight or done', async () => {
+		const { calls, fetchFn } = upstream(() => graphql(7, 3));
+
+		const parallel = await Promise.all([
+			githubStatsResponse(ENDPOINT, fetchFn),
+			githubStatsResponse(ENDPOINT, fetchFn)
+		]);
+		vi.setSystemTime(clock + MIN - 1);
+		const later = await githubStatsResponse(ENDPOINT, fetchFn);
+
+		expect(calls).toHaveLength(1);
+		for (const res of [...parallel, later]) {
+			expect(await res.json()).toEqual({ contributions: 7, publicRepos: 3 });
+		}
+
+		vi.setSystemTime(clock + MIN);
+		await githubStatsResponse(ENDPOINT, fetchFn);
+		expect(calls).toHaveLength(2);
+	});
+
+	it('does not call GitHub again for a minute after a failure', async () => {
+		const { calls, fetchFn } = upstream(() => new Response('rate limited', { status: 403 }));
+
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
+		vi.setSystemTime(clock + 30_000);
+		await expectUnavailable(await githubStatsResponse(ENDPOINT, fetchFn));
+		expect(calls).toHaveLength(1);
+	});
+
+	it('calls GitHub again at once when the profile login changes', async () => {
+		const { calls, fetchFn } = upstream(() => graphql(1, 1));
+		await githubStatsResponse(ENDPOINT, fetchFn);
+		t.githubUrl = 'https://github.com/someone-else';
+		await githubStatsResponse(ENDPOINT, fetchFn);
+		expect(calls).toHaveLength(2);
 	});
 });
 

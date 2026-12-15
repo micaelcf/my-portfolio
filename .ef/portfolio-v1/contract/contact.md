@@ -3,11 +3,12 @@
 ## Remote module `src/lib/remote/contact.remote.ts`
 
 ```ts
-export const contactToken = query(async () => issueToken());                 // non-ISR; called when the form scrolls into view
-export const sendContact = form(contactSchema, async (data, issue) => { … }); // valibot schema
+export const contactToken = command(() => issueToken());          // non-ISR; called when the form scrolls into view, refreshed while it stays open
+export const sendContact = form('unchecked', async (raw) => { … }); // validates contactSchema() inside runWithLocale(raw.locale)
 ```
 
-- The token comes from a remote `query`, **not** from the ISR-rendered HTML. A timestamp baked into cached HTML would be days old, which breaks Q14's server-signed fill-time check.
+- The token comes from a remote `command`, **not** from the ISR-rendered HTML. A timestamp baked into cached HTML would be days old, which breaks Q14's server-signed fill-time check. It is a `command` rather than a `query` because every call must mint a fresh token, and a `query` read can be answered from Kit's client cache with an old one.
+- `sendContact` is `'unchecked'` at the Kit level and runs `contactSchema()['~standard'].validate` itself, inside the locale of the hidden `locale` field: remote URLs carry no `/pt` prefix, so Kit-level validation would always answer in English. Issues are raised with `invalid(...)`; `rate_limited` becomes `invalid(rateLimitedMessage())`.
 - Token: `t = Date.now()`, `token = t + '.' + b64url(HMAC_sha256(k_contact_token, String(t)))`.
 
 ## Schema (valibot, in `#lib/contact/schema.svelte.ts` inside a function so messages translate)
@@ -30,9 +31,11 @@ export const sendContact = form(contactSchema, async (data, issue) => { … }); 
 1. honeypot non-empty                        → return { ok: true }  (no insert)
 2. verify token HMAC (timing-safe); age < 3 s or > 2 h or bad sig → return { ok: true }  (no insert)
 3. ipHash = HMAC_sha256(k_ip_hash, event.getClientAddress())
+   4–6 run in one transaction that first takes pg_advisory_xact_lock(hashtext('contact_message')),
+   so parallel submissions pass them one at a time; the lock is released on commit, before step 7
 4. count contact_message where ip_hash = ipHash and created_at > now() - 1h; ≥ 3 → invalid('rate_limited')  (visible: "too many messages, try later")
 5. insert contact_message (notified = false) → id
-6. dailyCount = count where created_at > now() - 24h
+6. dailyCount = count where created_at > now() - 24h (includes this message)
 7. if dailyCount ≤ 50 and getResend() configured:
      POST https://api.resend.com/emails { from: fromAddress, to: toAddress, reply_to: email,
        subject: `Portfolio contact — ${name}`, text: message + locale + admin link }

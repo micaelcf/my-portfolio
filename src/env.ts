@@ -7,9 +7,11 @@ export function parseEncryptionKey(value: string | undefined): string {
 	return value as string;
 }
 
-/** Numeric GitHub user id, kept as a string for comparison with `String(profile.id)`. */
+/** Positive GitHub user id, kept as a string for comparison with `String(profile.id)`. */
 export function parseGithubId(value: string | undefined): string {
-	if (!value || !/^\d+$/.test(value)) throw new Error('must be a numeric GitHub user id');
+	if (!value || !/^[1-9]\d*$/.test(value)) {
+		throw new Error('must be a positive numeric GitHub user id');
+	}
 	return value;
 }
 

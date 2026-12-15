@@ -41,7 +41,7 @@ Declare every variable in `src/env.ts` through `defineEnvVars`, and mirror it in
 | `ORIGIN`                                   | URL                                     | `https://micaelcf.tech` in prod. Revalidation targets this host |
 | `BETTER_AUTH_SECRET`                       | string ≥ 32                             | existing. Also the HKDF root for contact tokens and the IP hash |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | string                                  | OAuth app. Callback `{ORIGIN}/api/auth/callback/github`         |
-| `OWNER_GITHUB_ID`                          | `/^\d+$/` string                        | numeric GitHub user id, compared as a string                    |
+| `OWNER_GITHUB_ID`                          | `/^[1-9]\d*$/` string                   | positive GitHub user id, compared as a string                   |
 | `INTEGRATIONS_ENCRYPTION_KEY`              | base64 that decodes to exactly 32 bytes | AES-256-GCM master key                                          |
 | `BYPASS_TOKEN`                             | string ≥ 32                             | Vercel ISR. Must be set in the **build** env                    |
 

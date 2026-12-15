@@ -67,7 +67,7 @@ token = 'v1.' + b64url(iv) + '.' + b64url(tag) + '.' + b64url(ct)
 decrypt: split, check prefix 'v1', createDecipheriv(..., iv).setAuthTag(tag), update+final. Any failure → throw.
 ```
 
-- `secret_last4` = the last 4 characters of the plaintext. It is stored separately, and that is the **only** part of the key that ever reaches a load function or the client.
+- `secret_last4` = the last 4 characters of the plaintext when the key has 16 characters or more, else `''` (on a shorter key the last 4 would be a quarter or more of the secret). It is stored separately, and that is the **only** part of the key that ever reaches a load function or the client. A listed integration row always has a stored key, so `/admin/integrations` shows "Stored key" from the row's presence (`••••` or `••••<last4>`), never from `secret_last4` being non-empty.
 - `saveIntegration(kind, config, null)` keeps the existing ciphertext, so the "replace key" action is optional on edit.
 - `openai.baseUrl` must be an `https:` URL, or `http://localhost` / `http://127.0.0.1` when `dev`. Strip any trailing `/`.
 - Test connection: `GET {baseUrl}/models` with `Authorization: Bearer <key>`, a 10 s timeout, and the result reduced to `{ ok, status }`.
