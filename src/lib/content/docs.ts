@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { LOCALES, type Locale } from '#lib/i18n/locale.ts';
 
 export type { Locale } from '#lib/i18n/locale.ts';
 export { LOCALES } from '#lib/i18n/locale.ts';
@@ -50,6 +51,17 @@ export type CertificationDoc = {
 	credentialUrl: string | null;
 };
 export type SkillGroupDoc = { name: Localized<string>; skills: string[] };
+export type TestimonialDoc = {
+	author: string;
+	authorTitle: Localized<string>;
+	authorUrl: string | null;
+	relation: Localized<string>;
+	quote: Localized<string>;
+	/** The locale holding the author's own words; the other one is a translation. */
+	originalLocale: Locale;
+	avatar: MediaRef | null;
+	givenAt: YearMonth;
+};
 export type ProfileDoc = {
 	name: string;
 	headline: Localized<string>;
@@ -68,6 +80,7 @@ export type DocByKind = {
 	education: EducationDoc;
 	certification: CertificationDoc;
 	skill_group: SkillGroupDoc;
+	testimonial: TestimonialDoc;
 	profile: ProfileDoc;
 };
 export type EntryKind = keyof DocByKind;
@@ -129,6 +142,17 @@ const certificationSchema = v.object({
 
 const skillGroupSchema = v.object({ name: localized, skills: v.array(v.string()) });
 
+const testimonialSchema = v.object({
+	author: v.string(),
+	authorTitle: localized,
+	authorUrl: v.nullable(v.string()),
+	relation: localized,
+	quote: localized,
+	originalLocale: v.picklist(LOCALES),
+	avatar: v.nullable(mediaRef),
+	givenAt: yearMonth
+});
+
 const profileSchema = v.object({
 	name: v.string(),
 	headline: localized,
@@ -149,6 +173,7 @@ export const draftSchemas: { [K in EntryKind]: v.GenericSchema<DocByKind[K]> } =
 	education: educationSchema,
 	certification: certificationSchema,
 	skill_group: skillGroupSchema,
+	testimonial: testimonialSchema,
 	profile: profileSchema
 };
 
@@ -198,6 +223,16 @@ const emptyDocs: { [K in EntryKind]: () => DocByKind[K] } = {
 		credentialUrl: null
 	}),
 	skill_group: () => ({ name: emptyLocalized(), skills: [] }),
+	testimonial: () => ({
+		author: '',
+		authorTitle: emptyLocalized(),
+		authorUrl: null,
+		relation: emptyLocalized(),
+		quote: emptyLocalized(),
+		originalLocale: 'en',
+		avatar: null,
+		givenAt: ''
+	}),
 	profile: () => ({
 		name: '',
 		headline: emptyLocalized(),

@@ -22,6 +22,7 @@ export const entryKind = pgEnum('entry_kind', [
 	'education',
 	'certification',
 	'skill_group',
+	'testimonial',
 	'profile'
 ]);
 export const mediaKind = pgEnum('media_kind', ['image', 'pdf', 'og']);

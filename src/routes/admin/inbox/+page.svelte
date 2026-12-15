@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { listMessages } from '#lib/remote/admin-inbox.remote.ts';
+	import ArchiveIcon from '~icons/mingcute/archive-line';
+	import InboxIcon from '~icons/mingcute/inbox-line';
+	import MailXIcon from '~icons/mingcute/mail-x-line';
 
 	let archived = $state(false);
 	const messages = $derived(listMessages({ archived }));
@@ -16,17 +19,18 @@
 	<header class="flex flex-wrap items-end justify-between gap-4">
 		<h1 class="text-2xl font-semibold text-fg">Inbox</h1>
 		<div class="flex gap-1 rounded-full border border-border p-1" role="group" aria-label="Filter">
-			{#each [{ value: false, label: 'Inbox' }, { value: true, label: 'Archived' }] as filter (filter.label)}
+			{#each [{ value: false, label: 'Inbox', icon: InboxIcon }, { value: true, label: 'Archived', icon: ArchiveIcon }] as filter (filter.label)}
 				<button
 					type="button"
 					class={[
-						'rounded-full px-3 py-1 text-sm',
+						'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm',
 						archived === filter.value ? 'bg-surface-2 text-fg' : 'text-muted hover:text-fg'
 					]}
 					aria-pressed={archived === filter.value}
 					onclick={() => (archived = filter.value)}
 				>
-					{filter.label}
+					<filter.icon aria-hidden="true" />
+					<span>{filter.label}</span>
 				</button>
 			{/each}
 		</div>
@@ -53,9 +57,10 @@
 						<span class="truncate text-sm">{item.email}</span>
 						{#if !item.notified}
 							<span
-								class="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-fg"
+								class="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-fg"
 							>
-								email not sent
+								<MailXIcon aria-hidden="true" />
+								<span>email not sent</span>
 							</span>
 						{/if}
 						<time class="ml-auto text-xs font-normal text-muted" datetime={item.createdAt}>

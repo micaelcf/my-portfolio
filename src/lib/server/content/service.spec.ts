@@ -161,6 +161,12 @@ describe('content service', () => {
 			reason: 'incomplete',
 			missing: [{ path: 'companyLogo.assetId', locale: null }]
 		});
+		const testimonial = await draftEntry('testimonial');
+		expect(await publish(testimonial)).toEqual({
+			ok: false,
+			reason: 'incomplete',
+			missing: [{ path: 'avatar.assetId', locale: null }]
+		});
 	});
 
 	it('publish copies a complete draft into published, with publishedAt and slug', async () => {

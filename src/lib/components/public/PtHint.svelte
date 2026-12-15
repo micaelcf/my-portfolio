@@ -6,6 +6,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Locale } from '#lib/i18n/locale.ts';
+	import CloseIcon from '~icons/mingcute/close-line';
+	import TranslateIcon from '~icons/mingcute/translate-line';
 	import { pageHref, type PublicPage } from './links.ts';
 
 	let { locale, page }: { locale: Locale; page: PublicPage } = $props();
@@ -44,6 +46,7 @@
 		aria-label="Versão em português"
 		class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-border bg-surface p-3 pl-4 text-sm text-fg shadow-lg sm:inset-x-auto sm:right-6 sm:bottom-6"
 	>
+		<TranslateIcon aria-hidden="true" class="size-5 shrink-0 text-accent" />
 		<p class="flex-1">
 			Prefere ler em português?
 			<a
@@ -58,17 +61,7 @@
 			aria-label="Dispensar"
 			onclick={dismiss}
 		>
-			<svg
-				viewBox="0 0 24 24"
-				class="size-4"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				aria-hidden="true"
-			>
-				<path d="M6 6l12 12M18 6L6 18" />
-			</svg>
+			<CloseIcon aria-hidden="true" class="size-4" />
 		</button>
 	</aside>
 {/if}

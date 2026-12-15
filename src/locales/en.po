@@ -8,12 +8,6 @@ msgstr ""
 "Plural-Forms: nplurals=2\n"
 "X-Plurals-Order: one, other\n"
 
-#~ msgid "Portfolio under construction"
-#~ msgstr "Portfolio under construction"
-
-#~ msgid "Something good is on the way."
-#~ msgstr "Something good is on the way."
-
 #: src/lib/components/ui/ThemeToggle.svelte
 msgid "Switch to light theme"
 msgstr "Switch to light theme"
@@ -144,10 +138,6 @@ msgstr "Designed and built with SvelteKit."
 msgid "Skip to content"
 msgstr "Skip to content"
 
-#: src/lib/components/public/CursorToggle.svelte
-msgid "<0/> Ink cursor"
-msgstr "<0/> Ink cursor"
-
 #: src/lib/components/public/LocaleSwitch.svelte
 msgid "Language"
 msgstr "Language"
@@ -179,14 +169,6 @@ msgid "Contact"
 msgstr "Contact"
 
 #: src/routes/[[lang=lang]]/+page.svelte
-msgid "Full résumé →"
-msgstr "Full résumé →"
-
-#: src/routes/[[lang=lang]]/+page.svelte
-msgid "All projects →"
-msgstr "All projects →"
-
-#: src/routes/[[lang=lang]]/+page.svelte
 msgid "Let's build something."
 msgstr "Let's build something."
 
@@ -205,18 +187,6 @@ msgstr "Email address copied to the clipboard."
 #: src/lib/components/public/ContactLinks.svelte
 msgid "Could not copy. Select the address instead."
 msgstr "Could not copy. Select the address instead."
-
-#: src/lib/components/public/ContactLinks.svelte
-#: src/lib/components/public/HomeAside.svelte
-#: src/lib/components/public/ResumePage.svelte
-msgid "LinkedIn ↗"
-msgstr "LinkedIn ↗"
-
-#: src/lib/components/public/ContactLinks.svelte
-#: src/lib/components/public/HomeAside.svelte
-#: src/lib/components/public/ResumePage.svelte
-msgid "GitHub ↗"
-msgstr "GitHub ↗"
 
 #: src/lib/components/public/Period.svelte
 msgid "Present"
@@ -239,9 +209,8 @@ msgstr "On-site"
 msgid "Hi, I'm {0}."
 msgstr "Hi, I'm {0}."
 
-#: src/lib/components/public/Hero.svelte
-msgid "See the work <0/>"
-msgstr "See the work <0/>"
+#~ msgid "See the work <0/>"
+#~ msgstr "See the work <0/>"
 
 #: src/lib/components/public/Hero.svelte
 msgid "Get in touch"
@@ -305,24 +274,12 @@ msgid "Stack"
 msgstr "Stack"
 
 #: src/lib/components/public/ProjectPage.svelte
-msgid "Live site ↗"
-msgstr "Live site ↗"
-
-#: src/lib/components/public/ProjectPage.svelte
-msgid "Source code ↗"
-msgstr "Source code ↗"
-
-#: src/lib/components/public/ProjectPage.svelte
 msgid "This work is under NDA, so names and details are anonymized and there are no public links."
 msgstr "This work is under NDA, so names and details are anonymized and there are no public links."
 
 #: src/lib/components/public/ResumeEducation.svelte
 msgid "Education"
 msgstr "Education"
-
-#: src/lib/components/public/ResumeCertifications.svelte
-msgid "View credential ↗"
-msgstr "View credential ↗"
 
 #: src/lib/components/public/ResumeCertifications.svelte
 msgid "Certifications"
@@ -346,10 +303,6 @@ msgstr "No projects published yet."
 msgid "Résumé · {0}"
 msgstr "Résumé · {0}"
 
-#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
-msgid "<0/>All projects"
-msgstr "<0/>All projects"
-
 #: src/lib/components/public/ContactForm.svelte
 msgid "The contact form needs JavaScript. Please write to me using the email address above."
 msgstr "The contact form needs JavaScript. Please write to me using the email address above."
@@ -361,3 +314,62 @@ msgstr "Hi, I'm <0/>."
 #: src/lib/components/public/ResumePage.svelte
 msgid "Download PDF"
 msgstr "Download PDF"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Full résumé"
+msgstr "Full résumé"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "All projects"
+msgstr "All projects"
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "LinkedIn"
+msgstr "LinkedIn"
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "GitHub"
+msgstr "GitHub"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Live site"
+msgstr "Live site"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Source code"
+msgstr "Source code"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "View credential"
+msgstr "View credential"
+
+#: src/lib/components/public/CursorToggle.svelte
+msgid "Blob cursor"
+msgstr "Blob cursor"
+
+#: src/lib/components/public/Testimonials.svelte
+msgid "Translated from Portuguese"
+msgstr "Translated from Portuguese"
+
+#: src/lib/components/public/Testimonials.svelte
+msgid "Translated from English"
+msgstr "Translated from English"
+
+#. 0: vm.author
+#: src/lib/components/public/Testimonials.svelte
+msgid "{0} on LinkedIn"
+msgstr "{0} on LinkedIn"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "What people say"
+msgstr "What people say"
+
+#: src/lib/components/public/Hero.svelte
+msgid "See the work"
+msgstr "See the work"

@@ -1,6 +1,8 @@
 <!-- Résumé certifications section, from view models only (rendered by ResumePage and the editor preview). -->
 <script lang="ts">
 	import type { CertificationVM } from '#lib/content/view-models.ts';
+	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
+	import CertificateIcon from '~icons/mingcute/certificate-line';
 
 	let { items }: { items: CertificationVM[] } = $props();
 
@@ -9,8 +11,11 @@
 </script>
 
 <section aria-labelledby={headingId} data-resume-section="certifications">
-	<h2 id={headingId} class="mb-5 font-mono text-xs tracking-[0.14em] text-faint uppercase">
-		Certifications
+	<h2
+		id={headingId}
+		class="mb-5 flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-faint uppercase"
+	>
+		<CertificateIcon aria-hidden="true" /><span>Certifications</span>
 	</h2>
 	<ul class="grid gap-5">
 		{#each items as cert, i (i)}
@@ -26,10 +31,10 @@
 					<p class="text-sm text-muted">{cert.issuer}</p>
 					{#if cert.credentialUrl}
 						<a
-							class="text-sm text-accent underline-offset-4 hover:underline"
+							class="inline-flex items-center gap-1 justify-self-start text-sm text-accent underline-offset-4 hover:underline"
 							href={cert.credentialUrl}
 							rel="external noopener noreferrer"
-							target="_blank">View credential ↗</a
+							target="_blank"><span>View credential</span><ArrowRightUpIcon aria-hidden="true" /></a
 						>
 					{/if}
 				</div>

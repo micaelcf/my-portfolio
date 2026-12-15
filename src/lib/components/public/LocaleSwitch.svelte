@@ -1,6 +1,7 @@
 <!-- EN / PT switcher: the same page in the other locale (Q7: every published item exists in both). -->
 <script lang="ts">
 	import type { Locale } from '#lib/i18n/locale.ts';
+	import TranslateIcon from '~icons/mingcute/translate-line';
 	import { pageHref, type PublicPage } from './links.ts';
 
 	let { locale, page }: { locale: Locale; page: PublicPage } = $props();
@@ -16,6 +17,7 @@
 	data-locale-switch
 	class="flex items-center rounded-full border border-border p-0.5 font-mono text-xs"
 >
+	<TranslateIcon aria-hidden="true" class="mx-1.5 text-muted" />
 	{#each options as option (option.locale)}
 		<a
 			href={option.href}

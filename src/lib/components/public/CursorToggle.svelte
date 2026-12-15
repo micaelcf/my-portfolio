@@ -1,7 +1,9 @@
-<!-- Ink cursor on/off (RF-007). Shown only for a fine pointer, where the cursor can exist. -->
+<!-- Blob cursor on/off (RF-007). Shown only for a fine pointer, where the cursor can exist. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { cursorEnabled, setCursorEnabled } from '#lib/motion/cursor.ts';
+	import CursorFillIcon from '~icons/mingcute/cursor-fill';
+	import CursorIcon from '~icons/mingcute/cursor-line';
 
 	let enabled = $state(true);
 
@@ -22,7 +24,10 @@
 	aria-pressed={enabled}
 	onclick={toggle}
 >
-	<span class={['size-2 rounded-full', enabled ? 'bg-accent' : 'bg-border']} aria-hidden="true"
-	></span>
-	Ink cursor
+	{#if enabled}
+		<CursorFillIcon aria-hidden="true" class="text-accent" />
+	{:else}
+		<CursorIcon aria-hidden="true" />
+	{/if}
+	<span>Blob cursor</span>
 </button>

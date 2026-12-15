@@ -11,6 +11,7 @@
 	import type { Locale, MediaRef } from '#lib/content/docs.ts';
 	import type { MediaResolver } from '#lib/content/view-models.ts';
 	import { resolveMedia } from '#lib/remote/admin-content.remote.ts';
+	import EyeIcon from '~icons/mingcute/eye-line';
 	import '../../../locales/main.loader.svelte.js';
 
 	interface Props {
@@ -93,7 +94,9 @@
 	class="grid gap-3 rounded-lg border border-border bg-surface p-4"
 >
 	<div class="flex items-center justify-between gap-2">
-		<h2 id="preview-heading" class="text-sm font-semibold text-fg">Live preview</h2>
+		<h2 id="preview-heading" class="flex items-center gap-2 text-sm font-semibold text-fg">
+			<EyeIcon aria-hidden="true" /><span>Live preview</span>
+		</h2>
 		<div role="group" aria-label="Preview locale" class="flex gap-1">
 			{#each LOCALES as option (option.locale)}
 				<button

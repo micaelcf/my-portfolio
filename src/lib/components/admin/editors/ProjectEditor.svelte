@@ -4,6 +4,9 @@
 	import type { ExperienceDoc, ProjectDoc } from '#lib/content/docs.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
+	import AddIcon from '~icons/mingcute/add-line';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
+	import CloseIcon from '~icons/mingcute/close-line';
 	import EntryEditor from '../EntryEditor.svelte';
 	import GalleryField from '../GalleryField.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
@@ -56,7 +59,11 @@
 	title={doc.title.en || doc.slug || 'Untitled project'}
 >
 	{#snippet back()}
-		<a href={resolve('/admin/projects')} class="text-sm text-muted hover:text-fg">← Projects</a>
+		<a
+			href={resolve('/admin/projects')}
+			class="inline-flex items-center gap-1.5 justify-self-start text-sm text-muted hover:text-fg"
+			><ArrowLeftIcon aria-hidden="true" /><span>Projects</span></a
+		>
 	{/snippet}
 
 	<section class={section} aria-labelledby="project-basics">
@@ -147,7 +154,9 @@
 					<Button
 						variant="ghost"
 						size="sm"
-						onclick={() => (doc.metrics = doc.metrics.filter((_, j) => j !== i))}>Remove</Button
+						aria-label={`Remove metric ${i + 1}`}
+						onclick={() => (doc.metrics = doc.metrics.filter((_, j) => j !== i))}
+						><CloseIcon aria-hidden="true" /><span>Remove</span></Button
 					>
 				</div>
 			</div>
@@ -157,7 +166,7 @@
 			size="sm"
 			class="self-start"
 			onclick={() => doc.metrics.push({ label: { en: '', 'pt-BR': '' }, value: '' })}
-			>Add metric</Button
+			><AddIcon aria-hidden="true" /><span>Add metric</span></Button
 		>
 	</section>
 

@@ -10,6 +10,12 @@
 		saveResend,
 		testConnection
 	} from '#lib/remote/admin-integrations.remote.ts';
+	import CheckCircleIcon from '~icons/mingcute/check-circle-line';
+	import CloseCircleIcon from '~icons/mingcute/close-circle-line';
+	import LinkIcon from '~icons/mingcute/link-line';
+	import MailIcon from '~icons/mingcute/mail-line';
+	import SaveIcon from '~icons/mingcute/save-line';
+	import SparklesIcon from '~icons/mingcute/sparkles-line';
 
 	type Kind = 'openai' | 'resend';
 
@@ -94,11 +100,23 @@
 			disabled={!configured || testing !== null}
 			onclick={() => test(kind)}
 		>
-			{testing === kind ? 'Testing…' : 'Test connection'}
+			<LinkIcon aria-hidden="true" />
+			<span>{testing === kind ? 'Testing…' : 'Test connection'}</span>
 		</Button>
 		{#if result}
-			<p role="status" class={['text-sm', result.ok ? 'text-accent-2' : 'text-red-500']}>
-				{result.ok ? 'Connected' : 'Failed'} · status {result.status}
+			<p
+				role="status"
+				class={[
+					'inline-flex items-center gap-1.5 text-sm',
+					result.ok ? 'text-accent-2' : 'text-red-500'
+				]}
+			>
+				{#if result.ok}
+					<CheckCircleIcon aria-hidden="true" />
+				{:else}
+					<CloseCircleIcon aria-hidden="true" />
+				{/if}
+				<span>{result.ok ? 'Connected' : 'Failed'} · status {result.status}</span>
 			</p>
 		{/if}
 	</div>
@@ -116,8 +134,9 @@
 		class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5"
 		aria-labelledby="openai-title"
 	>
-		<h2 id="openai-title" class="text-lg font-semibold text-fg">
-			OpenAI-compatible (AI translate)
+		<h2 id="openai-title" class="flex items-center gap-2 text-lg font-semibold text-fg">
+			<SparklesIcon aria-hidden="true" />
+			<span>OpenAI-compatible (AI translate)</span>
 		</h2>
 		<form {...saveOpenAI.enhance(enhanced('openai'))} class="flex flex-col gap-4">
 			<div class="flex flex-col gap-1.5">
@@ -143,7 +162,9 @@
 				{/each}
 			</div>
 			{@render keyField(saveOpenAI.fields._apiKey, openai?.secretLast4, 'openai-key')}
-			<Button type="submit" class="self-start" disabled={!!saveOpenAI.pending}>Save</Button>
+			<Button type="submit" class="self-start" disabled={!!saveOpenAI.pending}
+				><SaveIcon aria-hidden="true" /><span>Save</span></Button
+			>
 		</form>
 		{@render testRow('openai', !!openai)}
 	</section>
@@ -152,7 +173,10 @@
 		class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5"
 		aria-labelledby="resend-title"
 	>
-		<h2 id="resend-title" class="text-lg font-semibold text-fg">Resend (contact emails)</h2>
+		<h2 id="resend-title" class="flex items-center gap-2 text-lg font-semibold text-fg">
+			<MailIcon aria-hidden="true" />
+			<span>Resend (contact emails)</span>
+		</h2>
 		<form {...saveResend.enhance(enhanced('resend'))} class="flex flex-col gap-4">
 			<div class="flex flex-col gap-1.5">
 				<Label for="resend-from">From address</Label>
@@ -177,7 +201,9 @@
 				{/each}
 			</div>
 			{@render keyField(saveResend.fields._apiKey, resend?.secretLast4, 'resend-key')}
-			<Button type="submit" class="self-start" disabled={!!saveResend.pending}>Save</Button>
+			<Button type="submit" class="self-start" disabled={!!saveResend.pending}
+				><SaveIcon aria-hidden="true" /><span>Save</span></Button
+			>
 		</form>
 		{@render testRow('resend', !!resend)}
 	</section>

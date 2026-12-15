@@ -12,7 +12,7 @@ Source: UiMotionLibs scout report (npm, motion.svelte.page docs, Kit 3 local sou
 - **Use named imports only**: `import { MotionDiv, MotionSpan, AnimatePresence } from '@humanspeak/svelte-motion'`. `motion.<tag>` is banned because it pulls in 170+ wrappers.
 - **`LazyMotion` does not reduce bundle size** in this library (`docs/lazy-motion.md`), so don't use it for size.
 - `svelteMotionOptimize` (Vite plugin) only goes in if the S-spike build shows named imports don't tree-shake under Rolldown.
-- Heavy effects are separate dynamic chunks loaded after `requestIdleCallback`: the hero goo satellites, the letter spring, the dock controller and the cursor. **No WebGL and no `three`**: every goo effect is an SVG `feGaussianBlur` + `feColorMatrix` filter over a bounded area (P2).
+- Heavy effects are separate dynamic chunks loaded after `requestIdleCallback`: the living-blob physics, the letter spring, the dock controller and the cursor. **Amended 2026-12-15 (owner request):** the cursor is the React Bits BlobCursor ported with full prop parity, which needs `three` (WebGL). It is the only `three` user and lives in its own after-idle chunk (`SiteBlobCursor`, about 151 KB gzip), so it never counts toward first-load JS. The portrait blob stays SVG.
 
 ## Reduced motion
 
@@ -57,17 +57,17 @@ The prototype fixes structure and hierarchy. Visual treatment and motion follow 
 
 ## Signature moments (Q17 as amended by P2)
 
-| Moment                                                                                | Chunk                         | Mounts when                                               | Never when                                                                                       |
-| ------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Goo portrait: blob `border-radius` wobble plus SVG-goo satellites chasing the pointer | dynamic, after idle           | home hero visible                                         | reduced motion (static circle portrait, satellites frozen)                                       |
-| Letter spring on the name (subtle; it must never impair reading the name)             | dynamic, after idle           | `(pointer: fine)`                                         | touch, reduced motion, while the dock is mid-transition                                          |
-| Portrait dock (hero → split)                                                          | dynamic, after idle           | home page                                                 | reduced motion → no interpolation: portrait shown in the hero and in the dock without travelling |
-| Card → case-study morph                                                               | none (CSS + View Transitions) | navigation between them                                   | reduced motion, unsupported browser                                                              |
-| Ink cursor                                                                            | dynamic, after idle           | `(pointer: fine)` and not `localStorage.cursor === 'off'` | touch, reduced motion, `/admin/**`                                                               |
+| Moment                                                                                                                                                                                                               | Chunk                         | Mounts when                                               | Never when                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Living blob portrait (`LivingBlob` + `living-blob.ts`): an SVG clip path from 14 spring-driven radial points with slow noise breathing; it bulges toward a near pointer, jiggles on fast moves and squashes on press | dynamic, after idle           | home hero visible                                         | reduced motion (static blob, no rAF)                                                             |
+| Letter spring on the name (subtle; it must never impair reading the name)                                                                                                                                            | dynamic, after idle           | `(pointer: fine)`                                         | touch, reduced motion, while the dock is mid-transition                                          |
+| Portrait dock (hero → split)                                                                                                                                                                                         | dynamic, after idle           | home page                                                 | reduced motion → no interpolation: portrait shown in the hero and in the dock without travelling |
+| Card → case-study morph                                                                                                                                                                                              | none (CSS + View Transitions) | navigation between them                                   | reduced motion, unsupported browser                                                              |
+| Blob cursor (`SiteBlobCursor` → `BlobCursor`, material `ink`, colour `--accent`)                                                                                                                                     | dynamic, after idle           | `(pointer: fine)` and not `localStorage.cursor === 'off'` | touch, reduced motion, `/admin/**`                                                               |
 
-- The SVG goo filter is limited to the hero's bounding box (and the portrait stage) and never covers the full viewport.
+- The blob cursor renders in one fixed, full-viewport, `pointer-events: none` WebGL layer; its rAF loop sleeps when the blob is calm and the pointer is away.
 - Letter spring accessibility: the `<h1>` carries `aria-label` with the full greeting, and the per-letter spans are `aria-hidden="true"`. Letters are server-rendered fully visible (no hidden `initial`, per the LCP rule above).
-- The cursor is active only over `[data-cursor-zone]` (hero, section headings) and fades out over text, links and inputs. It never sets `cursor: none`.
+- The blob cursor follows the pointer site-wide on public pages and hides the native cursor (`hideCursor`, set on `<html>`); links and buttons keep their pointer, and `input`, `textarea`, `select` and `[contenteditable]` keep a visible caret cursor. Over interactive elements the blob grows; a press splashes droplets.
 - Pause `requestAnimationFrame` on `visibilitychange` (hidden) and when the hero leaves the viewport (IntersectionObserver).
 
 ## Dock (P2): constraints, not choreography
@@ -75,7 +75,7 @@ The prototype fixes structure and hierarchy. Visual treatment and motion follow 
 Binding constraints (these come from Q9, Q17 and the a11y floor, not from the prototype):
 
 - The hero and dock slots both reserve their size, and the portrait is server-rendered positioned over the hero slot. Docking must never shift layout (it counts toward the CLS < 0.05 budget).
-- Scroll-linked, passive listeners, rAF-throttled. Animate compositor-only properties (`transform`, `opacity`). The goo shape settles to a circle when docked.
+- Scroll-linked, passive listeners, rAF-throttled. Animate compositor-only properties (`transform`, `opacity`). The living blob settles to a calm circle when docked.
 - **No re-parenting of Svelte-owned nodes.** The hero and dock slots are empty, fixed-size placeholders. The travelling portrait is rendered once by the component, and a controller positions it with `transform` computed from the two slot rects. Without JS, the portrait renders statically over the hero slot through CSS.
 - Hero portrait: a processed media-library asset (`MediaResolver` srcset, AVIF/WebP) with an explicit intrinsic size and aspect ratio. It is the likely LCP element, so it loads eagerly with `fetchpriority="high"`. The same asset is used for the blob and for the docked circle.
 - It lands exactly on the dock slot at every viewport width, including the collapsed mobile top bar.

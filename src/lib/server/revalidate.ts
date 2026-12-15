@@ -60,6 +60,9 @@ export function pathsFor(change: Change): string[] {
 		case 'profile':
 			base.push('/projects', '/resume', ...projectPages);
 			break;
+		case 'testimonial':
+			// Only the home page shows testimonials.
+			break;
 	}
 	const paths = localizedPages(base);
 	if (change.kind === 'project' || change.kind === 'profile') paths.push('/sitemap.xml');

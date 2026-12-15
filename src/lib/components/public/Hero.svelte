@@ -1,6 +1,6 @@
 <!--
 	Home hero (P2 H1): availability pill, the greeting with a letter spring on the name, headline,
-	CTAs, and the goo portrait over a fixed-size slot (the dock controller moves it with `transform`
+	CTAs, and the living blob portrait over a fixed-size slot (the dock controller moves it with `transform`
 	only, so docking never shifts layout). The Now strip forms its bottom edge.
 -->
 <script lang="ts">
@@ -14,6 +14,8 @@
 	import NowStrip from './NowStrip.svelte';
 	import Portrait from './Portrait.svelte';
 	import { whenIdle } from './idle.ts';
+	import ArrowDownIcon from '~icons/mingcute/arrow-down-line';
+	import MailIcon from '~icons/mingcute/mail-line';
 
 	interface Props {
 		vm: HomeVM;
@@ -81,9 +83,13 @@
 			</p>
 			<div class="flex flex-wrap gap-3">
 				<a href="#work" class={buttonClasses('primary', 'lg')} use:magnetic>
-					See the work <span aria-hidden="true">→</span>
+					<span>See the work</span>
+					<ArrowDownIcon aria-hidden="true" />
 				</a>
-				<a href="#contact" class={buttonClasses('secondary', 'lg')} use:magnetic>Get in touch</a>
+				<a href="#contact" class={buttonClasses('secondary', 'lg')} use:magnetic>
+					<MailIcon aria-hidden="true" />
+					<span>Get in touch</span>
+				</a>
 			</div>
 		</div>
 

@@ -14,6 +14,11 @@
 		markRead,
 		setArchived
 	} from '#lib/remote/admin-inbox.remote.ts';
+	import ArchiveIcon from '~icons/mingcute/archive-line';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
+	import DeleteIcon from '~icons/mingcute/delete-2-line';
+	import MailSendIcon from '~icons/mingcute/mail-send-line';
+	import UnarchiveIcon from '~icons/mingcute/unarchive-line';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -68,7 +73,10 @@
 </svelte:head>
 
 <article class="flex max-w-3xl flex-col gap-6">
-	<a class="text-sm text-muted hover:text-fg" href={resolve('/admin/inbox')}>← Back to inbox</a>
+	<a
+		class="inline-flex items-center gap-1.5 self-start text-sm text-muted hover:text-fg"
+		href={resolve('/admin/inbox')}><ArrowLeftIcon aria-hidden="true" /><span>Back to inbox</span></a
+	>
 
 	<header class="flex flex-col gap-2">
 		<h1 class="text-2xl font-semibold text-fg">{message.name}</h1>
@@ -96,12 +104,22 @@
 			href={`mailto:${message.email}?subject=${encodeURIComponent('Re: your message')}`}
 			size="sm"
 		>
-			Reply by email
+			<MailSendIcon aria-hidden="true" />
+			<span>Reply by email</span>
 		</Button>
 		<Button variant="secondary" size="sm" onclick={toggleArchived}>
-			{message.archived ? 'Unarchive' : 'Archive'}
+			{#if message.archived}
+				<UnarchiveIcon aria-hidden="true" />
+				<span>Unarchive</span>
+			{:else}
+				<ArchiveIcon aria-hidden="true" />
+				<span>Archive</span>
+			{/if}
 		</Button>
-		<Button variant="secondary" size="sm" onclick={() => (confirmingDelete = true)}>Delete</Button>
+		<Button variant="secondary" size="sm" onclick={() => (confirmingDelete = true)}>
+			<DeleteIcon aria-hidden="true" />
+			<span>Delete</span>
+		</Button>
 	</div>
 </article>
 

@@ -119,6 +119,7 @@
 						experiences: home.experiences,
 						featured: [],
 						skills: [],
+						testimonials: [],
 						resumeLocales: home.resumeLocales
 					},
 					locale,

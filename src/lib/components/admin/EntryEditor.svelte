@@ -15,6 +15,10 @@
 		saveEntry,
 		unpublishEntry
 	} from '#lib/remote/admin-content.remote.ts';
+	import Back2Icon from '~icons/mingcute/back-2-line';
+	import EyeOffIcon from '~icons/mingcute/eye-off-line';
+	import SaveIcon from '~icons/mingcute/save-line';
+	import SendIcon from '~icons/mingcute/send-plane-line';
 	import { changedPaths, formatMissing } from './doc-diff.ts';
 	import { LIST_TOAST_MS, notifyLinkedProjects, notifyRevalidated } from './notify.ts';
 
@@ -200,13 +204,16 @@
 
 		<div class="flex flex-wrap gap-2">
 			<Button variant="secondary" disabled={busy !== null} onclick={save}
-				>{busy === 'save' ? 'Saving…' : 'Save'}</Button
+				><SaveIcon aria-hidden="true" /><span>{busy === 'save' ? 'Saving…' : 'Save'}</span></Button
 			>
 			<Button disabled={busy !== null} onclick={publish}
-				>{busy === 'publish' ? 'Publishing…' : 'Publish'}</Button
+				><SendIcon aria-hidden="true" /><span>{busy === 'publish' ? 'Publishing…' : 'Publish'}</span
+				></Button
 			>
 			{#if published !== null}
-				<Button variant="ghost" disabled={busy !== null} onclick={unpublish}>Unpublish</Button>
+				<Button variant="ghost" disabled={busy !== null} onclick={unpublish}
+					><EyeOffIcon aria-hidden="true" /><span>Unpublish</span></Button
+				>
 			{/if}
 		</div>
 	</header>
@@ -234,7 +241,7 @@
 						variant="ghost"
 						size="sm"
 						disabled={busy !== null || published === null || diff?.length === 0}
-						onclick={discard}>Discard</Button
+						onclick={discard}><Back2Icon aria-hidden="true" /><span>Discard</span></Button
 					>
 				</div>
 				{#if diff === null}

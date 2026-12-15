@@ -3,6 +3,9 @@
 	import { untrack } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
+	import AddIcon from '~icons/mingcute/add-line';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
+	import CloseIcon from '~icons/mingcute/close-line';
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
 	import MediaField from '../MediaField.svelte';
@@ -35,8 +38,10 @@
 	title={doc.company || 'Untitled experience'}
 >
 	{#snippet back()}
-		<a href={resolve('/admin/experiences')} class="text-sm text-muted hover:text-fg"
-			>← Experiences</a
+		<a
+			href={resolve('/admin/experiences')}
+			class="inline-flex items-center gap-1.5 justify-self-start text-sm text-muted hover:text-fg"
+			><ArrowLeftIcon aria-hidden="true" /><span>Experiences</span></a
 		>
 	{/snippet}
 
@@ -80,7 +85,7 @@
 					size="sm"
 					class="self-start"
 					onclick={() => (doc.highlights = doc.highlights.filter((_, j) => j !== i))}
-					>Remove highlight {i + 1}</Button
+					><CloseIcon aria-hidden="true" /><span>Remove highlight {i + 1}</span></Button
 				>
 			</div>
 		{/each}
@@ -88,7 +93,8 @@
 			variant="secondary"
 			size="sm"
 			class="self-start"
-			onclick={() => doc.highlights.push({ en: '', 'pt-BR': '' })}>Add highlight</Button
+			onclick={() => doc.highlights.push({ en: '', 'pt-BR': '' })}
+			><AddIcon aria-hidden="true" /><span>Add highlight</span></Button
 		>
 	</section>
 

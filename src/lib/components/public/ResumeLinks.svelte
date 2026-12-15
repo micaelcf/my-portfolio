@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { track } from '#lib/analytics.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
+	import DownloadIcon from '~icons/mingcute/download-2-line';
 	import { resumePdfHref } from './links.ts';
 
 	let { locales, class: className }: { locales: Locale[]; class?: string } = $props();
@@ -14,9 +15,10 @@
 			hreflang={l}
 			type="application/pdf"
 			data-sveltekit-reload
-			class="rounded-md border border-border px-2 py-0.5 font-mono text-xs text-fg transition-colors duration-150 hover:border-accent hover:text-accent"
+			class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 font-mono text-xs text-fg transition-colors duration-150 hover:border-accent hover:text-accent"
 			onclick={() => track('resume_download', { locale: l })}
 		>
+			<DownloadIcon aria-hidden="true" />
 			<span aria-hidden="true">{l === 'pt-BR' ? 'PT' : 'EN'}</span>
 			<span class="sr-only"
 				>{l === 'pt-BR' ? 'Résumé in Portuguese (PDF)' : 'Résumé in English (PDF)'}</span

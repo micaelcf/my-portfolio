@@ -13,7 +13,8 @@ import { expect, test } from '../e2e/fixtures.ts';
 
 const profile = fixtureDoc('profile');
 const experience = fixtureDoc('experience');
-const SECTIONS = ['about', 'experience', 'work', 'toolkit', 'contact'];
+const testimonial = fixtureDoc('testimonial');
+const SECTIONS = ['about', 'experience', 'work', 'testimonials', 'toolkit', 'contact'];
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -253,6 +254,36 @@ test.describe('reduced motion', () => {
 			if (fraction === 0.3) expect(within1px(portrait, heroSlot)).toBe(true);
 		}
 	});
+});
+
+test('testimonials: the seeded quote with author, title, relation, LinkedIn and translation note per locale', async ({
+	page
+}) => {
+	// The seeded testimonial was written in pt-BR and has no avatar.
+	await page.goto('/');
+	const section = page.locator('section#testimonials');
+	await expect(section.getByRole('heading', { level: 2 })).toHaveText('What people say');
+	const tile = section.locator('[data-testimonial]');
+	await expect(tile).toHaveCount(1);
+	await expect(tile).toHaveAttribute('data-size', 'large');
+	await expect(tile.locator('blockquote')).toHaveText(testimonial.quote.en);
+	await expect(tile).toContainText(testimonial.author);
+	await expect(tile).toContainText(testimonial.authorTitle.en);
+	await expect(tile).toContainText(testimonial.relation.en);
+	await expect(tile.locator('[data-translated]')).toHaveText('Translated from Portuguese');
+	await expect(tile.locator('img')).toHaveCount(0);
+	await expect(tile.locator('figcaption > [aria-hidden="true"]')).toHaveText('JL');
+	await expect(
+		tile.getByRole('link', { name: `${testimonial.author} on LinkedIn` })
+	).toHaveAttribute('href', testimonial.authorUrl ?? '');
+	await expect(page.locator('[data-home-aside] nav a[href="#testimonials"]')).toHaveCount(1);
+
+	await page.goto('/pt');
+	const pt = page.locator('section#testimonials [data-testimonial]');
+	await expect(pt.locator('blockquote')).toHaveText(testimonial.quote['pt-BR']);
+	await expect(pt).toContainText(testimonial.authorTitle['pt-BR']);
+	await expect(pt).toContainText(testimonial.relation['pt-BR']);
+	await expect(pt.locator('[data-translated]')).toHaveCount(0);
 });
 
 test('now strip: current role and company, location, local time, résumé links', async ({

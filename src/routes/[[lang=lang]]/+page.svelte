@@ -1,5 +1,5 @@
 <!--
-	Home (P1/P2): goo-portrait hero → split view. The portrait docks into the left column (top bar
+	Home (P1/P2): living-blob portrait hero → split view. The portrait docks into the left column (top bar
 	on narrow screens) as the hero scrolls away; the index follows the section in view.
 -->
 <script lang="ts">
@@ -10,10 +10,12 @@
 	import HomeAside, { type SectionId } from '#lib/components/public/HomeAside.svelte';
 	import ProjectCard from '#lib/components/public/ProjectCard.svelte';
 	import Seo from '#lib/components/public/Seo.svelte';
+	import Testimonials from '#lib/components/public/Testimonials.svelte';
 	import Chip from '#lib/components/ui/Chip.svelte';
 	import { whenIdle } from '#lib/components/public/idle.ts';
 	import { pageHref, pagePath } from '#lib/components/public/links.ts';
 	import { personJsonLd } from '#lib/components/public/seo.ts';
+	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -25,6 +27,9 @@
 		{ id: 'about', label: 'About' },
 		{ id: 'experience', label: 'Experience' },
 		{ id: 'work', label: 'Work' },
+		...(vm.testimonials.length > 0
+			? [{ id: 'testimonials' as const, label: 'What people say' }]
+			: []),
 		{ id: 'toolkit', label: 'Toolkit' },
 		{ id: 'contact', label: 'Contact' }
 	]);
@@ -101,7 +106,7 @@
 	locale={data.locale}
 	page={{ route: 'home' }}
 	title={`${profile.name} · ${profile.headline}`}
-	description={profile.bio}
+	description={profile.bio[0] ?? profile.headline}
 	image={data.ogImage}
 	type="profile"
 	jsonLd={personJsonLd(profile, homeUrl, data.origin)}
@@ -120,7 +125,11 @@
 	>
 		<section id="about" aria-labelledby="about-title">
 			<h2 id="about-title" class="eyebrow" data-cursor-zone>About</h2>
-			<p class="max-w-2xl text-lg leading-relaxed text-pretty text-fg sm:text-xl">{profile.bio}</p>
+			<div class="grid max-w-2xl gap-4 text-lg leading-relaxed text-pretty text-fg sm:text-xl">
+				{#each profile.bio as paragraph, i (i)}
+					<p>{paragraph}</p>
+				{/each}
+			</div>
 		</section>
 
 		<section id="experience" aria-labelledby="experience-title">
@@ -132,8 +141,8 @@
 			</div>
 			<a
 				href={pageHref({ route: 'resume' }, data.locale)}
-				class="mt-6 inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline"
-				>Full résumé →</a
+				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+				><span>Full résumé</span><ArrowRightIcon aria-hidden="true" /></a
 			>
 		</section>
 
@@ -146,10 +155,17 @@
 			</div>
 			<a
 				href={pageHref({ route: 'projects' }, data.locale)}
-				class="mt-6 inline-flex text-sm font-medium text-accent underline-offset-4 hover:underline"
-				>All projects →</a
+				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+				><span>All projects</span><ArrowRightIcon aria-hidden="true" /></a
 			>
 		</section>
+
+		{#if vm.testimonials.length > 0}
+			<section id="testimonials" aria-labelledby="testimonials-title">
+				<h2 id="testimonials-title" class="eyebrow" data-cursor-zone>What people say</h2>
+				<Testimonials items={vm.testimonials} />
+			</section>
+		{/if}
 
 		<section id="toolkit" aria-labelledby="toolkit-title">
 			<h2 id="toolkit-title" class="eyebrow" data-cursor-zone>Toolkit</h2>

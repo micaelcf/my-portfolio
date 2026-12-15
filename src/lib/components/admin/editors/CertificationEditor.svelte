@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { emptyDoc } from '#lib/content/docs.ts';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
 	import PreviewPane from '../PreviewPane.svelte';
@@ -29,8 +30,10 @@
 	title={doc.name.en || doc.issuer || 'Untitled certification'}
 >
 	{#snippet back()}
-		<a href={resolve('/admin/certifications')} class="text-sm text-muted hover:text-fg"
-			>← Certifications</a
+		<a
+			href={resolve('/admin/certifications')}
+			class="inline-flex items-center gap-1.5 justify-self-start text-sm text-muted hover:text-fg"
+			><ArrowLeftIcon aria-hidden="true" /><span>Certifications</span></a
 		>
 	{/snippet}
 

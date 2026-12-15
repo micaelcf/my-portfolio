@@ -9,7 +9,8 @@ import {
 	type ExperienceDoc,
 	type MediaRef,
 	type ProfileDoc,
-	type ProjectDoc
+	type ProjectDoc,
+	type TestimonialDoc
 } from '#lib/content/docs.ts';
 import { publishedProjectSlugs } from '#lib/server/content/public.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -118,6 +119,7 @@ function mediaRefs(kind: EntryKind, doc: DocByKind[EntryKind]): [string, MediaRe
 	}
 	if (kind === 'experience') return [['companyLogo', (doc as ExperienceDoc).companyLogo]];
 	if (kind === 'profile') return [['avatar', (doc as ProfileDoc).avatar]];
+	if (kind === 'testimonial') return [['avatar', (doc as TestimonialDoc).avatar]];
 	return [];
 }
 

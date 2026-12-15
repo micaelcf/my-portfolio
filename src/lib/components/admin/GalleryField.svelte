@@ -3,6 +3,10 @@
 	import type { MediaRef } from '#lib/content/docs.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { resolveMedia } from '#lib/remote/admin-content.remote.ts';
+	import ArrowDownIcon from '~icons/mingcute/arrow-down-line';
+	import ArrowUpIcon from '~icons/mingcute/arrow-up-line';
+	import CloseIcon from '~icons/mingcute/close-line';
+	import ImagePlusIcon from '~icons/mingcute/image-plus-line';
 	import LocalizedField from './LocalizedField.svelte';
 	import MediaPicker from './MediaPicker.svelte';
 
@@ -37,20 +41,21 @@
 						size="sm"
 						aria-label={`Move image ${i + 1} up`}
 						disabled={i === 0}
-						onclick={() => move(i, i - 1)}>↑</Button
+						onclick={() => move(i, i - 1)}><ArrowUpIcon aria-hidden="true" /></Button
 					>
 					<Button
 						variant="ghost"
 						size="sm"
 						aria-label={`Move image ${i + 1} down`}
 						disabled={i === value.length - 1}
-						onclick={() => move(i, i + 1)}>↓</Button
+						onclick={() => move(i, i + 1)}><ArrowDownIcon aria-hidden="true" /></Button
 					>
 					<Button
 						variant="ghost"
 						size="sm"
 						aria-label={`Remove image ${i + 1}`}
-						onclick={() => (value = value.filter((_, j) => j !== i))}>Remove</Button
+						onclick={() => (value = value.filter((_, j) => j !== i))}
+						><CloseIcon aria-hidden="true" /><span>Remove</span></Button
 					>
 				</div>
 			</div>
@@ -62,7 +67,7 @@
 		</div>
 	{/each}
 	<Button variant="secondary" size="sm" class="self-start" onclick={() => (pickerOpen = true)}
-		>Add image</Button
+		><ImagePlusIcon aria-hidden="true" /><span>Add image</span></Button
 	>
 </fieldset>
 

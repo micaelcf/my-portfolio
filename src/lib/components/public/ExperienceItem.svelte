@@ -2,6 +2,7 @@
 <script lang="ts">
 	import type { ExperienceVM } from '#lib/content/view-models.ts';
 	import Chip from '#lib/components/ui/Chip.svelte';
+	import LocationIcon from '~icons/mingcute/location-line';
 	import Picture from './Picture.svelte';
 	import Period from './Period.svelte';
 	import { workModeLabel } from './labels.svelte.ts';
@@ -16,14 +17,22 @@
 	<div class="grid gap-2">
 		<h3 class="flex flex-wrap items-center gap-x-2 text-lg font-medium text-fg">
 			{#if vm.logo}
-				<Picture image={vm.logo} sizes="1.5rem" class="size-6 rounded object-contain" />
+				<!-- A light tile keeps dark and transparent logos readable in both themes. -->
+				<Picture
+					image={vm.logo}
+					sizes="1.75rem"
+					class="size-7 rounded-md bg-white object-contain p-0.5 ring-1 ring-border"
+				/>
 			{/if}
 			<span>{vm.title}</span>
 			<span aria-hidden="true" class="text-faint">·</span>
 			<span class="text-accent">{vm.company}</span>
 		</h3>
-		<p class="text-sm text-faint">
-			<span>{vm.location}</span> · <span>{workModeLabel(vm.workMode)}</span>
+		<p class="flex flex-wrap items-center gap-x-1.5 text-sm text-faint">
+			<LocationIcon aria-hidden="true" />
+			<span>{vm.location}</span>
+			<span aria-hidden="true">·</span>
+			<span>{workModeLabel(vm.workMode)}</span>
 		</p>
 		<p class="text-muted">{vm.summary}</p>
 		{#if vm.highlights.length > 0}

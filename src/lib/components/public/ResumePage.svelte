@@ -1,6 +1,13 @@
 <!-- Résumé, rendered from its view model only: profile, experience, education, certifications, skills. -->
 <script lang="ts">
 	import type { ResumeVM } from '#lib/content/view-models.ts';
+	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
+	import BriefcaseIcon from '~icons/mingcute/briefcase-line';
+	import DownloadIcon from '~icons/mingcute/download-2-line';
+	import GithubIcon from '~icons/mingcute/github-line';
+	import LinkedinIcon from '~icons/mingcute/linkedin-line';
+	import MailIcon from '~icons/mingcute/mail-line';
+	import LocationIcon from '~icons/mingcute/location-line';
 	import ExperienceItem from './ExperienceItem.svelte';
 	import ResumeCertifications from './ResumeCertifications.svelte';
 	import ResumeEducation from './ResumeEducation.svelte';
@@ -17,27 +24,38 @@
 		</h1>
 		<p class="max-w-2xl text-lg text-muted">{vm.profile.headline}</p>
 		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-faint">
-			<span>{vm.profile.location}</span>
-			<a
-				class="text-accent underline-offset-4 hover:underline"
-				href={`mailto:${vm.profile.email}`}
-				rel="external">{vm.profile.email}</a
+			<span class="inline-flex items-center gap-1.5"
+				><LocationIcon aria-hidden="true" /><span>{vm.profile.location}</span></span
 			>
 			<a
-				class="text-accent underline-offset-4 hover:underline"
+				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
+				href={`mailto:${vm.profile.email}`}
+				rel="external"><MailIcon aria-hidden="true" /><span>{vm.profile.email}</span></a
+			>
+			<a
+				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
 				href={vm.profile.githubUrl}
 				rel="external noopener noreferrer"
-				target="_blank">GitHub ↗</a
+				target="_blank"
+				><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
+					aria-hidden="true"
+					class="opacity-60"
+				/></a
 			>
 			<a
-				class="text-accent underline-offset-4 hover:underline"
+				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
 				href={vm.profile.linkedinUrl}
 				rel="external noopener noreferrer"
-				target="_blank">LinkedIn ↗</a
+				target="_blank"
+				><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon
+					aria-hidden="true"
+					class="opacity-60"
+				/></a
 			>
 		</p>
 		{#if vm.resumeLocales.length > 0}
 			<p class="flex flex-wrap items-center gap-2 text-sm text-muted" data-resume-downloads>
+				<DownloadIcon aria-hidden="true" />
 				<span>Download PDF</span>
 				<ResumeLinks locales={vm.resumeLocales} />
 			</p>
@@ -48,9 +66,9 @@
 		<section aria-labelledby="resume-experience" data-resume-section="experience">
 			<h2
 				id="resume-experience"
-				class="mb-5 font-mono text-xs tracking-[0.14em] text-faint uppercase"
+				class="mb-5 flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-faint uppercase"
 			>
-				Experience
+				<BriefcaseIcon aria-hidden="true" /><span>Experience</span>
 			</h2>
 			<div class="-mx-4 grid gap-2 sm:-mx-5">
 				{#each vm.experiences as experience, i (i)}

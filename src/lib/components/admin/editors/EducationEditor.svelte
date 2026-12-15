@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import { emptyDoc } from '#lib/content/docs.ts';
 	import type { EditorEntry } from '#lib/remote/admin-content.remote.ts';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
 	import PreviewPane from '../PreviewPane.svelte';
@@ -31,7 +32,11 @@
 	title={doc.institution || 'Untitled education'}
 >
 	{#snippet back()}
-		<a href={resolve('/admin/education')} class="text-sm text-muted hover:text-fg">← Education</a>
+		<a
+			href={resolve('/admin/education')}
+			class="inline-flex items-center gap-1.5 justify-self-start text-sm text-muted hover:text-fg"
+			><ArrowLeftIcon aria-hidden="true" /><span>Education</span></a
+		>
 	{/snippet}
 
 	<section class="grid gap-4 rounded-lg border border-border bg-surface p-5">

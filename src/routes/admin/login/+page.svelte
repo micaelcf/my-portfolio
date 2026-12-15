@@ -1,4 +1,5 @@
 <script lang="ts">
+	import GithubIcon from '~icons/mingcute/github-line';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -15,6 +16,7 @@
 		<p role="alert">{data.error}</p>
 	{/if}
 	<form method="POST">
-		<button type="submit">Sign in with GitHub</button>
+		<button type="submit"><GithubIcon aria-hidden="true" /> <span>Sign in with GitHub</span></button
+		>
 	</form>
 </main>

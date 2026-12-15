@@ -486,6 +486,75 @@ test('live preview skills: the public résumé skills section follows the draft 
 	expect(mutations.map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
 });
 
+test('testimonial: create, fill, preview and publish; the home page shows it @chromium', async ({
+	page,
+	context
+}) => {
+	await page.goto('/admin/testimonials', HYDRATED);
+	await page.getByRole('button', { name: 'New testimonial' }).click();
+	await page.waitForURL(/\/admin\/testimonials\/[0-9a-f-]{36}$/);
+	const id = page.url().split('/').at(-1) ?? '';
+	await expect(page.getByTestId('entry-status')).toHaveText('Never published');
+
+	const doc: DocByKind['testimonial'] = {
+		author: 'Marina Prado',
+		authorTitle: { en: 'Product manager', 'pt-BR': 'Gerente de produto' },
+		authorUrl: 'https://www.linkedin.com/in/marina-prado-e2e',
+		relation: {
+			en: 'Worked with Alex at Northwind',
+			'pt-BR': 'Trabalhou com o Alex na Northwind'
+		},
+		quote: {
+			en: 'He asked the question nobody else asked, and the release was better for it.',
+			'pt-BR': 'Ele fez a pergunta que ninguém fez, e a entrega ficou melhor por isso.'
+		},
+		originalLocale: 'pt-BR',
+		avatar: null,
+		givenAt: '2025-06'
+	};
+	await page.getByLabel('Author', { exact: true }).fill(doc.author);
+	await field(page, 'Author title', 'EN').fill(doc.authorTitle.en);
+	await field(page, 'Author title', 'pt-BR').fill(doc.authorTitle['pt-BR']);
+	await page.getByLabel('LinkedIn URL', { exact: true }).fill(doc.authorUrl ?? '');
+	await field(page, 'Relation', 'EN').fill(doc.relation.en);
+	await field(page, 'Relation', 'pt-BR').fill(doc.relation['pt-BR']);
+	await field(page, 'Quote', 'EN').fill(doc.quote.en);
+	await field(page, 'Quote', 'pt-BR').fill(doc.quote['pt-BR']);
+	await page.getByLabel('Original language', { exact: true }).selectOption('pt-BR');
+	await page.getByLabel('Given', { exact: true }).fill(doc.givenAt);
+	await expect(page.getByTestId('badge-en')).toHaveText('EN · complete');
+	await expect(page.getByTestId('badge-pt-BR')).toHaveText('pt-BR · complete');
+
+	const preview = page.getByTestId('preview');
+	await expect(preview.locator('blockquote')).toHaveText(doc.quote.en);
+	await expect(preview).toContainText('Translated from Portuguese');
+
+	await page.getByRole('button', { name: 'Publish', exact: true }).click();
+	await expect(toast(page, 'Published')).toBeVisible();
+	await expect(page.getByTestId('entry-status')).toHaveText('Published');
+	const [row] = await sql<{ published: DocByKind['testimonial'] | null }[]>`
+		select published from entry where id = ${id}`;
+	expect(row.published).toEqual(doc);
+
+	await page.goto('/admin/testimonials', HYDRATED);
+	await expect(page.getByRole('link', { name: doc.author })).toBeVisible();
+
+	const visitor = await context.newPage();
+	await visitor.goto('/');
+	const tile = visitor.locator('section#testimonials [data-testimonial]').filter({
+		hasText: doc.author
+	});
+	await expect(tile.locator('blockquote')).toHaveText(doc.quote.en);
+	await expect(tile.getByRole('link', { name: `${doc.author} on LinkedIn` })).toHaveAttribute(
+		'href',
+		doc.authorUrl ?? ''
+	);
+	await visitor.goto('/pt');
+	await expect(
+		visitor.locator('section#testimonials [data-testimonial]').filter({ hasText: doc.author })
+	).toContainText(doc.quote['pt-BR']);
+});
+
 test('linked projects: unpublishing an experience that published projects link is refused, naming them @chromium', async ({
 	page
 }) => {

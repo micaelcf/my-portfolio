@@ -181,6 +181,29 @@ describe('public reads', () => {
 		expect(portrait?.fallback).toBe(`/media/${avatar.hashes[3]}.webp`);
 	});
 
+	it('home data: published testimonials in position order, with their avatars; none when unpublished', async () => {
+		const avatar = await imageAsset('testimonial-avatar');
+		await entryOf('profile', { ...fixtureDoc('profile'), avatar: null });
+
+		const withAvatar = { ...fixtureDoc('testimonial'), author: 'Ana', avatar: ref(avatar.id) };
+		const plain = { ...fixtureDoc('testimonial'), author: 'Bruno', avatar: null };
+		const anaId = await entryOf('testimonial', withAvatar);
+		const brunoId = await entryOf('testimonial', plain);
+		await entryOf('testimonial', { ...plain, author: 'Draft only' }, false);
+		await db.update(entry).set({ position: 1 }).where(eq(entry.id, anaId));
+		await db.update(entry).set({ position: 0 }).where(eq(entry.id, brunoId));
+
+		const home = await getHomeData();
+		expect(home.testimonials).toEqual([plain, withAvatar]);
+		expect(home.mediaIndex[avatar.id]?.blobs.map((b) => b.hash).sort()).toEqual(
+			[...avatar.hashes].sort()
+		);
+
+		await unpublish(anaId);
+		await unpublish(brunoId);
+		expect((await getHomeData()).testimonials).toEqual([]);
+	});
+
 	it('og images: per-locale PNG paths of the published entry, null when unset or unpublished', async () => {
 		async function ogAsset(name: string) {
 			const [asset] = await db

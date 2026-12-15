@@ -1,0 +1,143 @@
+import { Color } from 'three';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vite-plus/test';
+import { render } from 'vitest-browser-svelte';
+import SiteBlobCursor from './SiteBlobCursor.svelte';
+import { setCursorEnabled } from './cursor.ts';
+import { emulateCoarsePointer, emulateReducedMotion, resetEmulation, sleep } from './testing.ts';
+
+vi.mock('#lib/analytics.ts', () => ({ track: vi.fn<() => void>() }));
+
+const DARK_ACCENT = '#bef264';
+const LIGHT_ACCENT = '#4d7c0f';
+
+const layer = () => document.querySelector<HTMLElement>('[data-blob-cursor-layer]');
+const html = document.documentElement;
+
+/** Lets media-query listeners and effects settle before asserting absence. */
+const settle = () => sleep(100);
+
+const tokens = document.createElement('style');
+
+beforeAll(() => {
+	tokens.textContent = `:root { --accent: ${DARK_ACCENT}; } [data-theme='light'] { --accent: ${LIGHT_ACCENT}; }`;
+	document.head.append(tokens);
+});
+
+afterAll(() => tokens.remove());
+
+beforeEach(() => {
+	localStorage.removeItem('cursor');
+});
+
+afterEach(async () => {
+	localStorage.removeItem('cursor');
+	delete html.dataset.theme;
+	vi.restoreAllMocks();
+	await resetEmulation();
+});
+
+describe('SiteBlobCursor mounting', () => {
+	it('renders a fixed full-viewport layer that hides the native cursor', async () => {
+		const { unmount } = await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		const style = getComputedStyle(layer()!);
+		expect(style.position).toBe('fixed');
+		expect(style.pointerEvents).toBe('none');
+		expect(style.zIndex).toBe('60');
+		expect(layer()!.querySelector('.blob-cursor > canvas')).not.toBeNull();
+		expect(html.style.cursor).toBe('none');
+		expect(html.hasAttribute('data-blob-cursor')).toBe(true);
+
+		await unmount();
+		expect(html.style.cursor).toBe('');
+		expect(html.hasAttribute('data-blob-cursor')).toBe(false);
+	});
+
+	it('keeps a native cursor over text fields while mounted', async () => {
+		const field = document.createElement('input');
+		document.body.append(field);
+		try {
+			await render(SiteBlobCursor, { pathname: '/' });
+			await expect.poll(layer).not.toBeNull();
+			expect(getComputedStyle(document.body).cursor).toBe('none');
+			expect(getComputedStyle(field).cursor).toBe('auto');
+		} finally {
+			field.remove();
+		}
+	});
+
+	it('renders on public paths that merely start with "admin"', async () => {
+		await render(SiteBlobCursor, { pathname: '/administrator' });
+		await expect.poll(layer).not.toBeNull();
+	});
+
+	it('does not render under (pointer: coarse)', async () => {
+		await emulateCoarsePointer(true);
+		await render(SiteBlobCursor, { pathname: '/' });
+		await settle();
+		expect(layer()).toBeNull();
+		expect(html.style.cursor).toBe('');
+	});
+
+	it('does not render under reduced motion', async () => {
+		await emulateReducedMotion(true);
+		await render(SiteBlobCursor, { pathname: '/' });
+		await settle();
+		expect(layer()).toBeNull();
+	});
+
+	it("does not render when localStorage.cursor === 'off'", async () => {
+		localStorage.setItem('cursor', 'off');
+		await render(SiteBlobCursor, { pathname: '/' });
+		await settle();
+		expect(layer()).toBeNull();
+	});
+
+	it.each(['/admin', '/admin/projects', '/admin/projects/42'])(
+		'does not render on %s',
+		async (pathname) => {
+			await render(SiteBlobCursor, { pathname });
+			await settle();
+			expect(layer()).toBeNull();
+		}
+	);
+
+	it('unmounts when the cursor preference is switched off, and returns when switched on', async () => {
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		setCursorEnabled(false);
+		await expect.poll(layer).toBeNull();
+		expect(html.style.cursor).toBe('');
+		setCursorEnabled(true);
+		await expect.poll(layer).not.toBeNull();
+	});
+
+	it('unmounts when reduced motion turns on after mount', async () => {
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(layer).not.toBeNull();
+		await emulateReducedMotion(true);
+		await expect.poll(layer).toBeNull();
+	});
+});
+
+describe('SiteBlobCursor color', () => {
+	it('paints with --accent and follows a theme flip', async () => {
+		const tint = vi.spyOn(Color.prototype, 'set');
+		const painted = () => tint.mock.calls.map(([value]) => value);
+		await render(SiteBlobCursor, { pathname: '/' });
+		await expect.poll(painted).toContain(DARK_ACCENT);
+		expect(painted()).not.toContain(LIGHT_ACCENT);
+
+		html.dataset.theme = 'light';
+		await expect.poll(painted).toContain(LIGHT_ACCENT);
+	});
+});

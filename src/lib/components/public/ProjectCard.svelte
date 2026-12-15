@@ -6,6 +6,9 @@
 	import type { ProjectCardVM } from '#lib/content/view-models.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
 	import Chip from '#lib/components/ui/Chip.svelte';
+	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
+	import CalendarIcon from '~icons/mingcute/calendar-line';
+	import LockIcon from '~icons/mingcute/lock-line';
 	import { pageHref } from './links.ts';
 	import Period from './Period.svelte';
 	import Picture from './Picture.svelte';
@@ -53,16 +56,25 @@
 	</div>
 	<div class="grid content-start gap-2 p-1">
 		<div class="flex flex-wrap items-center gap-2 font-mono text-xs text-faint">
-			<Period period={vm.period} />
+			<span class="inline-flex items-center gap-1.5">
+				<CalendarIcon aria-hidden="true" />
+				<Period period={vm.period} />
+			</span>
 			{#if vm.confidential}
-				<span class="rounded-full border border-border px-2 py-0.5">Confidential</span>
+				<span class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"
+					><LockIcon aria-hidden="true" /><span>Confidential</span></span
+				>
 			{/if}
 		</div>
 		<svelte:element
 			this={`h${headingLevel}`}
-			class="text-lg font-medium text-fg group-hover:text-accent"
+			class="flex items-center gap-2 text-lg font-medium text-fg group-hover:text-accent"
 		>
 			<span data-morph="title" class="inline-block">{vm.title}</span>
+			<ArrowRightIcon
+				aria-hidden="true"
+				class="shrink-0 -translate-x-1 opacity-0 transition-[opacity,translate] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 motion-reduce:transition-none"
+			/>
 		</svelte:element>
 		<p class="text-sm text-muted">{vm.pitch}</p>
 		<p class="text-xs text-faint">

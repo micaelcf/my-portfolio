@@ -4,12 +4,17 @@
 	scrollspy state (`aria-current`), résumé, GitHub and LinkedIn.
 -->
 <script module lang="ts">
-	export type SectionId = 'about' | 'experience' | 'work' | 'toolkit' | 'contact';
+	export type SectionId = 'about' | 'experience' | 'work' | 'testimonials' | 'toolkit' | 'contact';
 </script>
 
 <script lang="ts">
 	import type { ProfileVM } from '#lib/content/view-models.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
+	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
+	import GithubIcon from '~icons/mingcute/github-line';
+	import LinkedinIcon from '~icons/mingcute/linkedin-line';
+	import LocationIcon from '~icons/mingcute/location-line';
+	import TimeIcon from '~icons/mingcute/time-line';
 	import LocalTime from './LocalTime.svelte';
 	import ResumeLinks from './ResumeLinks.svelte';
 
@@ -39,7 +44,10 @@
 			>
 				{profile.name}
 			</p>
-			<p class="truncate font-mono text-xs text-muted" data-aside-location>{profile.location}</p>
+			<p class="flex min-w-0 items-center gap-1 font-mono text-xs text-muted">
+				<LocationIcon aria-hidden="true" class="shrink-0" />
+				<span class="truncate" data-aside-location>{profile.location}</span>
+			</p>
 		</div>
 	</div>
 
@@ -69,16 +77,25 @@
 				href={profile.githubUrl}
 				rel="external noopener noreferrer"
 				target="_blank"
-				class="text-muted transition-colors duration-150 hover:text-accent">GitHub ↗</a
+				class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
+				><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
+					aria-hidden="true"
+					class="opacity-60"
+				/></a
 			>
 			<a
 				href={profile.linkedinUrl}
 				rel="external noopener noreferrer"
 				target="_blank"
-				class="text-muted transition-colors duration-150 hover:text-accent">LinkedIn ↗</a
+				class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
+				><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon
+					aria-hidden="true"
+					class="opacity-60"
+				/></a
 			>
 		</div>
-		<p class="font-mono text-xs text-faint">
+		<p class="flex items-center gap-1.5 font-mono text-xs text-faint">
+			<TimeIcon aria-hidden="true" />
 			<LocalTime timezone={profile.timezone} {locale} /> <span>local time</span>
 		</p>
 	</div>

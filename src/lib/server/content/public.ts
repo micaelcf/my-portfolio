@@ -9,7 +9,8 @@ import type {
 	MediaRef,
 	ProfileDoc,
 	ProjectDoc,
-	SkillGroupDoc
+	SkillGroupDoc,
+	TestimonialDoc
 } from '#lib/content/docs.ts';
 import { LOCALES } from '#lib/content/docs.ts';
 import type {
@@ -90,7 +91,9 @@ export async function publishedProjectSlugs(
 	return rows.flatMap((r) => (r.slug === null ? [] : [r.slug]));
 }
 
-function refsOf(doc: ProjectDoc | ExperienceDoc | ProfileDoc): (MediaRef | null)[] {
+function refsOf(
+	doc: ProjectDoc | ExperienceDoc | ProfileDoc | TestimonialDoc
+): (MediaRef | null)[] {
 	if ('gallery' in doc) return [doc.cover, ...doc.gallery];
 	if ('companyLogo' in doc) return [doc.companyLogo];
 	return [doc.avatar];
@@ -142,11 +145,12 @@ async function mediaIndexFor(
 }
 
 export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaIndex }> {
-	const [profile, experiences, featured, skills, resumeRows] = await Promise.all([
+	const [profile, experiences, featured, skills, testimonials, resumeRows] = await Promise.all([
 		publishedProfile(),
 		publishedOf('experience'),
 		publishedOf('project', eq(entry.featured, true)),
 		publishedOf('skill_group'),
+		publishedOf('testimonial'),
 		db.select({ locale: resumeFile.locale }).from(resumeFile)
 	]);
 	const present = new Set(resumeRows.map((r) => r.locale));
@@ -155,12 +159,14 @@ export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaInde
 		experiences: docs(experiences),
 		featured: docs(featured),
 		skills: docs(skills),
+		testimonials: docs(testimonials),
 		resumeLocales: LOCALES.filter((locale) => present.has(locale)),
 		experienceById: Object.fromEntries(experiences.map((r) => [r.id, r.doc])),
 		mediaIndex: await mediaIndexFor([
 			...refsOf(profile),
 			...experiences.flatMap((r) => refsOf(r.doc)),
-			...featured.flatMap((r) => refsOf(r.doc))
+			...featured.flatMap((r) => refsOf(r.doc)),
+			...testimonials.flatMap((r) => refsOf(r.doc))
 		])
 	};
 }

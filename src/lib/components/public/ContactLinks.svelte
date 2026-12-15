@@ -1,5 +1,11 @@
 <!-- Contact links block (RF-011): copy email, mailto, LinkedIn, GitHub. -->
 <script lang="ts">
+	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
+	import CheckIcon from '~icons/mingcute/check-line';
+	import CopyIcon from '~icons/mingcute/copy-2-line';
+	import GithubIcon from '~icons/mingcute/github-line';
+	import LinkedinIcon from '~icons/mingcute/linkedin-line';
+	import MailIcon from '~icons/mingcute/mail-line';
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 
 	interface Props {
@@ -38,13 +44,15 @@
 		<a
 			href={`mailto:${email}`}
 			rel="external"
-			class="text-xl font-semibold tracking-tight text-accent underline-offset-4 hover:underline sm:text-2xl"
-			>{email}</a
+			class="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-accent underline-offset-4 hover:underline sm:text-2xl"
+			><MailIcon aria-hidden="true" class="shrink-0" /><span>{email}</span></a
 		>
 		<button type="button" class={buttonClasses('secondary', 'sm')} data-copy-email onclick={copy}>
 			{#if copied}
+				<CheckIcon aria-hidden="true" class="text-accent" />
 				<span>Copied</span>
 			{:else}
+				<CopyIcon aria-hidden="true" />
 				<span>Copy email</span>
 			{/if}
 		</button>
@@ -59,13 +67,21 @@
 			href={linkedinUrl}
 			rel="external noopener noreferrer"
 			target="_blank"
-			class="text-muted transition-colors duration-150 hover:text-accent">LinkedIn ↗</a
+			class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
+			><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon
+				aria-hidden="true"
+				class="opacity-60"
+			/></a
 		>
 		<a
 			href={githubUrl}
 			rel="external noopener noreferrer"
 			target="_blank"
-			class="text-muted transition-colors duration-150 hover:text-accent">GitHub ↗</a
+			class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
+			><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
+				aria-hidden="true"
+				class="opacity-60"
+			/></a
 		>
 	</div>
 </div>

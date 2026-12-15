@@ -1,6 +1,6 @@
 <!--
 	Public shell: header (home, projects, résumé, locale switch, theme), footer, pt hint, the
-	card → case-study View Transition and the ink cursor (loaded after idle). `/admin` never renders
+	card → case-study View Transition and the blob cursor (three.js, loaded after idle). `/admin` never renders
 	this layout, so the cursor never mounts there.
 -->
 <script lang="ts">
@@ -30,7 +30,7 @@
 	$effect(() => {
 		let cancelled = false;
 		const cancel = whenIdle(() => {
-			void import('#lib/motion/InkCursor.svelte').then((module) => {
+			void import('#lib/motion/SiteBlobCursor.svelte').then((module) => {
 				if (!cancelled) Cursor = module.default;
 			});
 		});
@@ -116,7 +116,7 @@
 {/if}
 
 <style>
-	/* Clip (not hide) horizontal overflow from the goo effects: `clip` keeps sticky children working. */
+	/* Clip (not hide) horizontal overflow from the blob effects: `clip` keeps sticky children working. */
 	.site {
 		overflow-x: clip;
 	}

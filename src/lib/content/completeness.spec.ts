@@ -52,6 +52,16 @@ const filled: { [K in EntryKind]: () => DocByKind[K] } = {
 		credentialUrl: 'https://aws.example.com/cert/1'
 	}),
 	skill_group: () => ({ name: l('Frontend', 'Frontend'), skills: ['Svelte', 'CSS'] }),
+	testimonial: () => ({
+		author: 'Rafael Cardoso',
+		authorTitle: l('Full-stack developer', 'Desenvolvedor full-stack'),
+		authorUrl: 'https://www.linkedin.com/in/someone',
+		relation: l('Worked with Micael at ENCIBRA', 'Trabalhou com o Micael na ENCIBRA'),
+		quote: l('A great teammate.', 'Um grande parceiro de equipe.'),
+		originalLocale: 'pt-BR',
+		avatar: media('avatar'),
+		givenAt: '2025-07'
+	}),
 	profile: () => ({
 		name: 'Micael',
 		headline: l('Full-stack engineer', 'Engenheiro full-stack'),
@@ -150,6 +160,39 @@ describe('completeness', () => {
 			cert.credentialUrl = 'http://x.dev';
 			expect(completeness('certification', cert).missing).toEqual([
 				{ path: 'credentialUrl', locale: null }
+			]);
+		});
+	});
+
+	describe('testimonial', () => {
+		it('needs author, title, relation, quote in both locales and the month given', () => {
+			const doc = emptyDoc('testimonial');
+			expect(completeness('testimonial', doc).missing).toEqual([
+				{ path: 'author', locale: null },
+				{ path: 'authorTitle', locale: 'en' },
+				{ path: 'authorTitle', locale: 'pt-BR' },
+				{ path: 'relation', locale: 'en' },
+				{ path: 'relation', locale: 'pt-BR' },
+				{ path: 'quote', locale: 'en' },
+				{ path: 'quote', locale: 'pt-BR' },
+				{ path: 'givenAt', locale: null }
+			]);
+		});
+
+		it('is complete without a LinkedIn URL or an avatar', () => {
+			const doc = filled.testimonial();
+			doc.authorUrl = null;
+			doc.avatar = null;
+			expect(completeness('testimonial', doc)).toEqual({ ok: true, missing: [] });
+		});
+
+		it('refuses a non-https LinkedIn URL and an avatar without alt text', () => {
+			const doc = filled.testimonial();
+			doc.authorUrl = 'http://www.linkedin.com/in/someone';
+			doc.avatar = { assetId: 'avatar', alt: l('', 'Retrato') };
+			expect(completeness('testimonial', doc).missing).toEqual([
+				{ path: 'authorUrl', locale: null },
+				{ path: 'avatar.alt', locale: 'en' }
 			]);
 		});
 	});

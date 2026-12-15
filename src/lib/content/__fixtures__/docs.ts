@@ -7,7 +7,8 @@ export const FIXTURE_ASSET_IDS = {
 	cover: '00000000-0000-4000-8000-0000000000c1',
 	gallery: '00000000-0000-4000-8000-0000000000a1',
 	logo: '00000000-0000-4000-8000-0000000000b1',
-	avatar: '00000000-0000-4000-8000-0000000000d1'
+	avatar: '00000000-0000-4000-8000-0000000000d1',
+	testimonialAvatar: '00000000-0000-4000-8000-0000000000e1'
 } as const;
 
 const fixtures: DocByKind = {
@@ -87,6 +88,25 @@ const fixtures: DocByKind = {
 	skill_group: {
 		name: { en: 'Front-end', 'pt-BR': 'Front-end' },
 		skills: ['Svelte', 'TypeScript', 'CSS']
+	},
+	testimonial: {
+		author: 'Jordan Lee',
+		authorTitle: { en: 'Engineering manager', 'pt-BR': 'Gerente de engenharia' },
+		authorUrl: 'https://www.linkedin.com/in/example-jordan',
+		relation: {
+			en: 'Worked with Alex at Acme Cloud',
+			'pt-BR': 'Trabalhou com o Alex na Acme Cloud'
+		},
+		quote: {
+			en: 'Alex turned a vague request into a product our customers asked for by name.',
+			'pt-BR': 'O Alex transformou um pedido vago em um produto que nossos clientes pediam pelo nome.'
+		},
+		originalLocale: 'pt-BR',
+		avatar: {
+			assetId: FIXTURE_ASSET_IDS.testimonialAvatar,
+			alt: { en: 'Portrait of Jordan Lee', 'pt-BR': 'Retrato de Jordan Lee' }
+		},
+		givenAt: '2024-02'
 	},
 	profile: {
 		name: 'Alex Rivera',

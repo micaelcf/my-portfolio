@@ -1,6 +1,7 @@
 <!-- Résumé education section, from view models only (rendered by ResumePage and the editor preview). -->
 <script lang="ts">
 	import type { EducationVM } from '#lib/content/view-models.ts';
+	import SchoolIcon from '~icons/mingcute/school-line';
 	import Period from './Period.svelte';
 
 	let { items }: { items: EducationVM[] } = $props();
@@ -10,8 +11,11 @@
 </script>
 
 <section aria-labelledby={headingId} data-resume-section="education">
-	<h2 id={headingId} class="mb-5 font-mono text-xs tracking-[0.14em] text-faint uppercase">
-		Education
+	<h2
+		id={headingId}
+		class="mb-5 flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-faint uppercase"
+	>
+		<SchoolIcon aria-hidden="true" /><span>Education</span>
 	</h2>
 	<ul class="grid gap-5">
 		{#each items as item, i (i)}

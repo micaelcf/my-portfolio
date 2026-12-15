@@ -5,6 +5,7 @@ import { playwright } from 'vite-plus/test/browser-playwright';
 import adapter from '@sveltejs/adapter-vercel';
 import { wuchale } from 'wuchale/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
+import Icons from 'unplugin-icons/vite';
 import { existsSync } from 'node:fs';
 
 // Every test project (node and browser) and Kit's remote-module transform read server env from
@@ -281,6 +282,9 @@ export default defineConfig({
 	plugins: lazyPlugins(() => [
 		wuchale(),
 		enhancedImages(),
+		// `~icons/mingcute/<name>` → a compiled, tree-shaken Svelte 5 component per icon (no runtime,
+		// no network). Sized in `em`: icons follow the surrounding font size and `currentColor`.
+		Icons({ compiler: 'svelte', scale: 1 }),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {

@@ -8,6 +8,8 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
 	import { resolveMedia } from '#lib/remote/admin-content.remote.ts';
+	import ImagePlusIcon from '~icons/mingcute/image-plus-line';
+	import SparklesIcon from '~icons/mingcute/sparkles-line';
 	import MediaPicker from './MediaPicker.svelte';
 	import { translateToPtBr } from './translate.ts';
 
@@ -72,7 +74,8 @@
 								variant="ghost"
 								size="sm"
 								aria-label={`Insert image into ${label} (${short})`}
-								onclick={() => openPicker(locale)}>Insert image</Button
+								onclick={() => openPicker(locale)}
+								><ImagePlusIcon aria-hidden="true" /><span>Insert image</span></Button
 							>
 						{/if}
 						{#if locale === 'pt-BR'}
@@ -81,7 +84,11 @@
 								size="sm"
 								aria-label={`Translate ${label} to pt-BR`}
 								disabled={translating || value.en.trim() === ''}
-								onclick={translate}>{translating ? 'Translating…' : 'Translate to pt-BR'}</Button
+								onclick={translate}
+								><SparklesIcon
+									aria-hidden="true"
+									class={translating ? 'motion-safe:animate-pulse' : ''}
+								/><span>{translating ? 'Translating…' : 'Translate to pt-BR'}</span></Button
 							>
 						{/if}
 					</div>

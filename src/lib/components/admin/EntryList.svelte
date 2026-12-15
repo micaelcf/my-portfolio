@@ -14,6 +14,10 @@
 		setFeatured,
 		type EntryRow
 	} from '#lib/remote/admin-content.remote.ts';
+	import AddIcon from '~icons/mingcute/add-line';
+	import ArrowDownIcon from '~icons/mingcute/arrow-down-line';
+	import ArrowUpIcon from '~icons/mingcute/arrow-up-line';
+	import DeleteIcon from '~icons/mingcute/delete-2-line';
 	import { notifyLinkedProjects, notifyRevalidated } from './notify.ts';
 
 	interface Props {
@@ -94,7 +98,9 @@
 <div class="grid gap-6">
 	<header class="flex flex-wrap items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold text-fg">{title}</h1>
-		<Button disabled={busy} onclick={create}>New {noun}</Button>
+		<Button disabled={busy} onclick={create}
+			><AddIcon aria-hidden="true" /><span>New {noun}</span></Button
+		>
 	</header>
 
 	{#if rows.length === 0}
@@ -139,14 +145,14 @@
 							size="sm"
 							aria-label={`Move ${row.label} up`}
 							disabled={busy || i === 0}
-							onclick={() => move(i, i - 1)}>↑</Button
+							onclick={() => move(i, i - 1)}><ArrowUpIcon aria-hidden="true" /></Button
 						>
 						<Button
 							variant="ghost"
 							size="sm"
 							aria-label={`Move ${row.label} down`}
 							disabled={busy || i === rows.length - 1}
-							onclick={() => move(i, i + 1)}>↓</Button
+							onclick={() => move(i, i + 1)}><ArrowDownIcon aria-hidden="true" /></Button
 						>
 						{#if row.status === 'draft'}
 							<Button
@@ -154,7 +160,8 @@
 								size="sm"
 								aria-label={`Delete ${row.label}`}
 								disabled={busy}
-								onclick={() => remove(row)}>Delete</Button
+								onclick={() => remove(row)}
+								><DeleteIcon aria-hidden="true" /><span>Delete</span></Button
 							>
 						{/if}
 					</div>

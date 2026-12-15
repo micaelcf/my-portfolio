@@ -20,7 +20,7 @@ export function personJsonLd(profile: ProfileVM, url: string, origin: string): J
 		'@type': 'Person',
 		name: profile.name,
 		jobTitle: profile.headline,
-		description: profile.bio,
+		description: profile.bio.join(' '),
 		email: `mailto:${profile.email}`,
 		url,
 		image: profile.portrait ? new URL(profile.portrait.fallback, origin).href : undefined,

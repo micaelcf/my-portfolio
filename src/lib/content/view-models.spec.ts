@@ -6,6 +6,7 @@ import {
 	toHomeVM,
 	toProjectCardVM,
 	toProjectPageVM,
+	toTestimonialVM,
 	type HomeInput,
 	type MediaResolver,
 	type ResolvedMedia
@@ -35,6 +36,7 @@ function homeInput(experiences: ExperienceDoc[]): HomeInput {
 		experiences,
 		featured: [fixtureDoc('project')],
 		skills: [fixtureDoc('skill_group')],
+		testimonials: [],
 		resumeLocales: ['en']
 	};
 }
@@ -69,6 +71,37 @@ describe('toHomeVM', () => {
 
 		const withAvatar = homeInput([]);
 		expect(toHomeVM(withAvatar, 'en', media).profile.portrait).toEqual(resolved);
+	});
+});
+
+describe('testimonial view models', () => {
+	it('marks the translated locale and keeps the original unmarked', () => {
+		const input = homeInput([]);
+		input.testimonials = [fixtureDoc('testimonial')]; // originalLocale: 'pt-BR'
+		const [en] = toHomeVM(input, 'en', media).testimonials;
+		const [pt] = toHomeVM(input, 'pt-BR', media).testimonials;
+		expect(en.translatedFrom).toBe('pt-BR');
+		expect(en.title).toBe('Engineering manager');
+		expect(en.relation).toBe('Worked with Alex at Acme Cloud');
+		expect(pt.translatedFrom).toBeNull();
+		expect(pt.title).toBe('Gerente de engenharia');
+		expect(pt.avatar).toEqual({ ...resolved, alt: 'Retrato de Jordan Lee' });
+	});
+
+	it('splits the quote into paragraphs at blank lines', () => {
+		const doc = fixtureDoc('testimonial');
+		doc.quote.en = 'First thought,\nsame paragraph.\n\n  Second one.  \n \n\nThird.\n';
+		expect(toTestimonialVM(doc, 'en', media).quote).toEqual([
+			'First thought,\nsame paragraph.',
+			'Second one.',
+			'Third.'
+		]);
+	});
+
+	it('no avatar maps to null (the monogram)', () => {
+		const doc = fixtureDoc('testimonial');
+		doc.avatar = null;
+		expect(toTestimonialVM(doc, 'en', media).avatar).toBeNull();
 	});
 });
 

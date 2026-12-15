@@ -23,6 +23,7 @@
 	import Input from '#lib/components/ui/Input.svelte';
 	import Label from '#lib/components/ui/Label.svelte';
 	import Textarea from '#lib/components/ui/Textarea.svelte';
+	import SendIcon from '~icons/mingcute/send-plane-line';
 
 	interface Props {
 		locale: Locale;
@@ -179,7 +180,8 @@
 
 		<div>
 			<Button type="submit" disabled={sendContact.pending > 0}>
-				{sendContact.pending > 0 ? 'Sending…' : 'Send message'}
+				<SendIcon aria-hidden="true" />
+				<span>{sendContact.pending > 0 ? 'Sending…' : 'Send message'}</span>
 			</Button>
 		</div>
 	</form>

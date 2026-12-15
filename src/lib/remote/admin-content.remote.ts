@@ -56,6 +56,7 @@ const KINDS = [
 	'education',
 	'certification',
 	'skill_group',
+	'testimonial',
 	'profile'
 ] as const satisfies readonly EntryKind[];
 const kind = v.picklist(KINDS);
@@ -80,6 +81,7 @@ function entryLabel(doc: DocByKind[EntryKind]): string {
 	if ('institution' in doc) return doc.institution || 'Untitled education';
 	if ('issuer' in doc) return doc.name.en || doc.issuer || 'Untitled certification';
 	if ('skills' in doc) return doc.name.en || 'Untitled skill group';
+	if ('quote' in doc) return doc.author || 'Untitled testimonial';
 	return doc.name || 'Profile';
 }
 

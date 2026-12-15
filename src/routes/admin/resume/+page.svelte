@@ -5,6 +5,9 @@
 	import type { Locale } from '#lib/i18n/locale.ts';
 	import { getResumes, setResume } from '#lib/remote/admin-media.remote.ts';
 	import { uploadMedia } from '#lib/admin/upload.ts';
+	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
+	import PdfIcon from '~icons/mingcute/pdf-line';
+	import UploadIcon from '~icons/mingcute/upload-2-line';
 
 	const resumes = getResumes();
 
@@ -80,12 +83,17 @@
 			>
 				<h2 id="resume-{slot.locale}" class="text-lg font-semibold text-fg">{slot.label}</h2>
 				{#if current}
-					<p class="text-sm text-fg">
+					<p class="flex items-center gap-1.5 text-sm text-fg">
+						<PdfIcon aria-hidden="true" class="shrink-0 text-muted" />
 						<a
-							class="underline underline-offset-2"
+							class="inline-flex min-w-0 items-center gap-1 underline underline-offset-2"
 							href={resolve('/media/[file]', { file: `${current.hash}.pdf` })}
 							target="_blank"
-							rel="noopener">{current.originalName}</a
+							rel="noopener"
+							><span class="truncate">{current.originalName}</span><ArrowRightUpIcon
+								aria-hidden="true"
+								class="shrink-0 opacity-60"
+							/></a
 						>
 					</p>
 					<p class="text-xs text-muted">
@@ -112,7 +120,9 @@
 						'cursor-pointer self-start focus-within:outline-2'
 					]}
 				>
-					{busy === slot.locale ? 'Uploading…' : current ? 'Replace PDF' : 'Upload PDF'}
+					<UploadIcon aria-hidden="true" />
+					<span>{busy === slot.locale ? 'Uploading…' : current ? 'Replace PDF' : 'Upload PDF'}</span
+					>
 					<input
 						type="file"
 						class="sr-only"

@@ -4,6 +4,19 @@
 	import { page } from '$app/state';
 	import { toast, Toaster } from 'svelte-sonner';
 	import { logout } from '#lib/remote/admin-content.remote.ts';
+	import BriefcaseIcon from '~icons/mingcute/briefcase-line';
+	import CertificateIcon from '~icons/mingcute/certificate-line';
+	import CodeIcon from '~icons/mingcute/code-line';
+	import DashboardIcon from '~icons/mingcute/dashboard-line';
+	import ExitIcon from '~icons/mingcute/exit-line';
+	import FolderIcon from '~icons/mingcute/folder-line';
+	import InboxIcon from '~icons/mingcute/inbox-line';
+	import QuoteIcon from '~icons/mingcute/message-square-quote-line';
+	import PdfIcon from '~icons/mingcute/pdf-line';
+	import PicIcon from '~icons/mingcute/pic-line';
+	import PluginIcon from '~icons/mingcute/plugin-line';
+	import SchoolIcon from '~icons/mingcute/school-line';
+	import UserIcon from '~icons/mingcute/user-3-line';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -12,22 +25,23 @@
 		{
 			label: 'Content',
 			links: [
-				{ href: resolve('/admin'), label: 'Dashboard', exact: true },
-				{ href: resolve('/admin/projects'), label: 'Projects' },
-				{ href: resolve('/admin/experiences'), label: 'Experiences' },
-				{ href: resolve('/admin/education'), label: 'Education' },
-				{ href: resolve('/admin/certifications'), label: 'Certifications' },
-				{ href: resolve('/admin/skills'), label: 'Skills' },
-				{ href: resolve('/admin/profile'), label: 'Profile' }
+				{ href: resolve('/admin'), label: 'Dashboard', icon: DashboardIcon, exact: true },
+				{ href: resolve('/admin/projects'), label: 'Projects', icon: FolderIcon },
+				{ href: resolve('/admin/experiences'), label: 'Experiences', icon: BriefcaseIcon },
+				{ href: resolve('/admin/education'), label: 'Education', icon: SchoolIcon },
+				{ href: resolve('/admin/certifications'), label: 'Certifications', icon: CertificateIcon },
+				{ href: resolve('/admin/skills'), label: 'Skills', icon: CodeIcon },
+				{ href: resolve('/admin/testimonials'), label: 'Testimonials', icon: QuoteIcon },
+				{ href: resolve('/admin/profile'), label: 'Profile', icon: UserIcon }
 			]
 		},
 		{
 			label: 'Operations',
 			links: [
-				{ href: resolve('/admin/media'), label: 'Media' },
-				{ href: resolve('/admin/resume'), label: 'Résumé' },
-				{ href: resolve('/admin/inbox'), label: 'Inbox' },
-				{ href: resolve('/admin/integrations'), label: 'Integrations' }
+				{ href: resolve('/admin/media'), label: 'Media', icon: PicIcon },
+				{ href: resolve('/admin/resume'), label: 'Résumé', icon: PdfIcon },
+				{ href: resolve('/admin/inbox'), label: 'Inbox', icon: InboxIcon },
+				{ href: resolve('/admin/integrations'), label: 'Integrations', icon: PluginIcon }
 			]
 		}
 	];
@@ -75,9 +89,9 @@
 									href={link.href}
 									aria-current={current ? 'page' : undefined}
 									class={[
-										'block rounded-md px-2 py-1.5 text-sm',
+										'flex items-center gap-2 rounded-md px-2 py-1.5 text-sm',
 										current ? 'bg-surface-2 text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg'
-									]}>{link.label}</a
+									]}><link.icon aria-hidden="true" class="shrink-0" /><span>{link.label}</span></a
 								>
 							</li>
 						{/each}
@@ -88,9 +102,12 @@
 				<p class="truncate px-2 text-xs text-muted">{data.owner.name}</p>
 				<button
 					type="button"
-					class="rounded-md px-2 py-1.5 text-left text-sm text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50"
+					class="flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50"
 					disabled={signingOut}
-					onclick={signOut}>{signingOut ? 'Signing out…' : 'Log out'}</button
+					onclick={signOut}
+					><ExitIcon aria-hidden="true" class="shrink-0" /><span
+						>{signingOut ? 'Signing out…' : 'Log out'}</span
+					></button
 				>
 			</div>
 		</nav>

@@ -7,6 +7,7 @@ import type {
 	ProfileDoc,
 	ProjectDoc,
 	SkillGroupDoc,
+	TestimonialDoc,
 	YearMonth
 } from '#lib/content/docs.ts';
 import { renderMarkdown } from '#lib/content/markdown.ts';
@@ -74,11 +75,24 @@ export type CertificationVM = {
 	credentialUrl: string | null;
 };
 export type SkillGroupVM = { name: string; skills: string[] };
+export type TestimonialVM = {
+	author: string;
+	title: string;
+	/** The author's LinkedIn profile. */
+	url: string | null;
+	relation: string;
+	/** The quote in the page locale, split into paragraphs. */
+	quote: string[];
+	/** The author's own language when the page shows a translation; null on the original. */
+	translatedFrom: Locale | null;
+	avatar: ImageVM | null; // null → initials monogram
+};
 
 export type ProfileVM = {
 	name: string;
 	headline: string;
-	bio: string;
+	/** Paragraphs (the doc separates them with blank lines). */
+	bio: string[];
 	location: string;
 	availability: string | null;
 	timezone: string;
@@ -95,12 +109,14 @@ export type HomeVM = {
 	experiences: ExperienceVM[]; // position asc, then start desc
 	featuredProjects: ProjectCardVM[]; // featured = true, position asc
 	skills: SkillGroupVM[];
+	testimonials: TestimonialVM[]; // published, position asc
 };
 export type HomeInput = {
 	profile: ProfileDoc;
 	experiences: ExperienceDoc[];
 	featured: ProjectDoc[];
 	skills: SkillGroupDoc[];
+	testimonials: TestimonialDoc[];
 	resumeLocales: Locale[];
 	/** Published experiences by entry id, so project cards can show the company. */
 	experienceById?: Record<string, ExperienceDoc>;
@@ -123,20 +139,43 @@ export type ResumeVM = {
 	resumeLocales: Locale[]; // locales with a resume_file row
 };
 
-const monthFormats = new Map<Locale, Intl.DateTimeFormat>();
+type Precision = 'month' | 'year';
+const periodFormats = new Map<string, Intl.DateTimeFormat>();
 
-function month(iso: YearMonth, locale: Locale): MonthVM {
-	let format = monthFormats.get(locale);
+function month(iso: YearMonth, locale: Locale, precision: Precision = 'month'): MonthVM {
+	const key = `${locale}:${precision}`;
+	let format = periodFormats.get(key);
 	if (!format) {
-		format = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' });
-		monthFormats.set(locale, format);
+		format = new Intl.DateTimeFormat(locale, {
+			...(precision === 'month' && { month: 'short' }),
+			year: 'numeric',
+			timeZone: 'UTC'
+		});
+		periodFormats.set(key, format);
 	}
 	const [year, mon] = iso.split('-').map(Number);
 	return { iso, label: format.format(Date.UTC(year, mon - 1, 1)) };
 }
 
-function period(p: ExperienceDoc['period'], locale: Locale): PeriodVM {
-	return { start: month(p.start, locale), end: p.end === null ? null : month(p.end, locale) };
+/** Degrees are known by year only, so education shows years; roles and projects show months. */
+function period(
+	p: ExperienceDoc['period'],
+	locale: Locale,
+	precision: Precision = 'month'
+): PeriodVM {
+	return {
+		start: month(p.start, locale, precision),
+		end: p.end === null ? null : month(p.end, locale, precision)
+	};
+}
+
+const PARAGRAPH_BREAK = /\n\s*\n/;
+
+function paragraphs(text: string): string[] {
+	return text
+		.split(PARAGRAPH_BREAK)
+		.map((p) => p.trim())
+		.filter((p) => p !== '');
 }
 
 function image(ref: MediaRef | null, locale: Locale, media: MediaResolver): ImageVM | null {
@@ -234,7 +273,7 @@ function toEducationVM(doc: EducationDoc, locale: Locale): EducationVM {
 		institution: doc.institution,
 		degree: doc.degree[locale],
 		field: doc.field[locale],
-		period: period(doc.period, locale),
+		period: period(doc.period, locale, 'year'),
 		description: doc.description?.[locale] ?? null
 	};
 }
@@ -253,11 +292,27 @@ function toSkillGroupVM(doc: SkillGroupDoc, locale: Locale): SkillGroupVM {
 	return { name: doc.name[locale], skills: doc.skills };
 }
 
+export function toTestimonialVM(
+	doc: TestimonialDoc,
+	locale: Locale,
+	media: MediaResolver
+): TestimonialVM {
+	return {
+		author: doc.author,
+		title: doc.authorTitle[locale],
+		url: doc.authorUrl,
+		relation: doc.relation[locale],
+		quote: paragraphs(doc.quote[locale]),
+		translatedFrom: doc.originalLocale === locale ? null : doc.originalLocale,
+		avatar: image(doc.avatar, locale, media)
+	};
+}
+
 function toProfileVM(doc: ProfileDoc, locale: Locale, media: MediaResolver): ProfileVM {
 	return {
 		name: doc.name,
 		headline: doc.headline[locale],
-		bio: doc.bio[locale],
+		bio: paragraphs(doc.bio[locale]),
 		location: doc.location[locale],
 		availability: doc.availability?.[locale] ?? null,
 		timezone: doc.timezone,
@@ -298,6 +353,7 @@ export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver)
 				(doc.experienceId && input.experienceById?.[doc.experienceId]) || null
 			)
 		),
-		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale))
+		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale)),
+		testimonials: input.testimonials.map((doc) => toTestimonialVM(doc, locale, media))
 	};
 }

@@ -6,6 +6,10 @@
 	import { LOCALES } from '#lib/i18n/locale.ts';
 	import { revalidateEverything, type EntryRow } from '#lib/remote/admin-content.remote.ts';
 	import { LIST_TOAST_MS } from '#lib/components/admin/notify.ts';
+	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
+	import InboxIcon from '~icons/mingcute/inbox-line';
+	import PdfIcon from '~icons/mingcute/pdf-line';
+	import RefreshIcon from '~icons/mingcute/refresh-2-line';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -16,6 +20,7 @@
 		education: 'Education',
 		certification: 'Certification',
 		skill_group: 'Skill group',
+		testimonial: 'Testimonial',
 		profile: 'Profile'
 	};
 
@@ -31,6 +36,8 @@
 				return resolve('/admin/certifications/[id]', { id: row.id });
 			case 'skill_group':
 				return resolve('/admin/skills/[id]', { id: row.id });
+			case 'testimonial':
+				return resolve('/admin/testimonials/[id]', { id: row.id });
 			case 'profile':
 				return resolve('/admin/profile');
 		}
@@ -70,13 +77,18 @@
 	<header class="flex flex-wrap items-center justify-between gap-4">
 		<h1 class="text-2xl font-semibold text-fg">Dashboard</h1>
 		<Button variant="secondary" disabled={revalidating} onclick={revalidate}
-			>{revalidating ? 'Revalidating…' : 'Revalidate everything'}</Button
+			><RefreshIcon
+				aria-hidden="true"
+				class={revalidating ? 'motion-safe:animate-spin' : ''}
+			/><span>{revalidating ? 'Revalidating…' : 'Revalidate everything'}</span></Button
 		>
 	</header>
 
 	<div class="grid gap-4 md:grid-cols-2">
 		<section class={card} aria-labelledby="inbox-heading">
-			<h2 id="inbox-heading" class="text-sm font-semibold text-fg">Inbox</h2>
+			<h2 id="inbox-heading" class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<InboxIcon aria-hidden="true" /><span>Inbox</span>
+			</h2>
 			<p class="flex items-baseline gap-2">
 				<span class="text-3xl font-semibold text-fg" data-testid="unread-count"
 					>{data.dashboard.unread}</span
@@ -85,13 +97,17 @@
 					>unread {data.dashboard.unread === 1 ? 'message' : 'messages'}</span
 				>
 			</p>
-			<a href={resolve('/admin/inbox')} class="text-sm text-accent hover:underline"
-				>Open the inbox</a
+			<a
+				href={resolve('/admin/inbox')}
+				class="inline-flex items-center gap-1.5 justify-self-start text-sm text-accent hover:underline"
+				><span>Open the inbox</span><ArrowRightIcon aria-hidden="true" /></a
 			>
 		</section>
 
 		<section class={card} aria-labelledby="resume-heading">
-			<h2 id="resume-heading" class="text-sm font-semibold text-fg">Résumé PDFs</h2>
+			<h2 id="resume-heading" class="flex items-center gap-2 text-sm font-semibold text-fg">
+				<PdfIcon aria-hidden="true" /><span>Résumé PDFs</span>
+			</h2>
 			{#if staleLocales.length === 0}
 				<p class="text-sm text-muted">No résumé is older than the published content.</p>
 			{:else}
@@ -108,8 +124,10 @@
 					{/each}
 				</ul>
 			{/if}
-			<a href={resolve('/admin/resume')} class="text-sm text-accent hover:underline"
-				>Manage résumés</a
+			<a
+				href={resolve('/admin/resume')}
+				class="inline-flex items-center gap-1.5 justify-self-start text-sm text-accent hover:underline"
+				><span>Manage résumés</span><ArrowRightIcon aria-hidden="true" /></a
 			>
 		</section>
 	</div>

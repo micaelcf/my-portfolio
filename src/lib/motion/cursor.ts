@@ -2,10 +2,10 @@ import { track } from '#lib/analytics.ts';
 
 const KEY = 'cursor';
 
-/** Window event fired when the ink-cursor preference changes in this tab. */
+/** Window event fired when the blob-cursor preference changes in this tab. */
 export const CURSOR_PREFERENCE_EVENT = 'cursor-preference';
 
-/** `localStorage.cursor === 'off'` disables the ink cursor; absent means on. */
+/** `localStorage.cursor === 'off'` disables the site cursor; absent means on. */
 export function cursorEnabled(): boolean {
 	try {
 		return localStorage.getItem(KEY) !== 'off';

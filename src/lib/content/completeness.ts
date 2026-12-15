@@ -114,6 +114,15 @@ const checks: { [K in EntryKind]: Check<DocByKind[K]> } = {
 		c.localized('name', d.name);
 		c.texts('skills', d.skills);
 	},
+	testimonial: (c, d) => {
+		c.text('author', d.author);
+		c.localized('authorTitle', d.authorTitle);
+		c.optionalUrl('authorUrl', d.authorUrl);
+		c.localized('relation', d.relation);
+		c.localized('quote', d.quote);
+		c.media('avatar', d.avatar);
+		c.text('givenAt', d.givenAt);
+	},
 	profile: (c, d) => {
 		c.text('name', d.name);
 		c.localized('headline', d.headline);

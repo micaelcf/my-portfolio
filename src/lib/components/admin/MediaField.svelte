@@ -6,6 +6,8 @@
 	import type { MediaRef } from '#lib/content/docs.ts';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { resolveMedia } from '#lib/remote/admin-content.remote.ts';
+	import CloseIcon from '~icons/mingcute/close-line';
+	import PicIcon from '~icons/mingcute/pic-line';
 	import LocalizedField from './LocalizedField.svelte';
 	import MediaPicker from './MediaPicker.svelte';
 
@@ -39,8 +41,9 @@
 				/>
 			{:else}
 				<span
-					class="grid size-20 place-items-center rounded-md border border-dashed border-border text-xs text-muted"
-					data-asset-id={value.assetId}>No preview</span
+					class="grid size-20 place-content-center justify-items-center gap-1 rounded-md border border-dashed border-border text-xs text-muted"
+					data-asset-id={value.assetId}
+					><PicIcon aria-hidden="true" class="size-5" /><span>No preview</span></span
 				>
 			{/if}
 		{:else}
@@ -48,10 +51,14 @@
 		{/if}
 		<div class="flex gap-2">
 			<Button variant="secondary" size="sm" onclick={() => (pickerOpen = true)}
-				>{value ? `Change ${label.toLowerCase()}` : `Choose ${label.toLowerCase()}`}</Button
+				><PicIcon aria-hidden="true" /><span
+					>{value ? `Change ${label.toLowerCase()}` : `Choose ${label.toLowerCase()}`}</span
+				></Button
 			>
 			{#if value}
-				<Button variant="ghost" size="sm" onclick={() => (value = null)}>Remove</Button>
+				<Button variant="ghost" size="sm" onclick={() => (value = null)}
+					><CloseIcon aria-hidden="true" /><span>Remove</span></Button
+				>
 			{/if}
 		</div>
 	</div>

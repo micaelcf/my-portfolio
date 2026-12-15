@@ -6,6 +6,9 @@
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { deleteMedia, listMedia, type MediaListItem } from '#lib/remote/admin-media.remote.ts';
 	import { MEDIA_ACCEPT, uploadMedia } from '#lib/admin/upload.ts';
+	import DeleteIcon from '~icons/mingcute/delete-2-line';
+	import PdfIcon from '~icons/mingcute/pdf-line';
+	import UploadIcon from '~icons/mingcute/upload-2-line';
 
 	const media = listMedia({});
 
@@ -68,7 +71,8 @@
 			</p>
 		</div>
 		<label class={[buttonClasses('primary'), 'cursor-pointer focus-within:outline-2']}>
-			{uploading > 0 ? `Uploading ${uploading}…` : 'Upload files'}
+			<UploadIcon aria-hidden="true" />
+			<span>{uploading > 0 ? `Uploading ${uploading}…` : 'Upload files'}</span>
 			<input
 				type="file"
 				class="sr-only"
@@ -100,7 +104,10 @@
 								class="size-full object-contain"
 							/>
 						{:else}
-							<span class="font-mono text-sm text-muted">PDF</span>
+							<span class="flex flex-col items-center gap-1 font-mono text-sm text-muted">
+								<PdfIcon aria-hidden="true" class="size-8" />
+								<span>PDF</span>
+							</span>
 						{/if}
 					</div>
 					<div class="flex flex-1 flex-col gap-2 p-3">
@@ -122,7 +129,8 @@
 							aria-label={`Delete ${item.originalName}`}
 							onclick={() => (confirming = item)}
 						>
-							Delete
+							<DeleteIcon aria-hidden="true" />
+							<span>Delete</span>
 						</Button>
 					</div>
 				</li>

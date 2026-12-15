@@ -9,6 +9,8 @@
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { listMedia } from '#lib/remote/admin-media.remote.ts';
 	import { uploadMedia } from '#lib/admin/upload.ts';
+	import CloseIcon from '~icons/mingcute/close-line';
+	import UploadIcon from '~icons/mingcute/upload-2-line';
 
 	interface Props {
 		open?: boolean;
@@ -61,7 +63,9 @@
 						Pick an image from the library or upload a new one.
 					</Dialog.Description>
 				</div>
-				<Dialog.Close class={buttonClasses('ghost', 'sm')}>Close</Dialog.Close>
+				<Dialog.Close class={buttonClasses('ghost', 'sm')}
+					><CloseIcon aria-hidden="true" /><span>Close</span></Dialog.Close
+				>
 			</div>
 
 			<label
@@ -70,7 +74,8 @@
 					'cursor-pointer self-start focus-within:outline-2'
 				]}
 			>
-				{uploading ? 'Uploading…' : 'Upload image'}
+				<UploadIcon aria-hidden="true" />
+				<span>{uploading ? 'Uploading…' : 'Upload image'}</span>
 				<input
 					type="file"
 					class="sr-only"

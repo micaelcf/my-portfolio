@@ -44,6 +44,7 @@ const KIND_LABEL: Record<EntryKind, string> = {
 	education: 'education',
 	certification: 'certification',
 	skill_group: 'skill group',
+	testimonial: 'testimonial',
 	profile: 'profile'
 };
 
@@ -54,6 +55,7 @@ function entryName(doc: DocByKind[EntryKind]): string {
 	if ('institution' in doc) return doc.institution;
 	if ('issuer' in doc) return doc.name.en || doc.issuer;
 	if ('skills' in doc) return doc.name.en;
+	if ('quote' in doc) return doc.author;
 	return doc.name;
 }
 

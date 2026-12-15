@@ -3,6 +3,7 @@
 	import Seo from '#lib/components/public/Seo.svelte';
 	import { pageHref, pagePath } from '#lib/components/public/links.ts';
 	import { creativeWorkJsonLd } from '#lib/components/public/seo.ts';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -25,8 +26,8 @@
 <div class="mx-auto w-full max-w-3xl px-5 pt-8 pb-24 sm:px-8 sm:pt-12">
 	<a
 		href={pageHref({ route: 'projects' }, data.locale)}
-		class="mb-8 inline-flex text-sm text-muted transition-colors duration-150 hover:text-fg"
-		><span aria-hidden="true">←&nbsp;</span>All projects</a
+		class="mb-8 inline-flex items-center gap-1.5 text-sm text-muted transition-colors duration-150 hover:text-fg"
+		><ArrowLeftIcon aria-hidden="true" /><span>All projects</span></a
 	>
 	<ProjectPage vm={data.vm} />
 </div>

@@ -1,10 +1,11 @@
 <!--
-	The profile portrait as a goo blob (GooPortrait), or a monogram blob when the profile has no
-	avatar (RF-056). Fills its box; `settled` turns it into a still circle (docked).
+	The profile portrait inside a living blob (LivingBlob), or a monogram on the blob backdrop when
+	the profile has no avatar (RF-056). Fills its box; `settled` turns it into a still circle
+	(docked). The photo is a transparent cutout: the blob backdrop shows through around it.
 -->
 <script lang="ts">
 	import type { ResolvedMedia } from '#lib/content/view-models.ts';
-	import GooPortrait from '#lib/motion/GooPortrait.svelte';
+	import LivingBlob from '#lib/motion/LivingBlob.svelte';
 
 	interface Props {
 		portrait: ResolvedMedia | null;
@@ -28,57 +29,58 @@
 </script>
 
 <div class="portrait">
-	{#if portrait}
-		<GooPortrait
-			src={portrait.fallback}
-			srcset={portrait.srcset.webp || undefined}
-			{sizes}
-			width={portrait.width}
-			height={portrait.height}
-			alt={`Portrait of ${name}`}
-			fetchpriority="high"
-			{settled}
-		/>
-	{:else}
-		<div class={['monogram', { settled }]} role="img" aria-label={`Portrait of ${name}`}>
-			<svg viewBox="0 0 100 100" aria-hidden="true">
-				<text x="50" y="50" dy="0.35em" text-anchor="middle">{initials}</text>
-			</svg>
-		</div>
-	{/if}
+	<LivingBlob {settled}>
+		{#snippet children(clip)}
+			{#if portrait}
+				<img
+					class="photo"
+					style:clip-path={clip}
+					src={portrait.fallback}
+					srcset={portrait.srcset.webp || undefined}
+					{sizes}
+					width={portrait.width}
+					height={portrait.height}
+					alt={`Portrait of ${name}`}
+					fetchpriority="high"
+					loading="eager"
+					decoding="async"
+				/>
+			{:else}
+				<div class="monogram" role="img" aria-label={`Portrait of ${name}`}>
+					<svg viewBox="0 0 100 100" aria-hidden="true">
+						<text x="50" y="50" dy="0.35em" text-anchor="middle">{initials}</text>
+					</svg>
+				</div>
+			{/if}
+		{/snippet}
+	</LivingBlob>
 </div>
 
 <style>
 	.portrait,
-	.portrait :global(.goo-portrait) {
+	.portrait :global(.living-blob) {
 		display: block;
 		width: 100%;
 		height: 100%;
 	}
 
-	.portrait :global(img) {
+	.photo {
+		display: block;
 		width: 100%;
 		height: 100%;
 		aspect-ratio: 1;
-		object-fit: cover;
+		/* The portrait is a transparent cutout whose hair touches the image top: keep the whole bust
+		   inside the blob (headroom on top, shoulders sinking into the bottom edge). The clip-path
+		   still uses the border box, so the blob outline is unchanged. */
+		box-sizing: border-box;
+		padding-top: 8%;
+		object-fit: contain;
+		object-position: 50% 100%;
 	}
 
 	.monogram {
 		width: 100%;
 		height: 100%;
-		border-radius: 50%;
-		background:
-			radial-gradient(
-				circle at 30% 25%,
-				color-mix(in srgb, var(--accent) 55%, transparent),
-				transparent 60%
-			),
-			linear-gradient(
-				160deg,
-				var(--surface-2),
-				color-mix(in srgb, var(--accent-2) 30%, var(--surface))
-			);
-		box-shadow: 0 0 0 1px var(--border);
 	}
 
 	.monogram svg {
@@ -93,28 +95,5 @@
 		font-size: 34px;
 		font-weight: 600;
 		letter-spacing: -0.04em;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.monogram:not(.settled) {
-			animation: wobble 9s ease-in-out infinite;
-		}
-
-		.monogram {
-			transition: border-radius 0.6s ease;
-		}
-	}
-
-	@keyframes wobble {
-		0%,
-		100% {
-			border-radius: 50%;
-		}
-		33% {
-			border-radius: 57% 43% 44% 56% / 48% 58% 42% 52%;
-		}
-		66% {
-			border-radius: 45% 55% 56% 44% / 56% 44% 56% 44%;
-		}
 	}
 </style>

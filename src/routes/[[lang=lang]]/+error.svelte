@@ -4,6 +4,7 @@
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { pageHref } from '#lib/components/public/links.ts';
 	import { localeFromPath } from '#lib/i18n/locale.ts';
+	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
 
 	const notFound = $derived(page.status === 404);
 	const home = $derived(pageHref({ route: 'home' }, localeFromPath(page.url.pathname)));
@@ -33,5 +34,7 @@
 			<span>An unexpected error happened. Please try again in a moment.</span>
 		{/if}
 	</p>
-	<a href={home} class={buttonClasses('secondary', 'md')}>Back to home</a>
+	<a href={home} class={buttonClasses('secondary', 'md')}
+		><ArrowLeftIcon aria-hidden="true" /><span>Back to home</span></a
+	>
 </div>

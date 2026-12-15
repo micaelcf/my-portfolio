@@ -70,6 +70,10 @@ describe('pathsFor paths', () => {
 		expectExactly({ kind }, [...page('/'), ...page('/resume')]);
 	});
 
+	it('testimonial: the home page only, in both locales', () => {
+		expectExactly({ kind: 'testimonial' }, page('/'));
+	});
+
 	it('profile: every public path', () => {
 		expectExactly({ kind: 'profile', projectSlugs: ['a'] }, [
 			...page('/'),
