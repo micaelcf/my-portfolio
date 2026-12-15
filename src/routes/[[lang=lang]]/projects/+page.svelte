@@ -17,9 +17,7 @@
 
 <div class="mx-auto w-full max-w-4xl px-5 pt-10 pb-24 sm:px-8 sm:pt-16">
 	<header class="mb-10 grid gap-3">
-		<h1 class="text-4xl font-semibold tracking-tight text-fg sm:text-5xl" data-cursor-zone>
-			Projects
-		</h1>
+		<h1 class="text-4xl font-semibold tracking-tight text-fg sm:text-5xl">Projects</h1>
 		<p class="max-w-2xl text-lg text-muted">
 			Case studies of products I designed and built, with the problem, my role and the outcome.
 		</p>
