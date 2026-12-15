@@ -164,6 +164,140 @@ describe('completeness', () => {
 		});
 	});
 
+	describe('email', () => {
+		it.each([
+			'me',
+			'me@',
+			'@example.dev',
+			'me@example',
+			'me @example.dev',
+			' me@example.dev',
+			'me@@example.dev',
+			'me@exa mple.dev',
+			'.me@example.dev',
+			'me..you@example.dev',
+			'me@-example.dev',
+			'me@example.dev.',
+			// Characters a `mailto:` URI cannot carry verbatim (RFC 6068 would percent-encode them).
+			'me?subject=hi@example.dev',
+			'me#x@example.dev',
+			'me%41@example.dev',
+			'me&you@example.dev'
+		])('refuses %j', (email) => {
+			const profile = filled.profile();
+			profile.email = email;
+			expect(completeness('profile', profile)).toEqual({
+				ok: false,
+				missing: [{ path: 'email', locale: null }]
+			});
+		});
+
+		it.each(['me@example.dev', 'first.last+tag@mail.example.co.uk', "o'neil_x-1@a-b.io"])(
+			'accepts %j',
+			(email) => {
+				const profile = filled.profile();
+				profile.email = email;
+				expect(completeness('profile', profile)).toEqual({ ok: true, missing: [] });
+			}
+		);
+	});
+
+	describe('time zone', () => {
+		it.each(['Mars/Base', 'America/Nowhere', ' '])('refuses %j', (timezone) => {
+			const profile = filled.profile();
+			profile.timezone = timezone;
+			expect(completeness('profile', profile)).toEqual({
+				ok: false,
+				missing: [{ path: 'timezone', locale: null }]
+			});
+		});
+
+		it.each(['UTC', 'America/Belem', 'Etc/GMT+3'])('accepts %j', (timezone) => {
+			const profile = filled.profile();
+			profile.timezone = timezone;
+			expect(completeness('profile', profile)).toEqual({ ok: true, missing: [] });
+		});
+	});
+
+	describe('string lists', () => {
+		it('refuses an item repeated in skills or stack, ignoring case and surrounding blanks', () => {
+			const group = filled.skill_group();
+			group.skills = ['Svelte', 'CSS', ' svelte '];
+			expect(completeness('skill_group', group)).toEqual({
+				ok: false,
+				missing: [{ path: 'skills.2', locale: null }]
+			});
+
+			const experience = filled.experience();
+			experience.stack = ['TypeScript', 'Go', 'typescript'];
+			expect(completeness('experience', experience).missing).toEqual([
+				{ path: 'stack.2', locale: null }
+			]);
+
+			const project = filled.project();
+			project.stack = ['Go', 'GO', 'go'];
+			expect(completeness('project', project).missing).toEqual([
+				{ path: 'stack.1', locale: null },
+				{ path: 'stack.2', locale: null }
+			]);
+		});
+
+		it('reports a blank item once, as missing, not as a duplicate', () => {
+			const group = filled.skill_group();
+			group.skills = ['Svelte', ' ', ''];
+			expect(completeness('skill_group', group).missing).toEqual([
+				{ path: 'skills.1', locale: null },
+				{ path: 'skills.2', locale: null }
+			]);
+		});
+	});
+
+	describe('month order', () => {
+		it.each(['project', 'experience', 'education'] as const)(
+			'%s: refuses a period that ends before it starts',
+			(kind) => {
+				const doc = filled[kind]();
+				doc.period = { start: '2024-05', end: '2024-04' };
+				expect(completeness(kind, doc)).toEqual({
+					ok: false,
+					missing: [{ path: 'period.end', locale: null }]
+				});
+			}
+		);
+
+		it.each(['project', 'experience', 'education'] as const)(
+			'%s: accepts a one-month period and an ongoing one',
+			(kind) => {
+				const doc = filled[kind]();
+				doc.period = { start: '2024-05', end: '2024-05' };
+				expect(completeness(kind, doc)).toEqual({ ok: true, missing: [] });
+				doc.period = { start: '2024-05', end: null };
+				expect(completeness(kind, doc)).toEqual({ ok: true, missing: [] });
+			}
+		);
+
+		it('compares across years', () => {
+			const doc = filled.education();
+			doc.period = { start: '2019-12', end: '2019-02' };
+			expect(completeness('education', doc).missing).toEqual([
+				{ path: 'period.end', locale: null }
+			]);
+			doc.period = { start: '2019-12', end: '2020-01' };
+			expect(completeness('education', doc).ok).toBe(true);
+		});
+
+		it('certification: refuses an expiry before the issue month', () => {
+			const cert = filled.certification();
+			cert.expiresAt = '2024-04';
+			expect(completeness('certification', cert)).toEqual({
+				ok: false,
+				missing: [{ path: 'expiresAt', locale: null }]
+			});
+			cert.expiresAt = null;
+			expect(completeness('certification', cert).ok).toBe(true);
+		});
+	});
+
 	describe('testimonial', () => {
 		it('needs author, title, relation, quote in both locales and the month given', () => {
 			const doc = emptyDoc('testimonial');

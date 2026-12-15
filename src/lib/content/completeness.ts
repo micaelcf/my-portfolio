@@ -13,6 +13,12 @@ export type Completeness = { ok: boolean; missing: MissingField[] };
 
 type Check<T> = (c: Collector, doc: T) => void;
 
+// Dot-atom addr-spec (RFC 5322) restricted to the characters a `mailto:` URI carries verbatim
+// (RFC 6068 `qchar`), and a domain of LDH labels with at least one dot.
+const ATOM = "[A-Za-z0-9!$'*+_~-]+";
+const LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
+const EMAIL = new RegExp(`^${ATOM}(?:\\.${ATOM})*@${LABEL}(?:\\.${LABEL})+$`);
+
 class Collector {
 	readonly missing: MissingField[] = [];
 
@@ -31,6 +37,20 @@ class Collector {
 	/** Optional `Localized`: `null` or complete. */
 	optionalLocalized(path: string, value: Localized<string> | null) {
 		if (value !== null) this.localized(path, value);
+	}
+
+	/** Required email: an address the public `mailto:` links can carry as is. */
+	email(path: string, value: string) {
+		if (!EMAIL.test(value)) this.missing.push({ path, locale: null });
+	}
+
+	/** Required IANA time zone, as `Intl.DateTimeFormat` (the public local time) accepts it. */
+	timeZone(path: string, value: string) {
+		try {
+			new Intl.DateTimeFormat('en', { timeZone: value });
+		} catch {
+			this.missing.push({ path, locale: null });
+		}
 	}
 
 	/** Required URL: must parse and use `https:`. */
@@ -52,11 +72,34 @@ class Collector {
 	period(path: string, value: Period) {
 		this.text(`${path}.start`, value.start);
 		if (value.end !== null) this.text(`${path}.end`, value.end);
+		this.order(`${path}.end`, value);
 	}
 
-	texts(path: string, values: string[]) {
-		values.forEach((value, i) => this.text(`${path}.${i}`, value));
+	/** The end month (reported at `path`) must not come before the start month. */
+	order(path: string, value: Period) {
+		if (endsBeforeStart(value)) this.missing.push({ path, locale: null });
 	}
+
+	/**
+	 * Required items of a list rendered as chips: each non-blank and none repeated (trimmed,
+	 * case-insensitive, as the tags field dedupes on input); a repeat is reported at its index.
+	 */
+	texts(path: string, values: string[]) {
+		const seen = new Set<string>();
+		values.forEach((value, i) => {
+			const key = value.trim().toLowerCase();
+			if (key === '' || seen.has(key)) this.missing.push({ path: `${path}.${i}`, locale: null });
+			seen.add(key);
+		});
+	}
+}
+
+/**
+ * Both months are filled and `end` is earlier than `start`. Shared by the publish gate and the
+ * period field's inline error. `YYYY-MM` strings order like the months they name.
+ */
+export function endsBeforeStart({ start, end }: Period): boolean {
+	return start !== '' && end !== null && end !== '' && end < start;
 }
 
 function isHttps(value: string): boolean {
@@ -108,6 +151,7 @@ const checks: { [K in EntryKind]: Check<DocByKind[K]> } = {
 		c.localized('name', d.name);
 		c.text('issuedAt', d.issuedAt);
 		if (d.expiresAt !== null) c.text('expiresAt', d.expiresAt);
+		c.order('expiresAt', { start: d.issuedAt, end: d.expiresAt });
 		c.optionalUrl('credentialUrl', d.credentialUrl);
 	},
 	skill_group: (c, d) => {
@@ -130,8 +174,8 @@ const checks: { [K in EntryKind]: Check<DocByKind[K]> } = {
 		c.localized('location', d.location);
 		c.optionalLocalized('availability', d.availability);
 		c.media('avatar', d.avatar);
-		c.text('timezone', d.timezone);
-		c.text('email', d.email);
+		c.timeZone('timezone', d.timezone);
+		c.email('email', d.email);
 		c.url('linkedinUrl', d.linkedinUrl);
 		c.url('githubUrl', d.githubUrl);
 	}
@@ -140,7 +184,9 @@ const checks: { [K in EntryKind]: Check<DocByKind[K]> } = {
 /**
  * Shared by the editor badges and the publish gate. Required strings are non-blank; a `Localized`
  * value is complete only when both locales are non-blank; an optional `Localized` is `null` or
- * complete; every `MediaRef.alt` is required in both locales; URLs must be `https:`.
+ * complete; every `MediaRef.alt` is required in both locales; URLs must be `https:`; the email
+ * must fit a `mailto:` link and the time zone must be a valid IANA zone; an end month (period
+ * end, certification expiry) must not precede its start month.
  */
 export function completeness<K extends EntryKind>(kind: K, doc: DocByKind[K]): Completeness {
 	const c = new Collector();

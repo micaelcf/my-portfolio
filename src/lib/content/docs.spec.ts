@@ -8,7 +8,8 @@ const KINDS: EntryKind[] = [
 	'education',
 	'certification',
 	'skill_group',
-	'profile'
+	'profile',
+	'testimonial'
 ];
 
 describe('draft schemas', () => {

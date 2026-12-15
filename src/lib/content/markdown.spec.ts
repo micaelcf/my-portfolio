@@ -81,6 +81,21 @@ describe('renderMarkdown', () => {
 		expect(unknown).toBe('<blockquote>\n<p>[!FOO]\nbody</p>\n</blockquote>');
 	});
 
+	it.each([
+		['trailing spaces', '> [!NOTE]  \n> body'],
+		['a backslash', '> [!NOTE]\\\n> body']
+	])('callout marker line ended by a hard break (%s)', (_, source) => {
+		expect(renderMarkdown(source, 'en')).toBe(
+			'<aside class="callout callout-note">\n<p class="callout-title">Note</p>\n<p>body</p>\n</aside>'
+		);
+	});
+
+	it('callout marker followed by inline markup on the same line stays a blockquote', () => {
+		expect(renderMarkdown('> [!NOTE] *body*', 'en')).toBe(
+			'<blockquote>\n<p>[!NOTE] <em>body</em></p>\n</blockquote>'
+		);
+	});
+
 	it('highlighting', () => {
 		const ts = renderMarkdown('```ts\nconst answer: number = 42;\n```', 'en');
 		expect(ts).toMatch(/^<pre class="shiki[ "]/);

@@ -4,7 +4,8 @@ import { visit } from 'unist-util-visit';
 export type CalloutType = 'note' | 'tip' | 'warning';
 export type CalloutLabels = Record<CalloutType, string>;
 
-// GFM alert marker: `[!NOTE]` alone on the first line of a blockquote.
+// GFM alert marker: `[!NOTE]` alone on the first line of a blockquote. The line may end with a
+// hard break (trailing spaces or `\`), which mdast parses as a separate `break` node.
 const MARKER = /^\[!(note|tip|warning)\][\t ]*(?:\r?\n|$)/i;
 
 /**
@@ -22,13 +23,18 @@ export default function remarkCallout(options: { labels: CalloutLabels }) {
 			const match = MARKER.exec(head.value);
 			if (!match) return;
 			const rest = head.value.slice(match[0].length);
-			// `[!NOTE]` directly followed by inline markup on the same line is not a marker.
-			if (rest === '' && !match[0].endsWith('\n') && first.children.length > 1) return;
+			if (rest === '') {
+				const next = first.children[1];
+				const hardBreak = !match[0].endsWith('\n') && next?.type === 'break';
+				// `[!NOTE]` directly followed by inline markup on the same line is not a marker.
+				if (!match[0].endsWith('\n') && next !== undefined && !hardBreak) return;
+				first.children.splice(0, hardBreak ? 2 : 1);
+			} else {
+				head.value = rest;
+			}
+			if (first.children.length === 0) node.children.shift();
 
 			const type = match[1].toLowerCase() as CalloutType;
-			if (rest === '') first.children.shift();
-			else head.value = rest;
-			if (first.children.length === 0) node.children.shift();
 
 			const title: Paragraph = {
 				type: 'paragraph',
