@@ -15,7 +15,16 @@ declare global {
 
 const AXE_PATH = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const SLUG = fixtureDoc('project').slug;
-const PAGES = ['/', '/projects', `/projects/${SLUG}`, '/resume', '/pt'];
+const PAGES = [
+	'/',
+	'/projects',
+	`/projects/${SLUG}`,
+	'/resume',
+	'/pt',
+	'/pt/projects',
+	`/pt/projects/${SLUG}`,
+	'/pt/resume'
+];
 const THEMES = ['dark', 'light'] as const;
 
 /** Applies the persisted theme before any page script runs, as a returning visitor would. */

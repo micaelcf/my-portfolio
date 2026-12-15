@@ -19,7 +19,7 @@
 
 <article class="grid gap-14">
 	<header class="grid gap-3">
-		<h1 class="text-4xl font-semibold tracking-tight text-fg sm:text-5xl" data-cursor-zone>
+		<h1 class="text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
 			{vm.profile.name}
 		</h1>
 		<p class="max-w-2xl text-lg text-muted">{vm.profile.headline}</p>

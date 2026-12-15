@@ -6,7 +6,7 @@ Reads: contract/bindings.md, contract/naming.md, contract/motion.md
 Outcome: the a11y floor and the performance budget are enforced by runnable commands over the finished public site, with every signature moment enabled; the database has a weekly off-site dump.
 Runs after waves 0–3; it fixes nothing in other slices' files — failures are reported to the lead, who routes them to the owning slice.
 
-**C113** · RF-018 — axe-core reports 0 violations on `/`, `/projects`, `/projects/<slug>`, `/resume`, `/pt` in both `dark` and `light` themes (10 pages)
+**C113** · RF-018 — axe-core reports 0 violations on `/`, `/projects`, `/projects/<slug>`, `/resume` and their pt-BR twins `/pt`, `/pt/projects`, `/pt/projects/<slug>`, `/pt/resume` in both `dark` and `light` themes (16 pages)
 Proof: `bunx playwright test src/routes/a11y.e2e.ts --project edge`
 
 **C114** · RF-018 — every interactive element on `/` is reachable by Tab in DOM order with a visible focus ring (computed `outline`/`box-shadow` non-none on `:focus-visible`)
