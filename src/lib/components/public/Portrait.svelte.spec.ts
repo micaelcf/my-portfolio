@@ -131,6 +131,19 @@ describe('living blob', () => {
 		expect(left(near)).toBeLessThan(left(far) - 0.01); // bulged toward the pointer
 	});
 
+	it('the docked copy is the calm circle, decorative and lazy, and never starts the physics', async () => {
+		const frames = fakeFrames();
+		const host = box(0, 0);
+		await render(Portrait, { target: host, props: { ...props, docked: true } });
+		const img = host.querySelector('img')!;
+		expect(img.getAttribute('alt')).toBe('');
+		expect(img.getAttribute('loading')).toBe('lazy');
+		expect(shapeOf(host)).toBe(CALM_PATH);
+		await sleep(400); // past the idle hand-off the live blob waits for
+		expect(blobOf(host).dataset.blob).toBeUndefined();
+		expect(frames.pending()).toBe(0);
+	});
+
 	it('settled eases into the circle, sleeps, and ignores the pointer', async () => {
 		const frames = fakeFrames();
 		const host = box(0, 0);

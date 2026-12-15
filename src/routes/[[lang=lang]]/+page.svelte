@@ -15,6 +15,8 @@
 	import { whenIdle } from '#lib/components/public/idle.ts';
 	import { pageHref, pagePath } from '#lib/components/public/links.ts';
 	import { personJsonLd } from '#lib/components/public/seo.ts';
+	import type { DockState } from '#lib/components/public/dock.ts';
+	import { reducedMotionQuery } from '#lib/motion/preferences.ts';
 	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
 	import type { PageProps } from './$types';
 
@@ -35,7 +37,7 @@
 	]);
 
 	let active = $state<SectionId | null>(null);
-	let dock = $state(0);
+	let dock = $state<DockState>({ settled: false, flying: false });
 
 	// Scrollspy: the section crossing a line at 35% of the viewport is current. Sections tile the
 	// right column (padding, no margins), so at most one crosses it. An IntersectionObserver keeps
@@ -76,25 +78,33 @@
 		};
 	});
 
-	// Portrait dock controller: its own chunk, after idle.
+	// Portrait + name dock controller: its own chunk, after idle; none under reduced motion (the
+	// portrait stays in the hero, the left column keeps its static avatar and name).
 	$effect(() => {
+		if (reducedMotionQuery.current) return;
 		const hero = document.querySelector<HTMLElement>('[data-hero]');
 		const heroSlot = document.querySelector<HTMLElement>('[data-hero-slot]');
 		const dockSlot = document.querySelector<HTMLElement>('[data-dock-slot]');
 		const portrait = document.querySelector<HTMLElement>('[data-dock-portrait]');
-		if (!hero || !heroSlot || !dockSlot || !portrait) return;
+		const heroName = document.querySelector<HTMLElement>('[data-hero-name]');
+		const asideName = document.querySelector<HTMLElement>('[data-aside-name]');
+		if (!hero || !heroSlot || !dockSlot || !portrait || !heroName || !asideName) return;
 		let stop: (() => void) | undefined;
 		let cancelled = false;
 		const cancelIdle = whenIdle(() => {
 			void import('#lib/components/public/dock.ts').then(({ startDock }) => {
 				if (cancelled) return;
-				stop = startDock({ hero, heroSlot, dockSlot, portrait }, (progress) => (dock = progress));
+				stop = startDock(
+					{ hero, heroSlot, dockSlot, portrait, heroName, asideName },
+					(state) => (dock = state)
+				);
 			});
 		});
 		return () => {
 			cancelled = true;
 			cancelIdle();
 			stop?.();
+			dock = { settled: false, flying: false };
 		};
 	});
 
@@ -112,7 +122,7 @@
 	jsonLd={personJsonLd(profile, homeUrl, data.origin)}
 />
 
-<Hero {vm} locale={data.locale} settled={dock >= 0.98} springPaused={dock > 0 && dock < 1} />
+<Hero {vm} locale={data.locale} settled={dock.settled} springPaused={dock.flying} />
 
 <div
 	class="split mx-auto w-full max-w-310 lg:grid lg:grid-cols-[minmax(18rem,0.8fr)_1.2fr] lg:gap-18 lg:px-8"
@@ -171,7 +181,7 @@
 						<h3 class="text-sm text-muted">{group.name}</h3>
 						<div class="flex flex-wrap gap-1.5">
 							{#each group.skills as skill (skill)}
-								<Chip>{skill}</Chip>
+								<Chip interactive>{skill}</Chip>
 							{/each}
 						</div>
 					</div>

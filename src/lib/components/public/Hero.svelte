@@ -1,7 +1,8 @@
 <!--
 	Home hero (P2 H1): availability pill, the greeting with a letter spring on the name, headline,
-	CTAs, and the living blob portrait over a fixed-size slot (the dock controller moves it with `transform`
-	only, so docking never shifts layout). The Now strip forms its bottom edge.
+	CTAs, and the living blob portrait over a fixed-size slot. As the hero scrolls away the dock
+	controller springs the portrait and, staggered, each letter of the name onto the left column,
+	with transforms only, so docking never shifts layout. The Now strip forms its bottom edge.
 -->
 <script lang="ts">
 	import type { Component } from 'svelte';
@@ -66,7 +67,7 @@
 					class="text-[clamp(2.6rem,7vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-fg"
 				>
 					<span aria-hidden="true"
-						>Hi, I'm <span class="name"
+						>Hi, I'm <span class="name" data-hero-name
 							>{#if Spring}<Spring
 									as="span"
 									text={vm.profile.name}
@@ -115,6 +116,7 @@
 			timezone={vm.profile.timezone}
 			availability={vm.profile.availability}
 			resumeLocales={vm.resumeLocales}
+			stats={vm.stats}
 			{locale}
 		/>
 	</div>
@@ -129,6 +131,13 @@
 
 	.name .letter {
 		display: inline-block;
+	}
+
+	/* The dock flies these letters (`translate` + `scale`, composed with the spring's `transform`)
+	   onto the aside name: keep them above the aside, the content and the portrait. */
+	.name :global(.letter) {
+		position: relative;
+		z-index: 31;
 	}
 
 	.slot {

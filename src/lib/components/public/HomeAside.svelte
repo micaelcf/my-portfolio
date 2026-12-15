@@ -1,7 +1,8 @@
 <!--
 	Split view left column (RF-052): sticky full-height column on wide screens, a sticky top bar on
-	narrow ones. Holds the empty, fixed-size dock slot the portrait travels onto, the index with the
-	scrollspy state (`aria-current`), résumé, GitHub and LinkedIn.
+	narrow ones. Holds the fixed-size dock slot the portrait travels onto (with a static docked copy
+	the dock hands over to on landing) and the name whose letters the hero name flies onto, the
+	index with the scrollspy state (`aria-current`), résumé, GitHub and LinkedIn.
 -->
 <script module lang="ts">
 	export type SectionId = 'about' | 'experience' | 'work' | 'testimonials' | 'toolkit' | 'contact';
@@ -13,9 +14,9 @@
 	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
 	import GithubIcon from '~icons/mingcute/github-line';
 	import LinkedinIcon from '~icons/mingcute/linkedin-line';
-	import LocationIcon from '~icons/mingcute/location-line';
 	import TimeIcon from '~icons/mingcute/time-line';
 	import LocalTime from './LocalTime.svelte';
+	import Portrait from './Portrait.svelte';
 	import ResumeLinks from './ResumeLinks.svelte';
 
 	interface Props {
@@ -28,6 +29,8 @@
 	}
 
 	let { profile, resumeLocales, locale, sections, active }: Props = $props();
+
+	const nameWords = $derived(profile.name.split(/\s+/).filter((word) => word.length > 0));
 </script>
 
 <aside
@@ -35,20 +38,24 @@
 	data-home-aside
 >
 	<div class="flex items-center gap-3 lg:gap-4">
-		<span class="block size-10 shrink-0 rounded-full lg:size-18" data-dock-slot aria-hidden="true"
-		></span>
-		<div class="grid min-w-0">
-			<p
-				class="truncate text-base font-semibold tracking-tight text-fg lg:text-3xl"
-				data-aside-name
+		<span class="dock-slot block size-10 shrink-0 lg:size-18" data-dock-slot aria-hidden="true">
+			<Portrait
+				portrait={profile.portrait}
+				name={profile.name}
+				sizes="(min-width: 64rem) 4.5rem, 2.5rem"
+				docked
+			/>
+		</span>
+		<p
+			class="min-w-0 truncate text-base font-semibold tracking-tight text-fg lg:text-3xl"
+			data-aside-name
+		>
+			<span class="sr-only">{profile.name}</span><span aria-hidden="true"
+				>{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}{#each [...word] as char, c (c)}<span
+							data-aside-letter>{char}</span
+						>{/each}{/each}</span
 			>
-				{profile.name}
-			</p>
-			<p class="flex min-w-0 items-center gap-1 font-mono text-xs text-muted">
-				<LocationIcon aria-hidden="true" class="shrink-0" />
-				<span class="truncate" data-aside-location>{profile.location}</span>
-			</p>
-		</div>
+		</p>
 	</div>
 
 	<p class="hidden max-w-sm text-muted lg:block" data-aside-headline>{profile.headline}</p>
@@ -102,6 +109,11 @@
 </aside>
 
 <style>
+	/* The dock hands over to this copy once the portrait lands (no-JS and reduced motion: always). */
+	.dock-slot:global([data-dock='away']) :global(.portrait) {
+		visibility: hidden;
+	}
+
 	.index-link i {
 		display: block;
 		width: 2rem;
