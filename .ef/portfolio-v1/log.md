@@ -355,3 +355,8 @@ Still open:
 - **Q-1:** Obscura admin hydration. Probably an engine gap.
 - **Q-2:** backup schedule keepalive if the repo becomes public.
 - Both are in `deploy-smoke.md`, along with the audit's deploy-only checks.
+
+## Polish batch (hero dock, metrics, carousel, cursor)
+
+- **js-budget scope (deliberate):** the gate now sums the app entry plus the route nodes of `FIRST_LOAD_SOURCES` (root layout, `[[lang=lang]]` layout + page). The old union of every `isEntry` chunk counted all 32 route nodes, admin included (the testimonial editor preview pulls in the Carousel), and reported 208.8 KB. The real home first load is 112 KB gzip. The 200 KB limit is unchanged; admin is excluded on purpose.
+- **RF-055 waiver:** `/api/github` is the one client fetch on the home page (live GitHub numbers, owner's request). Without `GITHUB_TOKEN` it answers 503 and the tiles are hidden; the client cancels the unread 503 body so the request closes.
