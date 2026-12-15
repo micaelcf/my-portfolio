@@ -1,7 +1,7 @@
 name: CI
 
 # RF-009: the static gates, unit tests and the performance budget (first-load JS, Lighthouse)
-# run on every push to master and every pull request.
+# run on every push to main and every pull request.
 #
 # Out of scope: the Playwright e2e suite. It drives Obscura in Podman (`compose.yaml`) and the
 # installed Edge on the developer machine (I2); run it locally with `vpx scripts/e2e.ts`.
@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -69,6 +69,11 @@ jobs:
       # `vp`/`vpx` are the vite-plus package bins; scripts/lighthouse.mjs also spawns them by name.
       - name: Put the local toolchain on PATH
         run: echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+
+      # The compiled catalogs the loaders import (src/locales/.wuchale/) are generated and
+      # gitignored; the type check, tests and build need them.
+      - name: Generate i18n catalogs
+        run: bunx wuchale
 
       - name: Generate throwaway secrets
         run: |

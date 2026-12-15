@@ -179,8 +179,8 @@ function verifyCi(workflow, clause) {
 	const push = record(triggers.push);
 	const branches = Array.isArray(push.branches) ? push.branches : [];
 	clause(
-		'on.push runs on master',
-		branches.includes('master'),
+		'on.push runs on main',
+		branches.includes('main'),
 		`branches: ${JSON.stringify(branches)}`
 	);
 	clause('on.pull_request runs on pull requests', 'pull_request' in triggers);
