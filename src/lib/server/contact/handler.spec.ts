@@ -120,6 +120,16 @@ describe('fill time', () => {
 });
 
 describe('rate limit', () => {
+	it('holds the hourly limit when submissions from one IP arrive in parallel', async () => {
+		const results = await Promise.all(
+			Array.from({ length: 8 }, () => handleContact(input(), deps()))
+		);
+
+		expect(results.filter((r) => r.ok)).toHaveLength(3);
+		expect(results.filter((r) => !r.ok)).toHaveLength(5);
+		expect(await rows()).toHaveLength(3);
+	});
+
 	it('rejects the 4th accepted submission from the same IP within 60 min, not from another IP', async () => {
 		for (let i = 0; i < 3; i++) {
 			const now = T0 + (5 + i * 10) * MIN;
