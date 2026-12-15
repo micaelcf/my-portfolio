@@ -805,7 +805,9 @@
 				applyResize();
 			}
 			if (!alive) return;
-			const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+			// `step` substeps at 240 Hz, so a slow frame (software WebGL renders a few per second) still
+			// advances the physics by the real time; only a long hitch is cut short.
+			const dt = Math.min(0.25, Math.max(1 / 240, (now - last) / 1000));
 			last = now;
 			step(dt);
 			const gooMoved = updateGoo(dt);
