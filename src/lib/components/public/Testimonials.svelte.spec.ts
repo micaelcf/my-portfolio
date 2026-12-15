@@ -1,8 +1,8 @@
-import { page } from 'vite-plus/test/browser';
+import { page, userEvent } from 'vite-plus/test/browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import { render } from 'vitest-browser-svelte';
 import type { TestimonialVM } from '#lib/content/view-models.ts';
-import { PORTRAIT_SRC, emulateReducedMotion, resetEmulation } from '#lib/motion/testing.ts';
+import { PORTRAIT_SRC, emulateReducedMotion, resetEmulation, sleep } from '#lib/motion/testing.ts';
 import Testimonials from './Testimonials.svelte';
 
 function vm(author: string, words: number, over: Partial<TestimonialVM> = {}): TestimonialVM {
@@ -20,20 +20,25 @@ function vm(author: string, words: number, over: Partial<TestimonialVM> = {}): T
 
 const hosts: HTMLElement[] = [];
 
-/** A fixed-width box at the top-left corner to render the grid into. */
+/** A fixed-width box to render the section into. */
 function box(width: number): HTMLElement {
 	const host = document.createElement('div');
-	host.style.cssText = `position:absolute;left:0;top:0;width:${width}px`;
+	host.style.cssText = `position:absolute;left:40px;top:40px;width:${width}px`;
 	document.body.append(host);
 	hosts.push(host);
 	return host;
 }
 
-const tilesIn = (host: HTMLElement) => [
+const cardsIn = (host: HTMLElement) => [
 	...host.querySelectorAll<HTMLElement>('[data-testimonial]')
 ];
+const slidesIn = (host: HTMLElement) => [
+	...host.querySelectorAll<HTMLElement>('[aria-roledescription="slide"]')
+];
+const currentIn = (host: HTMLElement) => slidesIn(host).findIndex((s) => s.dataset.current);
+
 beforeEach(async () => {
-	// The entrance animation offsets tiles below the fold; geometry is measured at rest.
+	// The entrance animation offsets the section below the fold; geometry is measured at rest.
 	await emulateReducedMotion(true);
 });
 
@@ -43,19 +48,26 @@ afterEach(async () => {
 });
 
 describe('Testimonials', () => {
-	it('gives the longest quote the large tile and keeps the others in list order', async () => {
+	it('renders every testimonial, in list order, as a slide of the carousel', async () => {
 		const host = box(720);
-		const items = [vm('Ana', 20), vm('Bruno', 60), vm('Carla', 30), vm('Davi', 60)];
-		await render(Testimonials, { target: host, props: { items } });
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 20), vm('Bruno', 60), vm('Carla', 30)] }
+		});
 
-		const tiles = tilesIn(host);
+		await expect.element(page.getByRole('region', { name: 'Carousel' })).toBeInTheDocument();
 		expect(
-			tiles.map((t) => t.querySelector('figcaption .font-medium')?.textContent?.trim())
-		).toEqual(['Bruno', 'Ana', 'Carla', 'Davi']);
-		expect(tiles.map((t) => t.dataset.size)).toEqual(['large', 'small', 'small', 'small']);
+			cardsIn(host).map((card) => card.querySelector('figcaption .font-medium')?.textContent)
+		).toEqual(['Ana', 'Bruno', 'Carla']);
+		expect(slidesIn(host).map((s) => s.getAttribute('aria-label'))).toEqual([
+			'1 of 3',
+			'2 of 3',
+			'3 of 3'
+		]);
+		expect(currentIn(host)).toBe(0);
 	});
 
-	it('shows the author, title, relation and a named LinkedIn link per tile', async () => {
+	it('shows the author, title, relation and a named LinkedIn link per card', async () => {
 		const host = box(720);
 		const withoutUrl = vm('Carla Souza', 10, { url: null });
 		await render(Testimonials, {
@@ -66,8 +78,11 @@ describe('Testimonials', () => {
 		const link = page.getByRole('link', { name: 'Ana Lima on LinkedIn' });
 		await expect.element(link).toHaveAttribute('href', 'https://www.linkedin.com/in/ana-lima');
 		await expect.element(link).toHaveAttribute('target', '_blank');
-		await expect.element(page.getByText("Ana Lima's title")).toBeVisible();
-		await expect.element(page.getByText('Worked with Micael at Ana Lima Corp')).toBeVisible();
+		const [first, second] = cardsIn(host);
+		expect(first.textContent).toContain("Ana Lima's title");
+		expect(first.textContent).toContain('Worked with Micael at Ana Lima Corp');
+		expect(second.textContent).toContain("Carla Souza's title");
+		expect(second.textContent).toContain('Worked with Micael at Carla Souza Corp');
 		expect(host.querySelectorAll('a')).toHaveLength(1);
 	});
 
@@ -86,7 +101,7 @@ describe('Testimonials', () => {
 		});
 
 		await expect.element(page.getByRole('img', { name: 'Portrait of Ana Lima' })).toBeVisible();
-		const [, second] = tilesIn(host);
+		const [, second] = cardsIn(host);
 		const monogram = second.querySelector('figcaption > [aria-hidden="true"]');
 		expect(monogram?.textContent?.trim()).toBe('CD');
 		expect(second.querySelector('img')).toBeNull();
@@ -105,8 +120,8 @@ describe('Testimonials', () => {
 			}
 		});
 
-		const notes = tilesIn(host).map(
-			(tile) => tile.querySelector('[data-translated]')?.textContent?.trim() ?? null
+		const notes = cardsIn(host).map(
+			(card) => card.querySelector('[data-translated]')?.textContent?.trim() ?? null
 		);
 		expect(notes).toEqual(['Translated from Portuguese', 'Translated from English', null]);
 	});
@@ -124,58 +139,85 @@ describe('Testimonials', () => {
 		]);
 	});
 
-	it.each([1, 2, 3, 4, 5, 6])(
-		'%i tiles tile the wide grid without overlap or overflow, the large one wider than its neighbours',
-		async (count) => {
-			const host = box(720);
-			const items = Array.from({ length: count }, (_, i) => vm(`Author ${i}`, 20 + i * 7));
-			await render(Testimonials, { target: host, props: { items } });
+	it('steps with the labelled arrows and wraps from the last card to the first', async () => {
+		const host = box(720);
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 20), vm('Bruno', 20), vm('Carla', 20)] }
+		});
+		const next = page.getByRole('button', { name: 'Next slide' });
 
-			const frame = host.getBoundingClientRect();
-			const rects = tilesIn(host).map((t) => t.getBoundingClientRect());
-			for (const r of rects) {
-				expect(r.left).toBeGreaterThanOrEqual(frame.left - 0.5);
-				expect(r.right).toBeLessThanOrEqual(frame.right + 0.5);
-			}
-			for (let a = 0; a < rects.length; a++) {
-				for (let b = a + 1; b < rects.length; b++) {
-					const overlapX =
-						Math.min(rects[a].right, rects[b].right) - Math.max(rects[a].left, rects[b].left);
-					const overlapY =
-						Math.min(rects[a].bottom, rects[b].bottom) - Math.max(rects[a].top, rects[b].top);
-					expect(overlapX > 0.5 && overlapY > 0.5, `tiles ${a} and ${b} overlap`).toBe(false);
-				}
-			}
-			// Every row is full: the last tile closes the grid at its right edge.
-			expect(rects.at(-1)?.right).toBeCloseTo(frame.right, 0);
-			const [large, ...rest] = rects;
-			// Alone it spans the row; otherwise it is wider than the tile beside it.
-			expect(Math.abs(large.width - frame.width) < 1).toBe(count === 1);
-			expect(count === 1 || large.width > rest[0].width).toBe(true);
-			// From 3 tiles on, it stands beside the next two and spans both of their rows.
-			expect(
-				count < 3 || (rest[0].left > large.right && Math.abs(rest[1].bottom - large.bottom) < 1)
-			).toBe(true);
+		await next.click();
+		await expect.poll(() => currentIn(host)).toBe(1);
+		await next.click();
+		await expect.poll(() => currentIn(host)).toBe(2);
+		await next.click();
+		await expect.poll(() => currentIn(host)).toBe(0);
+		await page.getByRole('button', { name: 'Previous slide' }).click();
+		await expect.poll(() => currentIn(host)).toBe(2);
+	});
+
+	it('has one timer bar per card that fills while the current card is shown, and jumps on click', async () => {
+		// Park the pointer outside the box: autoplay pauses while it hovers the carousel.
+		await userEvent.hover(page.elementLocator(document.body), { position: { x: 1, y: 1 } });
+		const host = box(720);
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 20), vm('Bruno', 20), vm('Carla', 20)] }
+		});
+		const fills = [...host.querySelectorAll<HTMLElement>('.carousel-bar-fill')];
+		expect(fills).toHaveLength(3);
+
+		await sleep(800);
+		const progress = Number(/scaleX\(([\d.]+)\)/.exec(fills[0].style.transform)?.[1]);
+		expect(progress).toBeGreaterThan(0);
+		expect(progress).toBeLessThan(0.5);
+		expect(currentIn(host)).toBe(0);
+
+		await page.getByRole('button', { name: 'Go to slide 3' }).click();
+		await expect.poll(() => currentIn(host)).toBe(2);
+	});
+
+	it('shows the neighbours scaled down beside the current card on a wide column', async () => {
+		const host = box(720);
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 20), vm('Bruno', 20), vm('Carla', 20)] }
+		});
+
+		// The carousel measures its column once mounted.
+		await expect.poll(() => slidesIn(host)[0].getBoundingClientRect().width).toBeGreaterThan(400);
+		const [current, next, previous] = slidesIn(host).map((s) => s.getBoundingClientRect());
+		const [, nextSlide] = slidesIn(host);
+		expect(getComputedStyle(nextSlide).visibility).toBe('visible');
+		expect(next.left).toBeGreaterThan(current.right);
+		expect(previous.right).toBeLessThan(current.left);
+		expect(next.height).toBeLessThan(current.height);
+		expect(next.left).toBeLessThan(host.getBoundingClientRect().right);
+	});
+
+	it('fits a long quote in a narrow (320px) column: no card clips its content', async () => {
+		const host = box(320);
+		await render(Testimonials, {
+			target: host,
+			props: { items: [vm('Ana', 15), vm('Bruno', 220), vm('Carla', 40)] }
+		});
+
+		await expect
+			.poll(() => slidesIn(host)[0].getBoundingClientRect().width)
+			.toBeGreaterThanOrEqual(280);
+		for (const figure of cardsIn(host)) {
+			const card = figure.parentElement;
+			expect(card).not.toBeNull();
+			expect(figure.scrollHeight).toBeLessThanOrEqual(figure.clientHeight);
+			expect(card?.scrollHeight).toBeLessThanOrEqual(card?.clientHeight ?? 0);
 		}
-	);
-
-	it('collapses to one column in a narrow container', async () => {
-		const host = box(340);
-		const items = Array.from({ length: 4 }, (_, i) => vm(`Author ${i}`, 20 + i * 7));
-		await render(Testimonials, { target: host, props: { items } });
-
-		const rects = tilesIn(host).map((t) => t.getBoundingClientRect());
-		for (const r of rects) {
-			expect(r.left).toBeCloseTo(rects[0].left, 0);
-			expect(r.width).toBeCloseTo(340, 0);
-		}
-		for (let i = 1; i < rects.length; i++)
-			expect(rects[i].top).toBeGreaterThan(rects[i - 1].bottom);
 	});
 
 	it('renders nothing for an empty list', async () => {
 		const host = box(720);
 		await render(Testimonials, { target: host, props: { items: [] } });
-		expect(tilesIn(host)).toEqual([]);
+		expect(host.querySelector('[aria-roledescription="carousel"]')).toBeNull();
+		expect(cardsIn(host)).toEqual([]);
 	});
 });
