@@ -1,0 +1,68 @@
+<h1>Rebuilding the DNS dashboard</h1>
+<p>We met at 10:30 to agree on the 16:9 hero layout, and shipped by 18:00.<sup><a href="#user-content-fn-1" id="user-content-fnref-1" data-footnote-ref aria-describedby="footnote-label">1</a></sup></p>
+<h2>Context</h2>
+<p>The old dashboard rendered <strong>every zone</strong> on load. See the <a href="/projects/dns">project index</a> or the
+<a href="https://example.com/docs" rel="noopener noreferrer" target="_blank">public docs</a>. A <a>malicious link</a> must lose its href.</p>
+<p>Inline raw HTML  is dropped.</p>
+<p><img src="/media/3f2a9c1b.webp" alt="Zone list after the rewrite"></p>
+<aside class="callout callout-note">
+<p class="callout-title">Note</p>
+<p>Zones are paginated server-side.</p>
+</aside>
+<aside class="callout callout-tip">
+<p class="callout-title">Tip</p>
+<p>Use the search box to jump to a record.</p>
+</aside>
+<aside class="callout callout-warning">
+<p class="callout-title">Warning</p>
+<p>Deleting a zone cannot be undone.</p>
+</aside>
+<blockquote>
+<p>[!FOO]
+Unknown markers stay plain quotes.</p>
+</blockquote>
+<h2>Results</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th align="right">Before</th>
+<th align="right">After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First paint</td>
+<td align="right">4.2 s</td>
+<td align="right">0.9 s</td>
+</tr>
+<tr>
+<td>Zones per page</td>
+<td align="right">all</td>
+<td align="right">50</td>
+</tr>
+</tbody>
+</table>
+<ul class="contains-task-list">
+<li class="task-list-item"><input type="checkbox" checked disabled> Paginate zones</li>
+<li class="task-list-item"><input type="checkbox" disabled> Virtualize records</li>
+</ul>
+<h2>Code</h2>
+<pre class="shiki tokens" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0"><code class="language-ts"><span class="line"><span style="color:var(--shiki-token-keyword)">export</span><span style="color:var(--shiki-token-keyword)"> function</span><span style="color:var(--shiki-token-function)"> zonesPage</span><span style="color:var(--shiki-foreground)">(page</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> number</span><span style="color:var(--shiki-token-punctuation)">,</span><span style="color:var(--shiki-foreground)"> size </span><span style="color:var(--shiki-token-keyword)">=</span><span style="color:var(--shiki-token-constant)"> 50</span><span style="color:var(--shiki-foreground)">)</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-foreground)"> { from</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> number</span><span style="color:var(--shiki-foreground)">; to</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> number</span><span style="color:var(--shiki-foreground)"> } {</span></span>
+<span class="line"><span style="color:var(--shiki-token-keyword)">	return</span><span style="color:var(--shiki-foreground)"> { from</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-foreground)"> page </span><span style="color:var(--shiki-token-keyword)">*</span><span style="color:var(--shiki-foreground)"> size</span><span style="color:var(--shiki-token-punctuation)">,</span><span style="color:var(--shiki-foreground)"> to</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-foreground)"> (page </span><span style="color:var(--shiki-token-keyword)">+</span><span style="color:var(--shiki-token-constant)"> 1</span><span style="color:var(--shiki-foreground)">) </span><span style="color:var(--shiki-token-keyword)">*</span><span style="color:var(--shiki-foreground)"> size };</span></span>
+<span class="line"><span style="color:var(--shiki-foreground)">}</span></span></code></pre>
+<pre class="shiki tokens" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0"><code class="language-svelte"><span class="line"><span style="color:var(--shiki-foreground)">&#x3C;</span><span style="color:var(--shiki-token-string-expression)">script</span><span style="color:var(--shiki-token-function)"> lang</span><span style="color:var(--shiki-token-keyword)">=</span><span style="color:var(--shiki-token-string-expression)">"ts"</span><span style="color:var(--shiki-foreground)">></span></span>
+<span class="line"><span style="color:var(--shiki-token-keyword)">	let</span><span style="color:var(--shiki-foreground)"> { zones }</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-foreground)"> { zones</span><span style="color:var(--shiki-token-keyword)">:</span><span style="color:var(--shiki-token-constant)"> string</span><span style="color:var(--shiki-foreground)">[] } </span><span style="color:var(--shiki-token-keyword)">=</span><span style="color:var(--shiki-foreground)"> $</span><span style="color:var(--shiki-token-function)">props</span><span style="color:var(--shiki-foreground)">();</span></span>
+<span class="line"><span style="color:var(--shiki-foreground)">&#x3C;/</span><span style="color:var(--shiki-token-string-expression)">script</span><span style="color:var(--shiki-foreground)">></span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--shiki-foreground)">{#</span><span style="color:var(--shiki-token-keyword)">each</span><span style="color:var(--shiki-foreground)"> zones </span><span style="color:var(--shiki-token-keyword)">as</span><span style="color:var(--shiki-foreground)"> zone (zone)}&#x3C;</span><span style="color:var(--shiki-token-string-expression)">li</span><span style="color:var(--shiki-foreground)">>{zone}&#x3C;/</span><span style="color:var(--shiki-token-string-expression)">li</span><span style="color:var(--shiki-foreground)">>{/</span><span style="color:var(--shiki-token-keyword)">each</span><span style="color:var(--shiki-foreground)">}</span></span></code></pre>
+<pre class="shiki tokens" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0"><code class="language-sql"><span class="line"><span style="color:var(--shiki-token-keyword)">SELECT</span><span style="color:var(--shiki-token-keyword)"> name</span><span style="color:var(--shiki-foreground)">, ttl </span><span style="color:var(--shiki-token-keyword)">FROM</span><span style="color:var(--shiki-token-keyword)"> zone</span><span style="color:var(--shiki-token-keyword)"> WHERE</span><span style="color:var(--shiki-foreground)"> owner_id </span><span style="color:var(--shiki-token-keyword)">=</span><span style="color:var(--shiki-foreground)"> $</span><span style="color:var(--shiki-token-constant)">1</span><span style="color:var(--shiki-token-keyword)"> ORDER BY</span><span style="color:var(--shiki-token-keyword)"> name</span><span style="color:var(--shiki-token-keyword)"> LIMIT</span><span style="color:var(--shiki-token-constant)"> 50</span><span style="color:var(--shiki-foreground)">;</span></span></code></pre>
+<pre class="shiki tokens" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0"><code class="language-bash"><span class="line"><span style="color:var(--shiki-token-function)">curl</span><span style="color:var(--shiki-token-string)"> -s</span><span style="color:var(--shiki-token-string)"> https://example.com/api/zones</span><span style="color:var(--shiki-token-keyword)"> |</span><span style="color:var(--shiki-token-function)"> jq</span><span style="color:var(--shiki-token-string-expression)"> '.[0].name'</span></span></code></pre>
+<pre class="shiki tokens" style="background-color:var(--shiki-background);color:var(--shiki-foreground)" tabindex="0"><code class="language-text"><span class="line"><span>Qapla'! unknown languages render as plain text.</span></span></code></pre>
+<section data-footnotes class="footnotes"><h2 class="sr-only" id="footnote-label">Footnotes</h2>
+<ol>
+<li id="user-content-fn-1">
+<p>Including the review, which took most of the afternoon. <a href="#user-content-fnref-1" data-footnote-backref="" aria-label="Back to reference 1" class="data-footnote-backref">↩</a></p>
+</li>
+</ol>
+</section>

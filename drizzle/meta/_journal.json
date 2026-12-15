@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797275637347,
+      "tag": "0000_tired_salo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797304793125,
+      "tag": "0001_quick_firebrand",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797368331746,
+      "tag": "0002_revalidation_pending",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797368414139,
+      "tag": "0003_media_bytes",
+      "breakpoints": true
+    }
+  ]
+}

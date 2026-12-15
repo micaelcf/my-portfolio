@@ -1,0 +1,74 @@
+name: Database backup
+
+# RF-042: weekly off-site dump of the Neon database, encrypted before it leaves the runner.
+# Restore: download the artifact, then
+#   gpg --decrypt --batch --pinentry-mode loopback --passphrase-file <file> portfolio-<stamp>.dump.gpg > db.dump
+#   pg_restore --no-owner --no-privileges --dbname="$TARGET_URL" db.dump…
+
+on:
+  schedule:
+    # Sundays 04:17 UTC (off the hour to avoid the scheduler's top-of-hour backlog).
+    - cron: '17 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PG_MAJOR: '17'
+    steps:
+      - name: Install PostgreSQL client (matches the Neon server major)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" --version
+
+      - name: Dump database with pg_dump
+        env:
+          DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$DIRECT_DATABASE_URL"
+          stamp="$(date -u +%Y-%m-%dT%H%M%SZ)"
+          echo "STAMP=${stamp}" >> "$GITHUB_ENV"
+          "/usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump" \
+            --dbname="$DIRECT_DATABASE_URL" \
+            --format=custom --compress=9 --no-owner --no-privileges \
+            --file="portfolio-${stamp}.dump"
+          test -s "portfolio-${stamp}.dump"
+
+      - name: Encrypt dump with gpg
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$BACKUP_PASSPHRASE"
+          # The passphrase reaches gpg on a file descriptor: never in argv, a file or the log.
+          gpg --symmetric --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 3 \
+            --cipher-algo AES256 \
+            --output "portfolio-${STAMP}.dump.gpg" "portfolio-${STAMP}.dump" \
+            3<<< "$BACKUP_PASSPHRASE"
+          shred -u "portfolio-${STAMP}.dump"
+
+      - name: Upload encrypted dump
+        uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-db-${{ env.STAMP }}
+          path: portfolio-${{ env.STAMP }}.dump.gpg
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

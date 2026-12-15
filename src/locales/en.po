@@ -1,0 +1,442 @@
+msgid ""
+msgstr ""
+"Source-Language: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2\n"
+"X-Plurals-Order: one, other\n"
+
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to light theme"
+msgstr "Switch to light theme"
+
+#: src/lib/components/ui/ThemeToggle.svelte
+msgid "Switch to dark theme"
+msgstr "Switch to dark theme"
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your name must fit on one line."
+msgstr "Your name must fit on one line."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter your name."
+msgstr "Please enter your name."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your name is too long (100 characters at most)."
+msgstr "Your name is too long (100 characters at most)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your email must fit on one line."
+msgstr "Your email must fit on one line."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter your email."
+msgstr "Please enter your email."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Please enter a valid email address."
+msgstr "Please enter a valid email address."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your email is too long."
+msgstr "Your email is too long."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your message is too short (10 characters at least)."
+msgstr "Your message is too short (10 characters at least)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Your message is too long (5000 characters at most)."
+msgstr "Your message is too long (5000 characters at most)."
+
+#: src/lib/contact/schema.svelte.ts
+msgid "Too many messages from your network. Please try again later."
+msgstr "Too many messages from your network. Please try again later."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Thanks — I'll reply within a few days."
+msgstr "Thanks — I'll reply within a few days."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Website"
+msgstr "Website"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Name"
+msgstr "Name"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Email"
+msgstr "Email"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Message"
+msgstr "Message"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Something went wrong. Please try again."
+msgstr "Something went wrong. Please try again."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Sending…"
+msgstr "Sending…"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Send message"
+msgstr "Send message"
+
+#: src/lib/components/public/ErrorPage.svelte
+#: src/lib/components/public/ErrorPage.svelte
+msgid "Page not found"
+msgstr "Page not found"
+
+#: src/lib/components/public/ErrorPage.svelte
+#: src/lib/components/public/ErrorPage.svelte
+msgid "Something went wrong"
+msgstr "Something went wrong"
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "This page doesn't exist or has moved."
+msgstr "This page doesn't exist or has moved."
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "An unexpected error happened. Please try again in a moment."
+msgstr "An unexpected error happened. Please try again in a moment."
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "Back to home"
+msgstr "Back to home"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Projects"
+msgstr "Projects"
+
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/NowStrip.svelte
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Résumé"
+msgstr "Résumé"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Home"
+msgstr "Home"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Primary"
+msgstr "Primary"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Designed and built with SvelteKit."
+msgstr "Designed and built with SvelteKit."
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Skip to content"
+msgstr "Skip to content"
+
+#: src/lib/components/public/LocaleSwitch.svelte
+msgid "Language"
+msgstr "Language"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "About"
+msgstr "About"
+
+#: src/lib/components/public/ResumePage.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Experience"
+msgstr "Experience"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Work"
+msgstr "Work"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Toolkit"
+msgstr "Toolkit"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Contact"
+msgstr "Contact"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Let's build something."
+msgstr "Let's build something."
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Copied"
+msgstr "Copied"
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Copy email"
+msgstr "Copy email"
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Email address copied to the clipboard."
+msgstr "Email address copied to the clipboard."
+
+#: src/lib/components/public/ContactLinks.svelte
+msgid "Could not copy. Select the address instead."
+msgstr "Could not copy. Select the address instead."
+
+#: src/lib/components/public/Period.svelte
+msgid "Present"
+msgstr "Present"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "Remote"
+msgstr "Remote"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "Hybrid"
+msgstr "Hybrid"
+
+#: src/lib/components/public/labels.svelte.ts
+msgid "On-site"
+msgstr "On-site"
+
+#. 0: vm.profile.name
+#: src/lib/components/public/Hero.svelte
+msgid "Hi, I'm {0}."
+msgstr "Hi, I'm {0}."
+
+#: src/lib/components/public/Hero.svelte
+msgid "Get in touch"
+msgstr "Get in touch"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Now"
+msgstr "Now"
+
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/NowStrip.svelte
+msgid "local time"
+msgstr "local time"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Based in"
+msgstr "Based in"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Status"
+msgstr "Status"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "PDF download"
+msgstr "PDF download"
+
+#: src/lib/components/public/ResumeLinks.svelte
+msgid "Résumé in Portuguese (PDF)"
+msgstr "Résumé in Portuguese (PDF)"
+
+#: src/lib/components/public/ResumeLinks.svelte
+msgid "Résumé in English (PDF)"
+msgstr "Résumé in English (PDF)"
+
+#. 0: name
+#. 0: name
+#: src/lib/components/public/Portrait.svelte
+#: src/lib/components/public/Portrait.svelte
+msgid "Portrait of {0}"
+msgstr "Portrait of {0}"
+
+#: src/lib/components/public/HomeAside.svelte
+msgid "Sections"
+msgstr "Sections"
+
+#: src/lib/components/public/ProjectCard.svelte
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Confidential"
+msgstr "Confidential"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Role"
+msgstr "Role"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Company"
+msgstr "Company"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Stack"
+msgstr "Stack"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "This work is under NDA, so names and details are anonymized and there are no public links."
+msgstr "This work is under NDA, so names and details are anonymized and there are no public links."
+
+#: src/lib/components/public/ResumeEducation.svelte
+msgid "Education"
+msgstr "Education"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Certifications"
+msgstr "Certifications"
+
+#: src/lib/components/public/ResumeSkills.svelte
+msgid "Skills"
+msgstr "Skills"
+
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Case studies of products I designed and built, with the problem, my role and the outcome."
+msgstr "Case studies of products I designed and built, with the problem, my role and the outcome."
+
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "No projects published yet."
+msgstr "No projects published yet."
+
+#. 0: data.vm.profile.name
+#: src/routes/[[lang=lang]]/resume/+page.svelte
+msgid "Résumé · {0}"
+msgstr "Résumé · {0}"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "The contact form needs JavaScript. Please write to me using the email address above."
+msgstr "The contact form needs JavaScript. Please write to me using the email address above."
+
+#: src/lib/components/public/Hero.svelte
+msgid "Hi, I'm <0/>."
+msgstr "Hi, I'm <0/>."
+
+#: src/lib/components/public/ResumePage.svelte
+msgid "Download PDF"
+msgstr "Download PDF"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "Full résumé"
+msgstr "Full résumé"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "All projects"
+msgstr "All projects"
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "LinkedIn"
+msgstr "LinkedIn"
+
+#: src/lib/components/public/ContactLinks.svelte
+#: src/lib/components/public/HomeAside.svelte
+#: src/lib/components/public/ResumePage.svelte
+msgid "GitHub"
+msgstr "GitHub"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Live site"
+msgstr "Live site"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "Source code"
+msgstr "Source code"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "View credential"
+msgstr "View credential"
+
+#: src/lib/components/public/CursorToggle.svelte
+#: src/lib/components/public/CursorToggle.svelte
+msgid "Blob cursor"
+msgstr "Blob cursor"
+
+#: src/lib/components/public/Testimonials.svelte
+msgid "Translated from Portuguese"
+msgstr "Translated from Portuguese"
+
+#: src/lib/components/public/Testimonials.svelte
+msgid "Translated from English"
+msgstr "Translated from English"
+
+#. 0: vm.author
+#: src/lib/components/public/Testimonials.svelte
+msgid "{0} on LinkedIn"
+msgstr "{0} on LinkedIn"
+
+#: src/routes/[[lang=lang]]/+page.svelte
+#: src/routes/[[lang=lang]]/+page.svelte
+msgid "What people say"
+msgstr "What people say"
+
+#: src/lib/components/public/Hero.svelte
+msgid "See the work"
+msgstr "See the work"
+
+#. 0: earlier.length
+#: src/lib/components/public/ExperienceList.svelte
+msgid "Show {0} earlier roles"
+msgstr "Show {0} earlier roles"
+
+#: src/lib/components/public/ExperienceList.svelte
+msgid "Hide earlier roles"
+msgstr "Hide earlier roles"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Contributions in the last year"
+msgstr "Contributions in the last year"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Public repositories"
+msgstr "Public repositories"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Years building software"
+msgstr "Years building software"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Companies worked with"
+msgstr "Companies worked with"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Published case studies"
+msgstr "Published case studies"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Previous slide"
+msgstr "Previous slide"
+
+#. 0: index + 1
+#. 0: index + 1
+#: src/lib/components/ui/Carousel.svelte
+#: src/lib/components/ui/Carousel.svelte
+msgid "Go to slide {0}"
+msgstr "Go to slide {0}"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Next slide"
+msgstr "Next slide"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Carousel"
+msgstr "Carousel"
+
+#. 0: index + 1; 1: count
+#: src/lib/components/ui/Carousel.svelte
+msgid "{0} of {1}"
+msgstr "{0} of {1}"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Play autoplay"
+msgstr "Play autoplay"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Pause autoplay"
+msgstr "Pause autoplay"
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "I'd tell you a joke about UDP, but you might not get it."
+msgstr "I'd tell you a joke about UDP, but you might not get it."
+
+#: src/lib/components/public/ErrorPage.svelte
+msgid "In my defense, it works on my machine."
+msgstr "In my defense, it works on my machine."

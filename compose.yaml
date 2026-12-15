@@ -1,14 +1,30 @@
 services:
   db:
-    image: postgres
-    restart: always
+    image: docker.io/library/postgres:17
+    container_name: my-portfolio-db
+    restart: unless-stopped
     ports:
-      - 5432:5432
+      - 127.0.0.1:54329:5432
     environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: local
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+      POSTGRES_DB: portfolio
     volumes:
-      - pgdata:/var/lib/postgresql
+      # postgres ≤17 images keep PGDATA here. postgres:18+ images expect the mount at
+      # /var/lib/postgresql (data under 18/docker): bump the image with pg_dump/restore, not in place.
+      - pgdata:/var/lib/postgresql/data
+
+  # I2: headless browser for Playwright e2e (connectOverCDP), no local browser downloads
+  obscura:
+    image: docker.io/h4ckf0r0day/obscura
+    container_name: my-portfolio-obscura
+    restart: unless-stopped
+    command: ['serve', '--port', '9223', '--host', '0.0.0.0', '--allow-private-network']
+    environment:
+      OBSCURA_CDP_TOKEN: ${OBSCURA_CDP_TOKEN}
+      OBSCURA_TIMEZONE: America/Sao_Paulo
+    ports:
+      - 127.0.0.1:9223:9223
+
 volumes:
   pgdata:

@@ -2,14 +2,17 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		"types": ["$app/types", "node"]
+		"types": ["$app/types", "node", "unplugin-icons/types/svelte5"]
 	},
 	"include": [
 		"src",
+		"content",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",
 		"playwright.config.ts",
-		"drizzle.config.ts"
+		"drizzle.config.ts",
+		"scripts",
+		"wuchale.config.js"
 	]
 }

@@ -2,8 +2,16 @@ import { enhancedImages } from '@sveltejs/enhanced-img';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import { playwright } from 'vite-plus/test/browser-playwright';
-import adapter from '@sveltejs/adapter-bun';
+import adapter from '@sveltejs/adapter-vercel';
+import { wuchale } from 'wuchale/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
+import Icons from 'unplugin-icons/vite';
+import { existsSync } from 'node:fs';
+
+// Every test project (node and browser) and Kit's remote-module transform read server env from
+// `process.env`. Load this repo's .env without overriding what is already set, so explicit
+// overrides (Playwright's `portfolio_e2e`, CI) still win.
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
 	staged: {
@@ -48,6 +56,7 @@ export default defineConfig({
 			'**/vite.config.js.timestamp-*',
 			'**/vite.config.ts.timestamp-*',
 			'**/test-results',
+			'src/locales/**',
 			'!**/.vscode/',
 			'!.vscode/settings.json',
 			'!.vscode/extensions.json'
@@ -265,11 +274,17 @@ export default defineConfig({
 			'bun.lock',
 			'bun.lockb',
 			'/static/',
-			'/drizzle/'
+			'/drizzle/',
+			'/src/locales/',
+			'/src/lib/content/__fixtures__/'
 		]
 	},
 	plugins: lazyPlugins(() => [
+		wuchale(),
 		enhancedImages(),
+		// `~icons/mingcute/<name>` → a compiled, tree-shaken Svelte 5 component per icon (no runtime,
+		// no network). Sized in `em`: icons follow the surrounding font size and `currentColor`.
+		Icons({ compiler: 'svelte', scale: 1 }),
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
@@ -278,7 +293,7 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				experimental: { async: true }
 			},
-			adapter: adapter(),
+			adapter: adapter({ runtime: 'nodejs24.x' }),
 			experimental: { remoteFunctions: true }
 		})
 	]),
@@ -291,11 +306,17 @@ export default defineConfig({
 					name: 'client',
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						// I2: use the installed Edge; never download Playwright browsers
+						provider: playwright({ launchOptions: { channel: 'msedge' } }),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					exclude: ['src/lib/server/**']
+					exclude: ['src/lib/server/**'],
+					setupFiles: ['src/e2e/vitest-setup-client.ts']
+				},
+				optimizeDeps: {
+					// pre-bundle so the first browser run does not reload mid-test
+					include: ['@vercel/analytics', 'bits-ui', '@humanspeak/svelte-motion', 'valibot']
 				}
 			},
 
