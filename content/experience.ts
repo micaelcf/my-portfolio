@@ -24,9 +24,9 @@ export default [
 					'Na Vituax, escolhi reescrever a API legada de 374 rotas no padrão strangler, em vez de uma virada única, e entreguei a v2 no release de novembro de 2026, com 722 dos 869 commits; num benchmark em uma única máquina, as leituras públicas ficaram 5,1× mais rápidas.'
 			},
 			{
-				en: "Reorganized Vituax's infrastructure around multi-tenancy: every partner's brand and custom domain runs on the same platform and configuration, instead of per-domain copies kept in sync by hand.",
+				en: "Reorganized Vituax's APIs and infrastructure for a multi-tenant, white-label cloud: one platform serving every partner under its own brand.",
 				'pt-BR':
-					'Reorganizei a infraestrutura da Vituax em torno de multi-tenant: a marca e o domínio próprio de cada parceiro rodam na mesma plataforma e na mesma configuração, em vez de cópias por domínio mantidas em sincronia na mão.'
+					'Reorganizei as APIs e a infraestrutura da Vituax para uma cloud multi-tenant e white-label: uma única plataforma atendendo cada parceiro com a própria marca.'
 			},
 			{
 				en: 'Drove distributor accounts from discovery with the CPO and stakeholders to production: partners now manage their own customers, plans, prices and invoices, which opened a reseller channel and replaced manual invoicing.',
