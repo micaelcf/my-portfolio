@@ -12,6 +12,7 @@ describe('env schemas', () => {
 				'DIRECT_DATABASE_URL',
 				'GITHUB_CLIENT_ID',
 				'GITHUB_CLIENT_SECRET',
+				'GITHUB_TOKEN',
 				'INTEGRATIONS_ENCRYPTION_KEY',
 				'ORIGIN',
 				'OWNER_GITHUB_ID'

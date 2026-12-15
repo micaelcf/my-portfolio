@@ -120,7 +120,8 @@
 						featured: [],
 						skills: [],
 						testimonials: [],
-						resumeLocales: home.resumeLocales
+						resumeLocales: home.resumeLocales,
+						publishedProjectCount: 0
 					},
 					locale,
 					media

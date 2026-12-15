@@ -110,6 +110,16 @@ export type HomeVM = {
 	featuredProjects: ProjectCardVM[]; // featured = true, position asc
 	skills: SkillGroupVM[];
 	testimonials: TestimonialVM[]; // published, position asc
+	stats: HomeStatsVM;
+};
+/** The Now strip's static metrics, computed at render time (ISR). */
+export type HomeStatsVM = {
+	/** Whole years since the earliest experience start. */
+	years: number;
+	/** Distinct `company` values across published experiences. */
+	companies: number;
+	/** Every published project, featured or not. */
+	caseStudies: number;
 };
 export type HomeInput = {
 	profile: ProfileDoc;
@@ -120,6 +130,8 @@ export type HomeInput = {
 	resumeLocales: Locale[];
 	/** Published experiences by entry id, so project cards can show the company. */
 	experienceById?: Record<string, ExperienceDoc>;
+	/** All published projects, not only the featured ones. */
+	publishedProjectCount: number;
 };
 
 export type ResumeInput = {
@@ -334,11 +346,22 @@ export function toResumeVM(input: ResumeInput, locale: Locale, media: MediaResol
 	};
 }
 
+/** Whole years from `start` (`YYYY-MM`) to `today`'s month, in UTC. */
+function yearsSince(start: YearMonth, today: Date): number {
+	const months =
+		today.getUTCFullYear() * 12 +
+		today.getUTCMonth() -
+		(Number(start.slice(0, 4)) * 12 + Number(start.slice(5, 7)) - 1);
+	return Math.max(0, Math.floor(months / 12));
+}
+
 export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver): HomeVM {
 	let current: ExperienceDoc | null = null;
+	let earliest: YearMonth | null = null;
 	for (const doc of input.experiences) {
 		if (doc.period.end === null && (current === null || doc.period.start > current.period.start))
 			current = doc;
+		if (earliest === null || doc.period.start < earliest) earliest = doc.period.start;
 	}
 	return {
 		profile: toProfileVM(input.profile, locale, media),
@@ -354,6 +377,11 @@ export function toHomeVM(input: HomeInput, locale: Locale, media: MediaResolver)
 			)
 		),
 		skills: input.skills.map((doc) => toSkillGroupVM(doc, locale)),
-		testimonials: input.testimonials.map((doc) => toTestimonialVM(doc, locale, media))
+		testimonials: input.testimonials.map((doc) => toTestimonialVM(doc, locale, media)),
+		stats: {
+			years: earliest === null ? 0 : yearsSince(earliest, new Date()),
+			companies: new Set(input.experiences.map((doc) => doc.company)).size,
+			caseStudies: input.publishedProjectCount
+		}
 	};
 }

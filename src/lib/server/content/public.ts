@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type {
 	CertificationDoc,
 	DocByKind,
@@ -61,7 +61,7 @@ async function publishedOf<K extends EntryKind>(
 
 const docs = <T>(rows: { doc: T }[]) => rows.map((r) => r.doc);
 
-async function publishedProfile(): Promise<ProfileDoc> {
+export async function publishedProfile(): Promise<ProfileDoc> {
 	const [row] = await publishedOf('profile');
 	if (!row) throw new Error('No published profile');
 	return row.doc;
@@ -145,14 +145,19 @@ async function mediaIndexFor(
 }
 
 export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaIndex }> {
-	const [profile, experiences, featured, skills, testimonials, resumeRows] = await Promise.all([
-		publishedProfile(),
-		publishedOf('experience'),
-		publishedOf('project', eq(entry.featured, true)),
-		publishedOf('skill_group'),
-		publishedOf('testimonial'),
-		db.select({ locale: resumeFile.locale }).from(resumeFile)
-	]);
+	const [profile, experiences, featured, skills, testimonials, resumeRows, [projects]] =
+		await Promise.all([
+			publishedProfile(),
+			publishedOf('experience'),
+			publishedOf('project', eq(entry.featured, true)),
+			publishedOf('skill_group'),
+			publishedOf('testimonial'),
+			db.select({ locale: resumeFile.locale }).from(resumeFile),
+			db
+				.select({ n: count() })
+				.from(entry)
+				.where(and(eq(entry.kind, 'project'), isNotNull(entry.published)))
+		]);
 	const present = new Set(resumeRows.map((r) => r.locale));
 	return {
 		profile,
@@ -162,6 +167,7 @@ export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaInde
 		testimonials: docs(testimonials),
 		resumeLocales: LOCALES.filter((locale) => present.has(locale)),
 		experienceById: Object.fromEntries(experiences.map((r) => [r.id, r.doc])),
+		publishedProjectCount: projects.n,
 		mediaIndex: await mediaIndexFor([
 			...refsOf(profile),
 			...experiences.flatMap((r) => refsOf(r.doc)),

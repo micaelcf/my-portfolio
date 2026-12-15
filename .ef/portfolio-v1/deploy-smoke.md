@@ -12,7 +12,7 @@ Everything here needs the owner's go-ahead. These are the items no local proof c
   - Callback `https://micaelcf.tech/api/auth/callback/github`.
   - `OWNER_GITHUB_ID` = the numeric id from `https://api.github.com/users/<login>`.
 - [ ] **Vercel project (Hobby).** Framework SvelteKit; build command `bun run build` (wuchale, then vp build); the Node runtime comes from the adapter (`nodejs24.x`).
-  - Env (Production): `DATABASE_URL`, `DIRECT_DATABASE_URL`, `ORIGIN=https://micaelcf.tech`, `BETTER_AUTH_SECRET` (new, 32+ bytes), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `OWNER_GITHUB_ID`, `INTEGRATIONS_ENCRYPTION_KEY` (new, 32 bytes base64), `BYPASS_TOKEN` (new, 32+ chars).
+  - Env (Production): `DATABASE_URL`, `DIRECT_DATABASE_URL`, `ORIGIN=https://micaelcf.tech`, `BETTER_AUTH_SECRET` (new, 32+ bytes), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `OWNER_GITHUB_ID`, `INTEGRATIONS_ENCRYPTION_KEY` (new, 32 bytes base64), `BYPASS_TOKEN` (new, 32+ chars), `GITHUB_TOKEN` (a token of the owner's GitHub account; see §2).
   - Never reuse the local `.env` secrets.
 - [ ] **Domain** `micaelcf.tech`: DNS to Vercel; `www` redirects to the apex.
 - [ ] **Deploy only from Vercel's Linux build**, never `vercel deploy --prebuilt` from Windows. The local output bundles only `@img/sharp-win32-x64`.
@@ -35,6 +35,7 @@ Everything here needs the owner's go-ahead. These are the items no local proof c
 - [ ] OG: `og:image` on the project page resolves to a 1200×630 PNG. The seed never generates OG images; production content gets them on publish.
 - [ ] Unknown single segment: `/xyz` and `/wp-login.php` return 404 quickly, and two further requests do not show `x-vercel-cache: HIT` with a 200. The `lang` matcher rejects them before any DB read.
 - [ ] Résumé: upload both PDFs. `/resume.pdf` and `/pt/resume.pdf` redirect 302 (`no-store`) to the right file.
+- [ ] GitHub metrics: with `GITHUB_TOKEN` set on Vercel (Production), `curl -i https://micaelcf.tech/api/github` returns 200 with `{ "contributions", "publicRepos" }` and `cache-control: public, s-maxage=600, stale-while-revalidate=3600`. The contribution count matches "N contributions in the last year" on the GitHub profile. On `/`, the Now strip shows both GitHub tiles counting up.
 
 ## 3. Contact and integrations
 

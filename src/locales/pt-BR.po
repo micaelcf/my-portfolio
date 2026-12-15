@@ -382,3 +382,47 @@ msgstr "Mostrar {0} experiências anteriores"
 #: src/lib/components/public/ExperienceList.svelte
 msgid "Hide earlier roles"
 msgstr "Ocultar experiências anteriores"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Contributions in the last year"
+msgstr "Contribuições no último ano"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Public repositories"
+msgstr "Repositórios públicos"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Years building software"
+msgstr "Anos desenvolvendo software"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Companies worked with"
+msgstr "Empresas com que trabalhei"
+
+#: src/lib/components/public/NowStrip.svelte
+msgid "Published case studies"
+msgstr "Estudos de caso publicados"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Previous slide"
+msgstr "Slide anterior"
+
+#. 0: index + 1
+#. 0: index + 1
+#: src/lib/components/ui/Carousel.svelte
+#: src/lib/components/ui/Carousel.svelte
+msgid "Go to slide {0}"
+msgstr "Ir para o slide {0}"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Next slide"
+msgstr "Próximo slide"
+
+#: src/lib/components/ui/Carousel.svelte
+msgid "Carousel"
+msgstr "Carrossel"
+
+#. 0: index + 1; 1: count
+#: src/lib/components/ui/Carousel.svelte
+msgid "{0} of {1}"
+msgstr "{0} de {1}"

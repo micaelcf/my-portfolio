@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { ExperienceDoc } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { renderMarkdown } from '#lib/content/markdown.ts';
@@ -37,7 +37,8 @@ function homeInput(experiences: ExperienceDoc[]): HomeInput {
 		featured: [fixtureDoc('project')],
 		skills: [fixtureDoc('skill_group')],
 		testimonials: [],
-		resumeLocales: ['en']
+		resumeLocales: ['en'],
+		publishedProjectCount: 1
 	};
 }
 
@@ -71,6 +72,47 @@ describe('toHomeVM', () => {
 
 		const withAvatar = homeInput([]);
 		expect(toHomeVM(withAvatar, 'en', media).profile.portrait).toEqual(resolved);
+	});
+});
+
+describe('home stats', () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('counts whole years since the earliest experience start, never rounding up', () => {
+		vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z') });
+		const stats = (experiences: ExperienceDoc[]) =>
+			toHomeVM(homeInput(experiences), 'en', media).stats;
+
+		// Earliest start may sit anywhere in the list (lists are position-ordered).
+		expect(
+			stats([experience('Now', '2024-01', null), experience('First', '2020-12', '2022-01')]).years
+		).toBe(6);
+		expect(stats([experience('First', '2021-01', null)]).years).toBe(5);
+		// 5 years and 11 months is still 5.
+		expect(stats([experience('First', '2021-01', '2021-02')]).years).toBe(5);
+		expect(stats([experience('First', '2020-12', '2021-02')]).years).toBe(6);
+		expect(stats([experience('New', '2026-03', null)]).years).toBe(0);
+		expect(stats([]).years).toBe(0);
+	});
+
+	it('counts distinct companies across published experiences', () => {
+		const input = homeInput([
+			experience('Acme', '2018-01', '2019-01'),
+			experience('Globex', '2019-02', '2020-01'),
+			experience('Acme', '2021-01', null),
+			experience('Initech', '2020-02', '2020-12')
+		]);
+		expect(toHomeVM(input, 'en', media).stats.companies).toBe(3);
+		expect(toHomeVM(homeInput([]), 'en', media).stats.companies).toBe(0);
+	});
+
+	it('counts every published project, not only the featured ones', () => {
+		const input = { ...homeInput([]), publishedProjectCount: 11 };
+		const vm = toHomeVM(input, 'pt-BR', media);
+		expect(vm.featuredProjects).toHaveLength(1);
+		expect(vm.stats.caseStudies).toBe(11);
 	});
 });
 

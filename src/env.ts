@@ -44,5 +44,10 @@ export const variables = defineEnvVars({
 	BYPASS_TOKEN: {
 		description: 'Vercel ISR bypass/revalidation token (≥ 32 chars). Must be set in the build env.',
 		schema: parseLongSecret
+	},
+	GITHUB_TOKEN: {
+		description:
+			'GitHub token for the home page contribution and repository counts (`/api/github`). Optional: unset hides those tiles.',
+		schema: (value: string | undefined) => value || undefined
 	}
 });
