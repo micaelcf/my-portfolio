@@ -49,6 +49,20 @@
 		U+A720-A7FF;
 }
 
+/*
+ * Geist's stand-in until the WOFF2 swaps in: Arial (Liberation Sans/Arimo, its metric clones, on
+ * Linux) scaled to Geist's average glyph width and vertical metrics, so the swap moves no line.
+ * Without it, a system font wider than Geist (DejaVu Sans on many Linux systems) reflows the page.
+ */
+@font-face {
+	font-family: 'Geist Fallback';
+	src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+	size-adjust: 104.8%;
+	ascent-override: 95.9%;
+	descent-override: 28.15%;
+	line-gap-override: 0%;
+}
+
 /* Theme tokens. Dark is the default (app.html ships data-theme="dark"). */
 :root,
 [data-theme='dark'] {
@@ -92,7 +106,7 @@
 	--color-accent: var(--accent);
 	--color-accent-2: var(--accent-2);
 	--color-on-accent: var(--on-accent);
-	--font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+	--font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
