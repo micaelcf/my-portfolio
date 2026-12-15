@@ -25,7 +25,7 @@ Public site
 - `RF-006`: the card → case-study View Transition morph
 - `RF-007`: the site blob cursor (`pointer: fine` only, toggleable, off under reduced motion and on `/admin`)
 - `RF-008`: micro-interactions, each with a reduced-motion path. The LCP element never starts hidden
-- `RF-009`: the performance budget enforced in CI (Lighthouse mobile ≥ 90, LCP < 2.5 s, CLS < 0.05, first-load JS ≤ 200 KB gzip)
+- `RF-009`: the performance budget: first-load JS ≤ 200 KB gzip enforced in CI; Lighthouse mobile ≥ 90, LCP < 2.5 s, CLS < 0.05 run locally (`vpx scripts/lighthouse.mjs`), since the shared CI runner reports unreliable lab metrics
 - `RF-010`: public pages served from ISR and revalidated on publish across both locales on the apex domain
 - `RF-011`: contact links block (copy email, mailto, LinkedIn, GitHub)
 - `RF-012`: contact form validated by a shared schema with per-locale messages

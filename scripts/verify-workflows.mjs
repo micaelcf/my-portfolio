@@ -1,6 +1,6 @@
 // Asserts the shape of the GitHub workflows:
 //   backup.yml (C117, RF-042): weekly encrypted pg_dump uploaded as an artifact.
-//   ci.yml (RF-009): static gates, postgres service, js-budget and Lighthouse on push/PR.
+//   ci.yml (RF-009): static gates, postgres service and js-budget on push/PR.
 // Usage: node scripts/verify-workflows.mjs [--backup <file>] [--ci <file>]
 // Exits non-zero listing every failing clause of every file.
 import { readFileSync } from 'node:fs';
@@ -216,19 +216,10 @@ function verifyCi(workflow, clause) {
 
 	const build = runStep(/\b(bun|vp) run build\b/);
 	const budget = runStep(/\bscripts\/verify-build\.ts\s+js-budget\b/);
-	const lighthouse = runStep(/\bscripts\/lighthouse\.mjs\b/);
 	clause('a production build step runs', build !== undefined);
 	clause(
 		'the first-load JS budget (verify-build.ts js-budget) runs after the build',
 		!!build && !!budget && budget.index > build.index
-	);
-	clause(
-		'the Lighthouse gate (scripts/lighthouse.mjs) runs after the build',
-		!!build && !!lighthouse && lighthouse.index > build.index
-	);
-	clause(
-		'the Lighthouse step sets CHROME_PATH',
-		!!lighthouse && text({ ...lighthouse.env, ...record(lighthouse.step.env) }.CHROME_PATH) !== ''
 	);
 
 	clause(

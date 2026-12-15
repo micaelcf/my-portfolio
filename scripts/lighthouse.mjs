@@ -256,6 +256,23 @@ try {
 		);
 		const lcpNode = findNode(lhr.audits['lcp-breakdown-insight']?.details);
 		if (lcpNode) console.log(`  LCP element: ${lcpNode}`);
+		// A CLS miss names the elements that moved, largest shift first.
+		if (rows.some((row) => !row.ok && row.label === 'CLS')) {
+			const details = lhr.audits['layout-shifts']?.details;
+			/** @type {unknown[]} */
+			const items =
+				details && 'items' in details && Array.isArray(details.items) ? details.items : [];
+			for (const item of items.slice(0, 5)) {
+				const score =
+					typeof item === 'object' &&
+					item !== null &&
+					'score' in item &&
+					typeof item.score === 'number'
+						? item.score.toFixed(3)
+						: '?';
+				console.log(`  shift ${score}: ${findNode(item) ?? 'unattributed'}`);
+			}
+		}
 	}
 } catch (caught) {
 	error = caught instanceof Error ? caught.message : String(caught);

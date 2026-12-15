@@ -111,5 +111,5 @@ The prototype showed this is feasible (Edge, 4× CPU: frame p95 16.7 ms, CLS 0.0
 
 ## Performance gate (Q9)
 
-- Lighthouse CI runs on `/` and `/projects/<fixture-slug>`, mobile profile, **with every signature moment enabled**. Thresholds: Performance ≥ 90, LCP < 2.5 s, CLS < 0.05, TBT as the INP proxy < 200 ms.
+- The local Lighthouse gate (`scripts/lighthouse.mjs`; not in CI) runs on `/` and `/projects/<fixture-slug>`, mobile profile, **with every signature moment enabled**. Thresholds: Performance ≥ 90, LCP < 2.5 s, CLS < 0.05, TBT as the INP proxy < 200 ms.
 - First-load JS for `/` is ≤ 200 KB gzip, measured from the build manifest (sum of the entry chunk plus its static imports).
