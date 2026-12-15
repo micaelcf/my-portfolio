@@ -373,3 +373,12 @@ msgstr "What people say"
 #: src/lib/components/public/Hero.svelte
 msgid "See the work"
 msgstr "See the work"
+
+#. 0: earlier.length
+#: src/lib/components/public/ExperienceList.svelte
+msgid "Show {0} earlier roles"
+msgstr "Show {0} earlier roles"
+
+#: src/lib/components/public/ExperienceList.svelte
+msgid "Hide earlier roles"
+msgstr "Hide earlier roles"

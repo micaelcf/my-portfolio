@@ -5,7 +5,7 @@
 <script lang="ts">
 	import ContactForm from '#lib/components/public/ContactForm.svelte';
 	import ContactLinks from '#lib/components/public/ContactLinks.svelte';
-	import ExperienceItem from '#lib/components/public/ExperienceItem.svelte';
+	import ExperienceList from '#lib/components/public/ExperienceList.svelte';
 	import Hero from '#lib/components/public/Hero.svelte';
 	import HomeAside, { type SectionId } from '#lib/components/public/HomeAside.svelte';
 	import ProjectCard from '#lib/components/public/ProjectCard.svelte';
@@ -134,11 +134,7 @@
 
 		<section id="experience" aria-labelledby="experience-title">
 			<h2 id="experience-title" class="eyebrow" data-cursor-zone>Experience</h2>
-			<div class="-mx-4 grid gap-2 sm:-mx-5">
-				{#each vm.experiences as experience, i (i)}
-					<ExperienceItem vm={experience} />
-				{/each}
-			</div>
+			<ExperienceList experiences={vm.experiences} />
 			<a
 				href={pageHref({ route: 'resume' }, data.locale)}
 				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
