@@ -306,8 +306,18 @@ export default defineConfig({
 					name: 'client',
 					browser: {
 						enabled: true,
-						// I2: use the installed Edge; never download Playwright browsers
-						provider: playwright({ launchOptions: { channel: 'msedge' } }),
+						// I2: use the installed Edge; never download Playwright browsers. A CI runner has no
+						// pointing device, so headless Edge would report `(pointer: none)`: declare the mouse a
+						// desktop has (pointer types: 4 = fine; hover types: 2 = hover). Specs still switch to
+						// a coarse pointer through CDP touch emulation.
+						provider: playwright({
+							launchOptions: {
+								channel: 'msedge',
+								args: [
+									'--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'
+								]
+							}
+						}),
 						instances: [{ browser: 'chromium', headless: true }]
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
