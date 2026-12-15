@@ -70,16 +70,20 @@
 	>
 		<a
 			href={pageHref({ route: 'home' }, data.locale)}
-			class="mr-auto inline-flex size-10 items-center justify-center rounded-full text-fg hover:bg-surface-2"
-			aria-label="Home"
+			class="mr-auto -ml-1.5 inline-flex h-10 items-center gap-2 rounded-full pl-1.5 text-fg hover:bg-surface-2 sm:pr-3"
 		>
-			<svg viewBox="0 0 32 32" class="size-7" aria-hidden="true">
+			<svg viewBox="0 0 32 32" class="size-7 shrink-0" aria-hidden="true">
 				<path
 					fill="var(--accent)"
 					d="M16 3c6.6 0 12.5 4.4 12.5 11.6S23.6 29 16.4 29 3.5 24.4 3.5 16.9 9.4 3 16 3Z"
 				/>
 				<circle cx="21.5" cy="9.5" r="2.6" fill="var(--bg)" />
 			</svg>
+			<!-- @wc-ignore -->
+			<span class="text-[1.05rem] font-semibold tracking-[-0.035em] max-sm:sr-only"
+				>micaelcf<span class="text-accent" aria-hidden="true">.</span></span
+			>
+			<span class="sr-only">Home</span>
 		</a>
 		<nav aria-label="Primary" class="flex items-center gap-1 text-sm">
 			{#each nav as item (item.page.route)}
@@ -94,6 +98,7 @@
 			{/each}
 		</nav>
 		<LocaleSwitch locale={data.locale} page={current} />
+		<CursorToggle />
 		<ThemeToggle />
 	</header>
 
@@ -105,7 +110,6 @@
 		class="mx-auto flex w-full max-w-310 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-faint sm:px-8"
 	>
 		<span>Designed and built with SvelteKit.</span>
-		<CursorToggle />
 	</footer>
 </div>
 

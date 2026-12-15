@@ -349,6 +349,7 @@ msgid "View credential"
 msgstr "View credential"
 
 #: src/lib/components/public/CursorToggle.svelte
+#: src/lib/components/public/CursorToggle.svelte
 msgid "Blob cursor"
 msgstr "Blob cursor"
 
@@ -426,3 +427,6 @@ msgstr "Carousel"
 #: src/lib/components/ui/Carousel.svelte
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
+
+#~ msgid "micaelcf<0/>"
+#~ msgstr "micaelcf<0/>"

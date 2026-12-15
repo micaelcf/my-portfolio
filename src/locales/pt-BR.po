@@ -209,9 +209,6 @@ msgstr "Presencial"
 msgid "Hi, I'm {0}."
 msgstr "Olá, eu sou {0}."
 
-#~ msgid "See the work <0/>"
-#~ msgstr "Ver os trabalhos <0/>"
-
 #: src/lib/components/public/Hero.svelte
 msgid "Get in touch"
 msgstr "Fale comigo"
@@ -348,6 +345,7 @@ msgstr "Código-fonte"
 msgid "View credential"
 msgstr "Ver credencial"
 
+#: src/lib/components/public/CursorToggle.svelte
 #: src/lib/components/public/CursorToggle.svelte
 msgid "Blob cursor"
 msgstr "Cursor blob"
