@@ -41,6 +41,26 @@ describe('LetterSpring', () => {
 		for (const letter of letterSpans(wrapper)) expect(letter.style.opacity).toBe('');
 	});
 
+	it('shoves the letter under the pointer by over half its font size, and springs it home', async () => {
+		await render(LetterSpring, { text: TEXT });
+		const wrapper = page.getByRole('heading', { name: TEXT }).element();
+		const letter = letterSpans(wrapper)[8];
+		const fontSize = Number.parseFloat(getComputedStyle(wrapper).fontSize);
+		const shove = () => {
+			const { m41, m42 } = new DOMMatrix(getComputedStyle(letter).transform);
+			return Math.hypot(m41, m42);
+		};
+		const rect = letter.getBoundingClientRect();
+		// Just left of the letter's centre: it flies right, well clear of a blob cursor's head.
+		await userEvent.hover(page.elementLocator(letter), {
+			position: { x: rect.width / 2 - 3, y: rect.height / 2 }
+		});
+		await expect.poll(shove).toBeGreaterThan(fontSize * 0.5);
+		// The pointer leaves the window.
+		document.dispatchEvent(new PointerEvent('pointerout', { pointerType: 'mouse' }));
+		await expect.poll(() => letter.style.transform, { timeout: 4000 }).toBe('');
+	});
+
 	it('under (pointer: coarse) pointer moves apply no transform', async () => {
 		await emulateCoarsePointer(true);
 		await render(LetterSpring, { text: TEXT });
