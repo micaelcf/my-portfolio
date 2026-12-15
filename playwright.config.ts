@@ -33,10 +33,12 @@ export default defineConfig({
 		// E2E_DEV=1: dev server for fast iteration; proofs of record run on build + preview.
 		command: process.env.E2E_DEV
 			? `vp dev --port ${port} --host 0.0.0.0 --strictPort`
-			: `bun run build && vp preview --port ${port} --host 0.0.0.0`,
+			: `bun run build && vp preview --port ${port} --host 0.0.0.0 --strictPort`,
 		port,
 		env: e2eEnv,
-		reuseExistingServer: !process.env.CI,
+		// Never reuse whatever already listens on the port: it may be a stale build or a server on
+		// another database. A busy port fails the run instead of writing through it.
+		reuseExistingServer: false,
 		timeout: 240_000
 	},
 	projects: [

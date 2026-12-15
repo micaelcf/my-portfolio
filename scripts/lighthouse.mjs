@@ -5,27 +5,19 @@
 // `/` and the seeded case study with the default (mobile, simulated throttling) Lighthouse config
 // in the installed Edge (`CHROME_PATH` overrides, e.g. Chrome in CI), prints one table per URL
 // and exits non-zero on any budget miss.
-// It holds the e2e lock while it runs: the reseed would otherwise clobber a concurrent e2e run.
+// It holds the e2e run lock while it runs: the reseed would otherwise clobber a concurrent e2e run.
 import { spawn, spawnSync } from 'node:child_process';
-import {
-	closeSync,
-	existsSync,
-	mkdirSync,
-	openSync,
-	readFileSync,
-	rmSync,
-	writeFileSync
-} from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
+import { acquireRunLock, RUN_LOCK_PORT } from '../src/e2e/run-lock.ts';
 
 const PORT = 4174;
 const ORIGIN = `http://localhost:${PORT}`;
 // `fixtureDoc('project').slug`, published by scripts/seed.ts (--target e2e).
 const PATHS = ['/', '/projects/edge-dns-console'];
-const LOCK = '.data/e2e.lock';
 
 /** @typedef {{ id: string, label: string, budget: string, read: (lhr: import('lighthouse').Result) => number | null, pass: (value: number) => boolean, format: (value: number) => string }} Metric */
 
@@ -133,40 +125,6 @@ function edgePath() {
 	return found;
 }
 
-/** @param {number} pid */
-function ownerAlive(pid) {
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return /** @type {NodeJS.ErrnoException} */ (error).code === 'EPERM';
-	}
-}
-
-/** Same protocol as scripts/e2e.ts: exclusive create, stale owner reclaimed. */
-async function acquireLock() {
-	mkdirSync('.data', { recursive: true });
-	let announced = false;
-	for (;;) {
-		try {
-			const fd = openSync(LOCK, 'wx');
-			writeFileSync(fd, String(process.pid));
-			closeSync(fd);
-			return;
-		} catch (error) {
-			if (/** @type {NodeJS.ErrnoException} */ (error).code !== 'EEXIST') throw error;
-			const pid = Number(readFileSync(LOCK, 'utf8'));
-			if (!(Number.isInteger(pid) && pid > 0 && ownerAlive(pid))) {
-				rmSync(LOCK, { force: true });
-				continue;
-			}
-		}
-		if (!announced) console.log(`[lighthouse] waiting for ${LOCK} (an e2e run is in progress)…`);
-		announced = true;
-		await new Promise((resolve) => setTimeout(resolve, 2_000));
-	}
-}
-
 /** @param {import('node:child_process').ChildProcess} child */
 function killTree(child) {
 	if (child.pid === undefined || child.exitCode !== null) return;
@@ -227,7 +185,13 @@ function printTable(url, rows) {
 const chromePath = edgePath();
 if (!existsSync('.svelte-kit/output')) fail('no production build; run `vp run build` first');
 
-await acquireLock();
+// Released when the process exits (every path below ends in `process.exit`).
+await acquireRunLock({
+	onWait: () =>
+		console.log(
+			`[lighthouse] waiting for the run lock (127.0.0.1:${RUN_LOCK_PORT}, an e2e run is in progress)…`
+		)
+});
 /** @type {import('node:child_process').ChildProcess | undefined} */
 let preview;
 /** @type {import('chrome-launcher').LaunchedChrome | undefined} */
@@ -298,7 +262,6 @@ try {
 } finally {
 	chrome?.kill();
 	if (preview) killTree(preview);
-	rmSync(LOCK, { force: true });
 }
 
 if (error !== null) fail(error);

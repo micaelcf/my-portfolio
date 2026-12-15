@@ -25,8 +25,8 @@
 | entry transitions (5)          | save C47 · publish C49 · unpublish C51 · discard C51 · delete-refused C51                                   | -                                                      |
 | locales (2)                    | `en` C3, C35, C82 · `pt-BR` C3, C35, C82, C92                                                               | -                                                      |
 | public routes (6)              | `/` C82 · `/projects` C90 · `/projects/[slug]` C90 · `/resume` C91 · `/resume.pdf` C68 · `/sitemap.xml` C95 | -                                                      |
-| signature moments (5)          | goo portrait C42, C83 · letter spring C45 · dock C86, C87 · morph C94 · ink cursor C43, C44                 | -                                                      |
-| reduced-motion paths (5)       | goo C42 · letter spring C45 · dock C87 · morph C94 · cursor C43                                             | -                                                      |
+| signature moments (5)          | living blob portrait C42, C83 · letter spring C45 · dock C86, C87 · morph C94 · blob cursor C43, C44        | -                                                      |
+| reduced-motion paths (5)       | living blob C42 · letter spring C45 · dock C87 · morph C94 · blob cursor C43                                | -                                                      |
 | contact filters (5)            | honeypot C72 · fill-time C73 · per-IP C74 · daily cap C78 · schema C71                                      | -                                                      |
 | contact delivery outcomes (3)  | sent C76 · provider failure C76 · capped C78                                                                | -                                                      |
 | media formats (5)              | `avif` C61 · `webp` C61, C64 · `png` C70 · `jpeg` C67 (client intermediate) · `pdf` C63                     | -                                                      |

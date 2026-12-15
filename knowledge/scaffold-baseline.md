@@ -6,7 +6,7 @@ cited path) unless marked otherwise.
 ## Toolchain
 
 - Package manager is **bun 1.4.5** (`package.json` `devEngines.packageManager`, `bun.lock`), not npm
-  as `CLAUDE.md`/`AGENTS.md` claim.
+  as `AGENTS.md:4` claims (`.claude/CLAUDE.md` only imports it via `@../AGENTS.md`).
 - Vite+ (`vite-plus` 1.4.0) wraps Vite/Vitest/Oxlint: `package.json` scripts call `vp dev|build|test|fmt|lint`.
 - SvelteKit `^3.2.0`, Svelte `^5.57.3`, Tailwind `^4.3.5` via `@tailwindcss/vite`, TypeScript `^6`.
 - Adapter: `@sveltejs/adapter-bun` (`vite.config.ts`). Portfolio-v1 Q4 replaces it with adapter-vercel.
