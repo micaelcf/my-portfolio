@@ -21,8 +21,11 @@ export const GOO_SEGS = 96;
 export const GOO_BLEND = 1.6;
 /** The goo reaches for a target once the head's edge is this many head radii from it. */
 export const GOO_ATTACH = 1;
-/** Targets are looked for this many base head radii around the pointer. */
-export const GOO_REACH = 3;
+/**
+ * Targets are looked for this many base head radii around the pointer: the head may rest a swollen
+ * radius away from it (a top-left hotspot) and reach two more.
+ */
+export const GOO_REACH = 4.5;
 /** Attach / let go time constants (s). */
 export const GOO_RISE = 0.12;
 export const GOO_FALL = 0.2;
@@ -149,53 +152,73 @@ export function gooDistance(shape: GooShape, x: number, y: number): number {
 export interface GooCandidate<T = Element> {
 	element: T;
 	shape: GooShape;
-	/** `gooDistance` from the pointer. */
+	/** `gooDistance` from the head's centre. */
 	distance: number;
 	/** The pointer is inside the shape's box (for a ring: on the card). */
 	inside: boolean;
 }
 
-/** Builds a candidate for a target seen from (x, y). */
+/**
+ * Builds a candidate for a target seen by a head centred on (x, y) with the pointer at (px, py)
+ * (the head's centre too unless the cursor's hotspot is off-centre).
+ */
 export function gooCandidate<T>(
 	element: T,
 	shape: GooShape,
 	x: number,
-	y: number
+	y: number,
+	px = x,
+	py = y
 ): GooCandidate<T> {
 	return {
 		element,
 		shape,
 		distance: gooDistance(shape, x, y),
-		inside: edgeDistance(shape, x, y) < 0
+		inside: edgeDistance(shape, px, py) < 0
 	};
 }
 
 /**
  * The target the goo attaches to: the smallest solid target under the pointer, else the nearest
- * one whose edge is within `GOO_ATTACH` head radii of the head's edge. A ring only counts from
- * inside (its border shows on hover). Null when none qualifies.
+ * one whose edge is within `GOO_ATTACH` head radii of the head's edge. A ring (a card) only counts
+ * with the pointer on the card, and there the card's own solid targets in reach (its chips) come
+ * first, before its border and anything off the card. Null when none qualifies.
  */
 export function pickGooTarget<T>(candidates: GooCandidate<T>[], headRadius: number): T | null {
+	const reach = headRadius * (1 + GOO_ATTACH);
 	let under: GooCandidate<T> | null = null;
 	let underArea = Infinity;
 	let near: GooCandidate<T> | null = null;
+	let card: GooCandidate<T> | null = null;
+	let cardArea = Infinity;
 	for (const candidate of candidates) {
 		const { shape, distance, inside } = candidate;
-		if (shape.ring && !inside) continue;
-		if (inside && !shape.ring) {
-			const area = Math.max(shape.hx, shape.corner) * Math.max(shape.hy, shape.corner);
+		const area = Math.max(shape.hx, shape.corner) * Math.max(shape.hy, shape.corner);
+		if (shape.ring) {
+			if (inside && area < cardArea) {
+				card = candidate;
+				cardArea = area;
+			}
+		} else if (inside) {
 			if (area < underArea) {
 				under = candidate;
 				underArea = area;
 			}
-		} else if (
-			distance - headRadius < headRadius * GOO_ATTACH &&
-			(!near || distance < near.distance)
-		) {
+		} else if (distance < reach && (!near || distance < near.distance)) {
 			near = candidate;
 		}
 	}
-	return (under ?? near)?.element ?? null;
+	if (under) return under.element;
+	if (!card) return near?.element ?? null;
+	let own: GooCandidate<T> | null = null;
+	for (const candidate of candidates) {
+		const { shape, distance } = candidate;
+		if (shape.ring || distance >= reach || (own && distance >= own.distance)) continue;
+		if (edgeDistance(card.shape, shape.x, shape.y) < 0) own = candidate;
+	}
+	if (own) return own.element;
+	if (card.distance < reach && (!near || card.distance < near.distance)) return card.element;
+	return near?.element ?? null;
 }
 
 export interface GooSlot {
@@ -207,12 +230,22 @@ export interface GooSlot {
 /**
  * Which targets the cursor's goo sees, frame to frame: finds the targets near the pointer,
  * attaches to the one `pickGooTarget` chooses (the others fade out) and lists this frame's
- * `slots` for the shader, the attached first.
+ * `slots` for the shader, the attached first. A page can hold hundreds of targets (every chip),
+ * so an IntersectionObserver keeps the set on screen and a scan only reads those boxes.
  */
 export class GooTracker {
 	readonly slots: GooSlot[] = [];
 	#attached = new Map<Element, number>();
 	#nearby: Element[] = [];
+	#onScreen = new Set<Element>();
+	#watched = new WeakSet<Element>();
+	#observer: IntersectionObserver | null = null;
+	#changed: () => void;
+
+	/** `changed` runs when targets enter or leave the screen: the next scan may find others. */
+	constructor(changed: () => void) {
+		this.#changed = changed;
+	}
 
 	/** Writes `--goo` on the target (removed at 0). */
 	static #publish(element: Element, strength: number): void {
@@ -221,10 +254,31 @@ export class GooTracker {
 		else element.style.removeProperty('--goo');
 	}
 
-	/** Finds the visible `selector` targets whose box comes within `reach` px of (x, y). */
+	/** Finds the on-screen `selector` targets whose box comes within `reach` px of (x, y). */
 	scan(selector: string, x: number, y: number, reach: number): void {
-		const found: Element[] = [];
+		const observer = (this.#observer ??= new IntersectionObserver((entries, self) => {
+			for (const { target, isIntersecting } of entries) {
+				if (isIntersecting) this.#onScreen.add(target);
+				else this.#onScreen.delete(target);
+				if (target.isConnected) continue;
+				this.#watched.delete(target);
+				self.unobserve(target);
+			}
+			this.#changed();
+		}));
 		for (const element of document.querySelectorAll(selector)) {
+			if (this.#watched.has(element)) continue;
+			this.#watched.add(element);
+			observer.observe(element);
+		}
+		const found: Element[] = [];
+		for (const element of this.#onScreen) {
+			if (!element.isConnected || !element.matches(selector)) {
+				this.#onScreen.delete(element);
+				this.#watched.delete(element);
+				observer.unobserve(element);
+				continue;
+			}
 			const rect = element.getBoundingClientRect();
 			const dx = Math.max(rect.left - x, 0, x - rect.right);
 			const dy = Math.max(rect.top - y, 0, y - rect.bottom);
@@ -241,10 +295,11 @@ export class GooTracker {
 	}
 
 	/**
-	 * Re-reads the live shapes for a head of radius `head` (0 while hidden) at (x, y) and advances
-	 * the attach strengths by `dt` seconds. Returns how much the strengths moved.
+	 * Re-reads the live shapes for a head of radius `head` (0 while hidden) centred on (x, y), with
+	 * the pointer at (px, py), and advances the attach strengths by `dt` seconds. Returns how much
+	 * the strengths moved.
 	 */
-	update(x: number, y: number, head: number, dt: number): number {
+	update(px: number, py: number, x: number, y: number, head: number, dt: number): number {
 		const attached = this.#attached;
 		const candidates: GooCandidate[] = [];
 		for (const element of new Set([...this.#nearby, ...attached.keys()])) {
@@ -254,7 +309,7 @@ export class GooTracker {
 				continue;
 			}
 			const shape = gooShape(element);
-			if (shape) candidates.push(gooCandidate(element, shape, x, y));
+			if (shape) candidates.push(gooCandidate(element, shape, x, y, px, py));
 		}
 		const chosen = head >= 0.5 ? pickGooTarget(candidates, head) : null;
 		let moved = 0;
@@ -288,5 +343,10 @@ export class GooTracker {
 		this.slots.length = 0;
 		this.#nearby = [];
 		this.#attached.clear();
+		if (!this.#observer) return;
+		this.#observer.disconnect();
+		this.#observer = null;
+		this.#onScreen.clear();
+		this.#watched = new WeakSet();
 	}
 }

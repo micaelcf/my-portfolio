@@ -11,6 +11,7 @@ import {
 } from 'vite-plus/test';
 import { render } from 'vitest-browser-svelte';
 import SiteBlobCursor from './SiteBlobCursor.svelte';
+import { HOTSPOT_LEAD } from './blob-cursor.ts';
 import { setCursorEnabled } from './cursor.ts';
 import { cursorHead } from './cursor-head.ts';
 import { emulateCoarsePointer, emulateReducedMotion, resetEmulation, sleep } from './testing.ts';
@@ -73,7 +74,7 @@ describe('SiteBlobCursor mounting', () => {
 	});
 
 	it(
-		'publishes a head half the React Bits default size where the pointer is',
+		'publishes a head half the React Bits default size resting down-right of the pointer, its rim on it',
 		{ timeout: 60_000 },
 		async () => {
 			await render(SiteBlobCursor, { pathname: '/' });
@@ -86,10 +87,15 @@ describe('SiteBlobCursor mounting', () => {
 					bubbles: true
 				})
 			);
-			// The head swells in with a springy overshoot, then rests at half of 140 px across.
+			// The head swells in with a springy overshoot, then rests at half of 140 px across, its
+			// centre down-right of the pointer so the pointer sits on its top-left rim.
 			await expect.poll(() => Math.abs(cursorHead.r - 70 / 2), REST_BUDGET).toBeLessThan(1);
+			const lead = (70 / 2) * HOTSPOT_LEAD;
 			await expect
-				.poll(() => Math.hypot(cursorHead.x - 200, cursorHead.y - 150), REST_BUDGET)
+				.poll(
+					() => Math.hypot(cursorHead.x - (200 + lead), cursorHead.y - (150 + lead)),
+					REST_BUDGET
+				)
 				.toBeLessThan(4);
 		}
 	);

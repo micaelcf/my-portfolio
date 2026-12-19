@@ -82,4 +82,58 @@ describe('pickGooTarget', () => {
 		expect(pickGooTarget([candidate(a, card, 200, 400 - 100 + 30)], head)).toBe(a);
 		expect(pickGooTarget([candidate(a, card, 200, 400 - 100 - 10)], head)).toBeNull();
 	});
+
+	it('lets a chip on a card win over the card border, under the pointer or nearer the head', () => {
+		// A chip on the card's bottom row, 10 px above its border.
+		const onCard: GooShape = { ...chip, x: 200, y: 400 + 100 - 10 - 20 };
+		const pick = (x: number, y: number) =>
+			pickGooTarget([candidate(a, card, x, y), candidate(b, onCard, x, y)], head);
+		// On the chip, a few px from the card border.
+		expect(pick(200, 400 + 100 - 15)).toBe(b);
+		// Beside the chip, closer to the card border (3 px) than to the chip (12 px).
+		expect(pick(250 + 8, 400 + 100 - 4)).toBe(b);
+		// Elsewhere on the card the border still takes the goo.
+		expect(pick(30, 400 - 100 + 20)).toBe(a);
+	});
+
+	it("prefers the card's own chip to a nearer chip on the next card, with the head past the border", () => {
+		const c = 'c';
+		const onCard: GooShape = { ...chip, x: 200, y: 400 + 100 - 10 - 20 };
+		// The next card's chip, 30 px below this card.
+		const nextCard: GooShape = { ...chip, x: 330, y: 500 + 30 + 20 };
+		// The pointer just inside this card's bottom, right of its chip; the head hangs below it.
+		const [px, py] = [262, 497];
+		const [x, y] = [px + 25, py + 25];
+		const candidates = [
+			gooCandidate(a, card, x, y, px, py),
+			gooCandidate(b, onCard, x, y, px, py),
+			gooCandidate(c, nextCard, x, y, px, py)
+		];
+		expect(candidates[2].distance).toBeLessThan(candidates[1].distance);
+		expect(pickGooTarget(candidates, head)).toBe(b);
+	});
+
+	it('keeps the nearer of a card border and a solid target outside the card', () => {
+		const outside: GooShape = { ...chip, x: 200, y: 400 - 100 - 30 - 20 };
+		const pick = (y: number) =>
+			pickGooTarget([candidate(a, card, 200, y), candidate(b, outside, 200, y)], head);
+		expect(pick(400 - 100 + 5)).toBe(a);
+	});
+
+	it('judges "under the pointer" at the pointer and reach from the head centre', () => {
+		// A top-left hotspot: the pointer on the chip's bottom edge, the head centre 25 px down-right
+		// of it, inside a button below the chip.
+		const button: GooShape = { ...chip, y: 160, hx: 100, hy: 30 };
+		const [px, py] = [160, 115];
+		const [x, y] = [px + 25, py + 25];
+		const picked = pickGooTarget(
+			[candidate(a, chip, x, y, px, py), candidate(b, button, x, y, px, py)],
+			head
+		);
+		expect(picked).toBe(a);
+		// The head over the chip with the pointer off it: in reach, not under the pointer.
+		const off = candidate(a, chip, 200, 100, 200 - 50 - 5, 100 - 20 - 5);
+		expect(off.inside).toBe(false);
+		expect(off.distance).toBeCloseTo(-20);
+	});
 });

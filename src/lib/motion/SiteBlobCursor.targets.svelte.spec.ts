@@ -44,4 +44,27 @@ describe('SiteBlobCursor over interactive targets', () => {
 			expect(getComputedStyle(document.body).cursor).not.toBe('none');
 		}
 	);
+
+	it(
+		'attaches its goo to a chip on a card under the pointer, not to the card around it',
+		{ timeout: 60_000 },
+		async () => {
+			const targets = document.createElement('div');
+			targets.id = 'targets';
+			targets.innerHTML = `<div data-goo="ring" style="margin:40px;width:360px;padding:24px;border:1px solid">
+				<p>A card</p><span data-goo style="display:inline-block;padding:4px 8px">A chip</span>
+			</div>`;
+			document.body.append(targets);
+			await render(SiteBlobCursor, { pathname: '/' });
+			await expect.poll(layer).not.toBeNull();
+
+			const goo = (element: Element) =>
+				element instanceof HTMLElement ? element.style.getPropertyValue('--goo') : '';
+			const chip = page.getByText('A chip').element();
+			const card = targets.firstElementChild!;
+			await userEvent.hover(page.getByText('A chip'));
+			await expect.poll(() => goo(chip), REST_BUDGET).toBe('1.000');
+			expect(goo(card)).toBe('');
+		}
+	);
 });

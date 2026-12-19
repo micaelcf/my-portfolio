@@ -42,6 +42,12 @@ export interface BlobCursorProps {
 	attach?: string;
 	/** `false` paints the `ink` material in exactly `color`, skipping the ACES tone mapping. */
 	toneMapped?: boolean;
+	/**
+	 * Where the pointer sits on the head. `'center'` (upstream) covers what is under the pointer;
+	 * `'top-left'` puts it on the head's top-left rim, the head trailing down-right of it like an
+	 * arrow cursor's body, at rest and while it swells.
+	 */
+	hotspot?: 'center' | 'top-left';
 	class?: string;
 	style?: string;
 }
@@ -102,6 +108,8 @@ export const MAX_TRAIL = 16;
 export const MAX_DROPS = 96;
 export const MAX_PARTS = 48;
 export const DROP_LIFE = 30;
+/** A `'top-left'` hotspot rests the head centre this many head radii right of and below the pointer. */
+export const HOTSPOT_LEAD = Math.SQRT1_2;
 const MATERIALS: BlobMaterial[] = ['chrome', 'jelly', 'pearl', 'ink'];
 const BLENDS: BlobBlend[] = ['normal', 'difference', 'exclusion', 'multiply', 'screen', 'overlay'];
 export const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [role="button"]';
