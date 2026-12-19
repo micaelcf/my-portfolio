@@ -34,6 +34,34 @@ for (const [path, lang, heading, home] of [
 	});
 }
 
+// Links preload on hover (`data-sveltekit-preload-data="hover"`), which runs the target's load. A
+// preload must not switch the page being read: only following the link does.
+test('hovering the other locale does not translate the page; clicking does', async ({ page }) => {
+	await page.goto('/', { waitUntil: 'networkidle' });
+	const pt = page.locator('[data-locale-switch] a[hreflang="pt-BR"]');
+	const preload = page.waitForResponse((response) => response.url().includes('/pt/__data.json'));
+	await pt.hover();
+	await preload;
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByText(MARKER.en).first()).toBeVisible();
+	await expect(page.getByText(MARKER.pt)).toHaveCount(0);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+	await pt.click();
+	await expect(page).toHaveURL(/\/pt$/);
+	await expect(page.getByText(MARKER.pt).first()).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+
+	// And back: hovering EN on /pt keeps pt-BR, clicking returns to English.
+	const en = page.locator('[data-locale-switch] a[hreflang="en"]');
+	await en.hover();
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByText(MARKER.pt).first()).toBeVisible();
+	await en.click();
+	await expect(page.getByText(MARKER.en).first()).toBeVisible();
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 test('concurrent requests never mix locales', async ({ request }) => {
 	const paths = Array.from({ length: 20 }, (_, i) => (i % 2 === 0 ? '/' : '/pt'));
 	const bodies = await Promise.all(paths.map(async (path) => (await request.get(path)).text()));

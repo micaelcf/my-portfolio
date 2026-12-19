@@ -17,6 +17,8 @@
 	first). `attach` is a selector of goo targets (`goo-targets.ts`): the head bridges to the nearest
 	through a smooth union in the same SDF field, and every target near it is carved out, so the
 	liquid flows behind them up to their edges. `toneMapped={false}` paints `ink` in exactly `color`.
+	`hotspot="top-left"` rests the head down-right of the pointer, so the pointer sits on its rim and
+	what it is about to click stays uncovered.
 	One additive output: every rendered frame publishes the head (viewport px centre and radius, and
 	its on-screen colour) to `cursor-head.ts`.
 	Props, settings, constants and shaders live in `blob-cursor.ts`.
@@ -31,6 +33,7 @@
 		DROP_LIFE,
 		HEAD_BLEND,
 		HEAD_RADIUS,
+		HOTSPOT_LEAD,
 		INTERACTIVE,
 		MAX_DROPS,
 		MAX_PARTS,
@@ -194,7 +197,6 @@
 		// Upstream's `restoreCursor` closure, split so a changed `cursorTarget` can be detected.
 		let cursorHost: HTMLElement | null = null;
 		let cursorBefore = '';
-		const goo = new GooTracker();
 		let scanDue = false;
 
 		const restoreCursor = () => {
@@ -327,11 +329,13 @@
 			start();
 		};
 
-		const onScroll = () => {
+		/** Boxes moved (a scroll) or targets came on or off screen: look for targets again. */
+		const rescan = () => {
 			if (!props.attach) return;
 			scanDue = true;
 			start();
 		};
+		const goo = new GooTracker(rescan);
 
 		/** This frame's goo targets (`goo.slots`); returns how much the attach strengths moved. */
 		const updateGoo = (dt: number) => {
@@ -349,7 +353,14 @@
 			}
 			scanDue = false;
 			const head = visible ? (s.size / 2) * Math.max(swell.value, 0) * Math.cbrt(mass.value) : 0;
-			return goo.update(box.left + anchor.x, box.top + anchor.y, head, dt);
+			return goo.update(
+				box.left + pointer.x,
+				box.top + pointer.y,
+				box.left + anchor.x,
+				box.top + anchor.y,
+				head,
+				dt
+			);
 		};
 
 		const burst = () => {
@@ -467,6 +478,9 @@
 			const bounce = mix(0.95, 0.4, s.wobble);
 			const visible = pointer.inside && pointer.seen;
 			const swellTarget = visible ? (pointer.down ? 0.86 : pointer.hover ? 1.3 : 1) : 0;
+			// The head's live radius scales the lead, so its rim stays on the pointer as it swells,
+			// shrinks on a press and regrows after a splash.
+			const lead = props.hotspot === 'top-left' ? radius * HOTSPOT_LEAD : 0;
 
 			if (!reducedMotion) clock += dt * 4 * Math.pow(s.morphSpeed, 1.5);
 			const bend = s.morph * (0.6 + 0.4 * Math.sin(clock * 0.71 + seeds[0]));
@@ -489,10 +503,11 @@
 			}
 
 			for (let i = 0; i < steps; i++) {
+				const offset = lead * Math.max(swell.value, 0) * Math.cbrt(mass.value);
 				integrate(
 					anchor,
-					pointer.x,
-					pointer.y,
+					pointer.x + offset,
+					pointer.y + offset,
 					anchorStiffness,
 					2 * Math.sqrt(anchorStiffness) * 0.9,
 					h
@@ -848,7 +863,7 @@
 		window.addEventListener('pointercancel', onUp, { passive: true });
 		document.addEventListener('pointerout', onLeave);
 		window.addEventListener('blur', onBlur);
-		window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+		window.addEventListener('scroll', rescan, { passive: true, capture: true });
 
 		resize();
 		// Runs `apply` once now and again whenever a setting it reads (or `cursorTarget`) changes.
@@ -866,7 +881,7 @@
 			window.removeEventListener('pointercancel', onUp);
 			document.removeEventListener('pointerout', onLeave);
 			window.removeEventListener('blur', onBlur);
-			window.removeEventListener('scroll', onScroll, { capture: true });
+			window.removeEventListener('scroll', rescan, { capture: true });
 			goo.clear();
 			blob.geometry.dispose();
 			blobPhysical.dispose();

@@ -7,6 +7,7 @@
 	import LinkedinIcon from '~icons/mingcute/linkedin-line';
 	import MailIcon from '~icons/mingcute/mail-line';
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
+	import PillLink from './PillLink.svelte';
 
 	interface Props {
 		email: string;
@@ -41,11 +42,8 @@
 
 <div class="grid gap-4">
 	<div class="flex flex-wrap items-center gap-3">
-		<a
-			href={`mailto:${email}`}
-			rel="external"
-			class="inline-flex items-center gap-2 text-xl font-semibold tracking-tight text-accent underline-offset-4 hover:underline sm:text-2xl"
-			><MailIcon aria-hidden="true" class="shrink-0" /><span>{email}</span></a
+		<PillLink href={`mailto:${email}`} rel="external" size="lg"
+			><MailIcon aria-hidden="true" class="shrink-0" /><span>{email}</span></PillLink
 		>
 		<button type="button" class={buttonClasses('secondary', 'sm')} data-copy-email onclick={copy}>
 			{#if copied}
@@ -62,26 +60,18 @@
 				>{/if}
 		</span>
 	</div>
-	<div class="flex flex-wrap gap-4 text-sm">
-		<a
-			href={linkedinUrl}
-			rel="external noopener noreferrer"
-			target="_blank"
-			class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
-			><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon
+	<div class="flex flex-wrap gap-2">
+		<PillLink href={linkedinUrl} rel="external noopener noreferrer" target="_blank"
+			><LinkedinIcon aria-hidden="true" class="text-accent" /><span>LinkedIn</span><ArrowRightUpIcon
 				aria-hidden="true"
 				class="opacity-60"
-			/></a
+			/></PillLink
 		>
-		<a
-			href={githubUrl}
-			rel="external noopener noreferrer"
-			target="_blank"
-			class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
-			><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
+		<PillLink href={githubUrl} rel="external noopener noreferrer" target="_blank"
+			><GithubIcon aria-hidden="true" class="text-accent" /><span>GitHub</span><ArrowRightUpIcon
 				aria-hidden="true"
 				class="opacity-60"
-			/></a
+			/></PillLink
 		>
 	</div>
 </div>

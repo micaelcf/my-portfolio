@@ -1,8 +1,10 @@
 <!--
 	Site-wide cursor: a fixed full-viewport `BlobCursor` (ink material painted in exactly `--accent`,
 	half the React Bits default size, demo defaults for everything else) that trails the native
-	cursor, which stays visible. Its goo reaches for the `data-goo` targets (primary buttons, toolkit
-	chips, cards, the portrait blob) and flows behind them. While it shows, `<html>` carries
+	cursor, which stays visible. The pointer sits on the head's top-left rim (`hotspot="top-left"`),
+	so the head trails down-right of it like an arrow cursor's body and never covers what is about to
+	be clicked. Its goo reaches for the `data-goo` targets (primary buttons, chips, cards, the
+	portrait blob) and flows behind them. While it shows, `<html>` carries
 	`data-blob-cursor`, so hover styles can be designed for the liquid. Renders nothing on touch,
 	under reduced motion, when `localStorage.cursor === 'off'`, or on `/admin`. Load it after idle
 	so three.js stays out of the first-load JS.
@@ -61,6 +63,7 @@
 			hideCursor={false}
 			toneMapped={false}
 			attach={GOO_SELECTOR}
+			hotspot="top-left"
 		/>
 	</div>
 {/if}

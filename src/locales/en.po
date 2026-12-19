@@ -131,10 +131,6 @@ msgid "Primary"
 msgstr "Primary"
 
 #: src/routes/[[lang=lang]]/+layout.svelte
-msgid "Designed and built with SvelteKit."
-msgstr "Designed and built with SvelteKit."
-
-#: src/routes/[[lang=lang]]/+layout.svelte
 msgid "Skip to content"
 msgstr "Skip to content"
 
@@ -440,3 +436,44 @@ msgstr "I'd tell you a joke about UDP, but you might not get it."
 #: src/lib/components/public/ErrorPage.svelte
 msgid "In my defense, it works on my machine."
 msgstr "In my defense, it works on my machine."
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Made with ❤️ by Micael"
+msgstr "Made with ❤️ by Micael"
+
+#. 0: earlier.length
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Show {0} earlier certifications"
+msgstr "Show {0} earlier certifications"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Hide earlier certifications"
+msgstr "Hide earlier certifications"
+
+#: src/lib/components/public/ScrollTop.svelte
+msgid "Back to top"
+msgstr "Back to top"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Image viewer"
+msgstr "Image viewer"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Close"
+msgstr "Close"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Previous image"
+msgstr "Previous image"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Next image"
+msgstr "Next image"

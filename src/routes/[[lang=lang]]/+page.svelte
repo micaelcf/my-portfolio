@@ -26,13 +26,13 @@
 	const profile = $derived(vm.profile);
 
 	const sections = $derived<{ id: SectionId; label: string }[]>([
-		{ id: 'about', label: 'About' },
-		{ id: 'experience', label: 'Experience' },
 		{ id: 'work', label: 'Work' },
+		{ id: 'experience', label: 'Experience' },
+		{ id: 'toolkit', label: 'Toolkit' },
 		...(vm.testimonials.length > 0
 			? [{ id: 'testimonials' as const, label: 'What people say' }]
 			: []),
-		{ id: 'toolkit', label: 'Toolkit' },
+		{ id: 'about', label: 'About' },
 		{ id: 'contact', label: 'Contact' }
 	]);
 
@@ -131,27 +131,8 @@
 
 	<div
 		data-home-right
-		class="right px-5 pt-10 pb-24 sm:px-8 lg:px-0 lg:pt-14 [&>section]:scroll-mt-20 [&>section]:pb-24 lg:[&>section]:scroll-mt-10"
+		class="right px-5 pt-10 pb-24 sm:px-8 lg:px-0 lg:pt-14 [&>section]:scroll-mt-24 [&>section]:pb-24 lg:[&>section]:scroll-mt-10"
 	>
-		<section id="about" aria-labelledby="about-title">
-			<h2 id="about-title" class="eyebrow">About</h2>
-			<div class="grid max-w-2xl gap-4 text-lg leading-relaxed text-pretty text-fg sm:text-xl">
-				{#each profile.bio as paragraph, i (i)}
-					<p>{paragraph}</p>
-				{/each}
-			</div>
-		</section>
-
-		<section id="experience" aria-labelledby="experience-title">
-			<h2 id="experience-title" class="eyebrow">Experience</h2>
-			<ExperienceList experiences={vm.experiences} />
-			<a
-				href={pageHref({ route: 'resume' }, data.locale)}
-				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
-				><span>Full résumé</span><ArrowRightIcon aria-hidden="true" /></a
-			>
-		</section>
-
 		<section id="work" aria-labelledby="work-title">
 			<h2 id="work-title" class="eyebrow">Work</h2>
 			<div class="grid gap-4">
@@ -166,12 +147,15 @@
 			>
 		</section>
 
-		{#if vm.testimonials.length > 0}
-			<section id="testimonials" aria-labelledby="testimonials-title">
-				<h2 id="testimonials-title" class="eyebrow">What people say</h2>
-				<Testimonials items={vm.testimonials} />
-			</section>
-		{/if}
+		<section id="experience" aria-labelledby="experience-title">
+			<h2 id="experience-title" class="eyebrow">Experience</h2>
+			<ExperienceList experiences={vm.experiences} />
+			<a
+				href={pageHref({ route: 'resume' }, data.locale)}
+				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+				><span>Full résumé</span><ArrowRightIcon aria-hidden="true" /></a
+			>
+		</section>
 
 		<section id="toolkit" aria-labelledby="toolkit-title">
 			<h2 id="toolkit-title" class="eyebrow">Toolkit</h2>
@@ -182,10 +166,26 @@
 						<div class="flex flex-wrap gap-1.5">
 							<!-- Index keys: a skill saved twice must not crash the page. -->
 							{#each group.skills as skill, j (j)}
-								<Chip interactive>{skill}</Chip>
+								<Chip>{skill}</Chip>
 							{/each}
 						</div>
 					</div>
+				{/each}
+			</div>
+		</section>
+
+		{#if vm.testimonials.length > 0}
+			<section id="testimonials" aria-labelledby="testimonials-title">
+				<h2 id="testimonials-title" class="eyebrow">What people say</h2>
+				<Testimonials items={vm.testimonials} />
+			</section>
+		{/if}
+
+		<section id="about" aria-labelledby="about-title">
+			<h2 id="about-title" class="eyebrow">About</h2>
+			<div class="grid max-w-2xl gap-4 text-lg leading-relaxed text-pretty text-fg sm:text-xl">
+				{#each profile.bio as paragraph, i (i)}
+					<p>{paragraph}</p>
 				{/each}
 			</div>
 		</section>

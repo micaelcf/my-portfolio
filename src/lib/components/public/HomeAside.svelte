@@ -2,7 +2,9 @@
 	Split view left column (RF-052): sticky full-height column on wide screens, a sticky top bar on
 	narrow ones. Holds the fixed-size dock slot the portrait travels onto (with a static docked copy
 	the dock hands over to on landing) and the name whose letters the hero name flies onto, the
-	index with the scrollspy state (`aria-current`), résumé, GitHub and LinkedIn.
+	index with the scrollspy state (`aria-current`), résumé, GitHub and LinkedIn. Each index label is
+	a goo target: the blob cursor's liquid flows behind its pill, which turns into that liquid on
+	hover, like the toolkit chips.
 -->
 <script module lang="ts">
 	export type SectionId = 'about' | 'experience' | 'work' | 'testimonials' | 'toolkit' | 'contact';
@@ -37,17 +39,17 @@
 	class="aside sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-bg/90 px-5 py-3 backdrop-blur-md sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:gap-5 lg:border-0 lg:bg-transparent lg:px-0 lg:py-14 lg:backdrop-blur-none"
 	data-home-aside
 >
-	<div class="flex items-center gap-3 lg:gap-4">
-		<span class="dock-slot block size-10 shrink-0 lg:size-18" data-dock-slot aria-hidden="true">
+	<div class="flex min-w-0 items-center gap-3.5 lg:gap-5">
+		<span class="dock-slot block size-13 shrink-0 lg:size-24" data-dock-slot aria-hidden="true">
 			<Portrait
 				portrait={profile.portrait}
 				name={profile.name}
-				sizes="(min-width: 64rem) 4.5rem, 2.5rem"
+				sizes="(min-width: 64rem) 6rem, 3.25rem"
 				docked
 			/>
 		</span>
 		<p
-			class="min-w-0 truncate text-base font-semibold tracking-tight text-fg lg:text-3xl"
+			class="min-w-0 truncate text-xl font-semibold tracking-tight text-fg lg:text-4xl"
 			data-aside-name
 		>
 			<span class="sr-only">{profile.name}</span><span aria-hidden="true"
@@ -60,14 +62,14 @@
 
 	<p class="hidden max-w-sm text-muted lg:block" data-aside-headline>{profile.headline}</p>
 
-	<nav aria-label="Sections" class="hidden lg:mt-4 lg:grid lg:gap-1">
+	<nav aria-label="Sections" class="hidden lg:mt-4 lg:grid lg:justify-items-start lg:gap-1.5">
 		{#each sections as section (section.id)}
 			<a
 				href={`#${section.id}`}
 				aria-current={active === section.id ? 'true' : undefined}
-				class="index-link flex items-center gap-3.5 py-1.5 font-mono text-xs tracking-[0.14em] text-faint uppercase transition-colors duration-200 hover:text-fg aria-[current=true]:text-fg"
+				class="index-link flex items-center gap-2.5 font-mono text-xs tracking-[0.14em] text-faint uppercase transition-colors duration-200 hover:text-fg aria-[current=true]:text-fg"
 			>
-				<i aria-hidden="true"></i>{section.label}
+				<i aria-hidden="true"></i><span class="pill" data-goo>{section.label}</span>
 			</a>
 		{/each}
 	</nav>
@@ -109,6 +111,11 @@
 </aside>
 
 <style>
+	/* Boxes like the hero's letters (`inline-block`), so each landing spot has a measurable centre. */
+	[data-aside-letter] {
+		display: inline-block;
+	}
+
 	/* The dock hands over to this copy once the portrait lands (no-JS and reduced motion: always). */
 	.dock-slot:global([data-dock='away']) :global(.portrait) {
 		visibility: hidden;
@@ -125,6 +132,42 @@
 	.index-link[aria-current='true'] i {
 		width: 4.5rem;
 		background: var(--accent);
+	}
+
+	/* The goo target: a rounded box the liquid merges into and never paints over. The current
+	   section's pill is filled, so the index reads at a glance. */
+	.pill {
+		--pill-border: transparent;
+		border: 1px solid var(--pill-border);
+		border-radius: 9999px;
+		padding: 0.3rem 0.75rem;
+		transition:
+			color 0.2s,
+			border-color 0.2s,
+			background-color 0.2s;
+	}
+
+	.index-link[aria-current='true'] .pill {
+		--pill-border: var(--border);
+		background: var(--surface-2);
+	}
+
+	/* With the blob cursor the rim turns into the liquid as the goo attaches (`--goo`), and under
+	   the pointer the accent floods the pill (ink text), so pill and blob read as one drop. */
+	:global(html[data-blob-cursor]) .pill {
+		border-color: color-mix(in srgb, var(--accent) calc(var(--goo, 0) * 100%), var(--pill-border));
+		box-shadow: inset 0 0 0 0 var(--accent);
+		transition:
+			color 0.2s 0.05s,
+			border-color 0.2s,
+			background-color 0.2s,
+			box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	:global(html[data-blob-cursor]) .index-link:hover .pill {
+		border-color: var(--accent);
+		box-shadow: inset 0 0 0 1.5em var(--accent);
+		color: var(--on-accent);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {

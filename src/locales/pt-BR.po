@@ -131,10 +131,6 @@ msgid "Primary"
 msgstr "Principal"
 
 #: src/routes/[[lang=lang]]/+layout.svelte
-msgid "Designed and built with SvelteKit."
-msgstr "Projetado e construído com SvelteKit."
-
-#: src/routes/[[lang=lang]]/+layout.svelte
 msgid "Skip to content"
 msgstr "Pular para o conteúdo"
 
@@ -161,7 +157,7 @@ msgstr "Trabalhos"
 #: src/routes/[[lang=lang]]/+page.svelte
 #: src/routes/[[lang=lang]]/+page.svelte
 msgid "Toolkit"
-msgstr "Ferramentas"
+msgstr "Tecnologias"
 
 #: src/routes/[[lang=lang]]/+page.svelte
 #: src/routes/[[lang=lang]]/+page.svelte
@@ -440,3 +436,44 @@ msgstr "Eu te contaria uma piada sobre UDP, mas talvez ela não chegue."
 #: src/lib/components/public/ErrorPage.svelte
 msgid "In my defense, it works on my machine."
 msgstr "Em minha defesa, na minha máquina funciona."
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Made with ❤️ by Micael"
+msgstr "Feito com ❤️ por Micael"
+
+#. 0: earlier.length
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Show {0} earlier certifications"
+msgstr "Mostrar mais {0} certificações anteriores"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Hide earlier certifications"
+msgstr "Ocultar certificações anteriores"
+
+#: src/lib/components/public/ScrollTop.svelte
+msgid "Back to top"
+msgstr "Voltar ao topo"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Image viewer"
+msgstr "Visualizador de imagens"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Zoom out"
+msgstr "Diminuir zoom"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Zoom in"
+msgstr "Aumentar zoom"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Close"
+msgstr "Fechar"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Previous image"
+msgstr "Imagem anterior"
+
+#: src/lib/components/ui/Lightbox.svelte
+msgid "Next image"
+msgstr "Próxima imagem"

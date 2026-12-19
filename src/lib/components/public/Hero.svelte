@@ -2,7 +2,9 @@
 	Home hero (P2 H1): availability pill, the greeting with a letter spring on the name, headline,
 	CTAs, and the living blob portrait over a fixed-size slot. As the hero scrolls away the dock
 	controller springs the portrait and, staggered, each letter of the name onto the left column,
-	with transforms only, so docking never shifts layout. The Now strip forms its bottom edge.
+	with transforms only, so docking never shifts layout. The Now strip forms its bottom edge; the
+	flight passes behind it, so nothing ever covers the status or the metrics. On a phone the hero
+	is compact enough that the portrait, the name and the strip's first row show without scrolling.
 -->
 <script lang="ts">
 	import type { Component } from 'svelte';
@@ -55,9 +57,9 @@
 
 <section class="hero relative flex min-h-[calc(100svh-4rem)] flex-col" data-hero>
 	<div
-		class="mx-auto grid w-full max-w-310 flex-1 items-center gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-12"
+		class="mx-auto grid w-full max-w-310 flex-1 items-center gap-5 px-5 py-5 sm:gap-8 sm:px-8 sm:py-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12 lg:py-12"
 	>
-		<div class="order-2 grid justify-items-start gap-6 lg:order-1">
+		<div class="order-2 grid justify-items-start gap-5 sm:gap-6 lg:order-1">
 			{#if vm.profile.availability}
 				<Pill tone="accent">{vm.profile.availability}</Pill>
 			{/if}
@@ -82,12 +84,13 @@
 			<p class="max-w-xl text-lg text-pretty text-muted sm:text-xl" data-hero-headline>
 				{vm.profile.headline}
 			</p>
-			<div class="flex flex-wrap gap-3">
-				<a href="#work" class={buttonClasses('primary', 'lg')} data-goo use:magnetic>
+			<!-- Medium on a phone so both stay on one row; large from `sm` up. -->
+			<div class="flex flex-wrap gap-3 sm:[&>a]:h-12 sm:[&>a]:px-6 sm:[&>a]:text-base">
+				<a href="#work" class={buttonClasses('primary', 'md')} data-goo use:magnetic>
 					<span>See the work</span>
 					<ArrowDownIcon aria-hidden="true" />
 				</a>
-				<a href="#contact" class={buttonClasses('secondary', 'lg')} use:magnetic>
+				<a href="#contact" class={buttonClasses('secondary', 'md')} use:magnetic>
 					<MailIcon aria-hidden="true" />
 					<span>Get in touch</span>
 				</a>
@@ -95,21 +98,22 @@
 		</div>
 
 		<div
-			class="stage relative order-1 aspect-square w-full max-w-60 justify-self-center sm:max-w-72 lg:order-2 lg:max-w-md"
+			class="stage relative order-1 aspect-square w-full max-w-56 justify-self-center sm:max-w-72 lg:order-2 lg:max-w-md"
 		>
 			<span class="slot" data-hero-slot aria-hidden="true"></span>
 			<div class="slot portrait" data-dock-portrait>
 				<Portrait
 					portrait={vm.profile.portrait}
 					name={vm.profile.name}
-					sizes="(min-width: 64rem) 28rem, (min-width: 40rem) 18rem, 15rem"
+					sizes="(min-width: 64rem) 28rem, (min-width: 40rem) 18rem, 14rem"
 					{settled}
 				/>
 			</div>
 		</div>
 	</div>
 
-	<div class="mx-auto w-full max-w-310">
+	<!-- Opaque and above the flying portrait and letters (z 30/31): the flight passes behind it. -->
+	<div class="relative z-32 mx-auto w-full max-w-310 bg-bg">
 		<NowStrip
 			now={vm.now}
 			location={vm.profile.location}

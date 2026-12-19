@@ -73,7 +73,8 @@ function fail(message) {
  * Server env as playwright.config.ts builds it. When `.env` exists (a developer machine) its
  * values win: the shell's ambient DATABASE_URL may point at another project's database. Without
  * `.env` (CI), the process env is the configuration. Either way the database is `portfolio_e2e`
- * on that server.
+ * on the test server (`TEST_DATABASE_URL`, else DATABASE_URL's): `.env` may hold the production
+ * URL while deploying, and the seed resets that database.
  * @returns {Record<string, string>}
  */
 function serverEnv() {
@@ -90,7 +91,8 @@ function serverEnv() {
 			if (value !== undefined) fileEnv[key] = value;
 		}
 	}
-	const configured = hasEnvFile ? fileEnv.DATABASE_URL : base.DATABASE_URL;
+	const source = hasEnvFile ? fileEnv : base;
+	const configured = source.TEST_DATABASE_URL ?? source.DATABASE_URL;
 	const database = new URL(
 		configured ?? 'postgres://portfolio:portfolio@127.0.0.1:54329/portfolio'
 	);

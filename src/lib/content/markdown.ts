@@ -22,7 +22,9 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { createCssVariablesTheme, createHighlighterCoreSync } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
+import type { Root as HastRoot } from 'hast';
 import { unified } from 'unified';
+import { SKIP, visit } from 'unist-util-visit';
 import type { Locale } from '#lib/content/docs.ts';
 import remarkCallout, { type CalloutLabels } from '#lib/content/remark-callout.ts';
 
@@ -82,6 +84,26 @@ const highlighter = createHighlighterCoreSync({
 	engine: createJavaScriptRegexEngine({ target: 'ES2024' })
 });
 
+/**
+ * Wraps every image outside a link in `<button data-zoom>`, the trigger the case study opens its
+ * image viewer from (the image's alt names it). An image inside a link keeps the link's action.
+ */
+function rehypeZoomableImages() {
+	return (tree: HastRoot) => {
+		visit(tree, 'element', (node, index, parent) => {
+			if (node.tagName === 'a') return SKIP;
+			if (node.tagName !== 'img' || parent === undefined || index === undefined) return;
+			parent.children[index] = {
+				type: 'element',
+				tagName: 'button',
+				properties: { type: 'button', dataZoom: true, ariaHasPopup: 'dialog' },
+				children: [node]
+			};
+			return SKIP;
+		});
+	};
+}
+
 function createProcessor(labels: Labels) {
 	return (
 		unified()
@@ -93,11 +115,17 @@ function createProcessor(labels: Labels) {
 			.use(rehypeShikiFromHighlighter, highlighter, {
 				theme: 'tokens',
 				fallbackLanguage: 'text',
-				addLanguageClass: true
+				addLanguageClass: true,
+				// Per line. Shiki's 500 ms default trips on a cold instance or a loaded machine, where
+				// a language's first line also compiles its regexes: the line's rest comes out
+				// uncoloured and the next lines are tokenized from the wrong grammar state. 5 s never
+				// trips on real code and still bounds a pathological line.
+				tokenizeTimeLimit: 5000
 			})
 			// The renderer is isomorphic and cannot read ORIGIN, so every absolute http(s)
 			// (or protocol-relative) link counts as external; relative links stay internal.
 			.use(rehypeExternalLinks, { rel: ['noopener', 'noreferrer'], target: '_blank' })
+			.use(rehypeZoomableImages) // trusted: after sanitize, which would strip the button
 			.use(rehypeStringify)
 			.freeze()
 	);

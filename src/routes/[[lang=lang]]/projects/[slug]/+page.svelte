@@ -23,11 +23,14 @@
 	jsonLd={creativeWorkJsonLd(data.vm, data.locale, url, data.origin, data.ogImage)}
 />
 
-<div class="mx-auto w-full max-w-3xl px-5 pt-8 pb-24 sm:px-8 sm:pt-12">
-	<a
-		href={pageHref({ route: 'projects' }, data.locale)}
-		class="mb-8 inline-flex items-center gap-1.5 text-sm text-muted transition-colors duration-150 hover:text-fg"
-		><ArrowLeftIcon aria-hidden="true" /><span>All projects</span></a
-	>
+<!-- As wide as the case study's images; its text column centres at max-w-3xl, the back link too. -->
+<div class="mx-auto w-full max-w-5xl px-5 pt-8 pb-24 sm:px-8 sm:pt-12">
+	<div class="mx-auto mb-8 max-w-3xl">
+		<a
+			href={pageHref({ route: 'projects' }, data.locale)}
+			class="inline-flex items-center gap-1.5 text-sm text-muted transition-colors duration-150 hover:text-fg"
+			><ArrowLeftIcon aria-hidden="true" /><span>All projects</span></a
+		>
+	</div>
 	<ProjectPage vm={data.vm} />
 </div>

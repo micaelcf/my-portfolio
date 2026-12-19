@@ -2,11 +2,15 @@
 	Case study, rendered from its view model only (Q20 seam): the public route and the backoffice
 	live preview both render this component. No loads, no route state. The header carries the
 	`cs-title` / `cs-cover` view-transition names the clicked project card takes on (motion.md).
+	Images run wider than the text column, so their detail reads larger, and every one (cover, body,
+	gallery) opens the image viewer, a lazy chunk fetched when a pointer or focus first reaches one.
 -->
 <script lang="ts">
 	import type { ProjectPageVM } from '#lib/content/view-models.ts';
+	import type Lightbox from '#lib/components/ui/Lightbox.svelte';
 	import Prose from '#lib/components/Prose.svelte';
 	import Chip from '#lib/components/ui/Chip.svelte';
+	import { readZoomImage, type LightboxImage } from '#lib/components/ui/lightbox.ts';
 	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
 	import BriefcaseIcon from '~icons/mingcute/briefcase-line';
 	import CalendarIcon from '~icons/mingcute/calendar-line';
@@ -15,16 +19,76 @@
 	import GlobeIcon from '~icons/mingcute/globe-line';
 	import LockIcon from '~icons/mingcute/lock-line';
 	import UserIcon from '~icons/mingcute/user-3-line';
+	import ZoomInIcon from '~icons/mingcute/zoom-in-line';
 	import Period from './Period.svelte';
 	import Picture from './Picture.svelte';
 
 	let { vm }: { vm: ProjectPageVM } = $props();
 
 	const hasLinks = $derived(vm.links.live !== null || vm.links.repo !== null);
+	const MEDIA_SIZES = '(min-width: 68rem) 64rem, 100vw';
+
+	let Viewer = $state<typeof Lightbox>();
+	let viewer = $state<{
+		images: LightboxImage[];
+		triggers: HTMLElement[];
+		index: number;
+		from: DOMRect | undefined;
+	} | null>(null);
+
+	/**
+	 * Every `[data-zoom]` image opens the viewer, which pages through all of them in page order. A
+	 * pointer or focus reaching one already fetches the viewer chunk.
+	 */
+	function zoomable(article: HTMLElement) {
+		async function handle(event: Event) {
+			const clicked =
+				event.target instanceof Element ? event.target.closest<HTMLElement>('[data-zoom]') : null;
+			if (!clicked) return;
+			const load = import('#lib/components/ui/Lightbox.svelte');
+			if (event.type !== 'click') return;
+			const entries = [...article.querySelectorAll<HTMLElement>('[data-zoom]')].flatMap(
+				(trigger) => {
+					const image = readZoomImage(trigger);
+					return image ? [{ trigger, image }] : [];
+				}
+			);
+			const index = entries.findIndex((entry) => entry.trigger === clicked);
+			if (index < 0) return;
+			const from = clicked.querySelector('img')?.getBoundingClientRect();
+			Viewer ??= (await load).default;
+			viewer = {
+				images: entries.map((entry) => entry.image),
+				triggers: entries.map((entry) => entry.trigger),
+				index,
+				from
+			};
+		}
+
+		const events = ['pointerover', 'focusin', 'click'];
+		for (const type of events) article.addEventListener(type, handle);
+		return () => {
+			for (const type of events) article.removeEventListener(type, handle);
+		};
+	}
+
+	/** Back on the page, focus lands on the image the viewer showed last. */
+	function closeViewer(index: number) {
+		const trigger = viewer?.triggers[index];
+		viewer = null;
+		trigger?.focus();
+	}
 </script>
 
-<article class="mx-auto w-full max-w-3xl">
-	<header class="grid gap-5">
+{#snippet zoomHint()}
+	<span
+		class="pointer-events-none absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+		aria-hidden="true"><ZoomInIcon /></span
+	>
+{/snippet}
+
+<article class="case-study mx-auto w-full max-w-5xl" {@attach zoomable}>
+	<header class="mx-auto grid w-full max-w-3xl gap-5">
 		<div
 			class="flex flex-wrap items-center gap-3 font-mono text-xs tracking-widest text-muted uppercase"
 		>
@@ -33,9 +97,8 @@
 				<Period period={vm.period} />
 			</span>
 			{#if vm.confidential}
-				<span
-					class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 tracking-normal normal-case"
-					><LockIcon aria-hidden="true" /><span>Confidential</span></span
+				<Chip class="gap-1 tracking-normal normal-case"
+					><LockIcon aria-hidden="true" /><span>Confidential</span></Chip
 				>
 			{/if}
 		</div>
@@ -115,21 +178,20 @@
 	</header>
 
 	{#if vm.cover}
-		<div
-			class="mt-10 overflow-hidden rounded-2xl border border-border bg-surface"
+		<button
+			type="button"
+			class="group relative mt-10 block w-full cursor-zoom-in overflow-hidden rounded-xl border border-border"
 			style:view-transition-name="cs-cover"
+			data-zoom
+			aria-haspopup="dialog"
 		>
-			<Picture
-				image={vm.cover}
-				sizes="(min-width: 48rem) 48rem, 100vw"
-				eager
-				class="block h-auto w-full"
-			/>
-		</div>
+			<Picture image={vm.cover} sizes={MEDIA_SIZES} eager class="block h-auto w-full" />
+			{@render zoomHint()}
+		</button>
 	{/if}
 
 	{#if vm.metrics.length > 0}
-		<ul class="mt-10 grid gap-4 sm:grid-cols-3">
+		<ul class="mx-auto mt-10 grid max-w-3xl gap-4 sm:grid-cols-3">
 			{#each vm.metrics as metric, i (i)}
 				<li class="rounded-xl border border-border bg-surface p-4">
 					<span class="block text-3xl font-semibold tracking-tight text-accent">{metric.value}</span
@@ -140,18 +202,52 @@
 		</ul>
 	{/if}
 
-	<Prose html={vm.bodyHtml} class="mt-10" />
+	<Prose html={vm.bodyHtml} class="mx-auto mt-10 max-w-3xl" />
 
 	{#if vm.gallery.length > 0}
-		<div class="mt-12 grid gap-6">
+		<div class="mt-14 grid gap-10">
 			{#each vm.gallery as image, i (i)}
-				<figure class="overflow-hidden rounded-2xl border border-border bg-surface">
-					<Picture {image} sizes="(min-width: 48rem) 48rem, 100vw" class="block h-auto w-full" />
+				<figure class="grid gap-3">
+					<button
+						type="button"
+						class="group relative block w-full cursor-zoom-in overflow-hidden rounded-xl border border-border"
+						data-zoom
+						aria-haspopup="dialog"
+					>
+						<Picture {image} sizes={MEDIA_SIZES} class="block h-auto w-full" />
+						{@render zoomHint()}
+					</button>
 					{#if image.alt}
-						<figcaption class="px-4 py-3 text-sm text-muted">{image.alt}</figcaption>
+						<figcaption class="mx-auto w-full max-w-3xl text-sm text-pretty text-muted">
+							{image.alt}
+						</figcaption>
 					{/if}
 				</figure>
 			{/each}
 		</div>
 	{/if}
 </article>
+
+{#if Viewer && viewer}
+	<Viewer
+		images={viewer.images}
+		bind:index={viewer.index}
+		from={viewer.from}
+		onclose={closeViewer}
+	/>
+{/if}
+
+<style>
+	/* Body images (Markdown): the button only wraps the image, keeping its rounded edge. */
+	.case-study :global(.prose [data-zoom]) {
+		cursor: zoom-in;
+		display: inline-block;
+		max-width: 100%;
+		vertical-align: top;
+		border-radius: var(--radius-lg);
+	}
+
+	.case-study :global(.prose [data-zoom] img) {
+		display: block;
+	}
+</style>
