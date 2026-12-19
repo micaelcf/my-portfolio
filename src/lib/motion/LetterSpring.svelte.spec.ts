@@ -61,6 +61,34 @@ describe('LetterSpring', () => {
 		await expect.poll(() => letter.style.transform, { timeout: 4000 }).toBe('');
 	});
 
+	// A locale switch re-wraps the text around the letters (the hero's "Olá, eu sou" pushes the
+	// name onto its own line) without a resize or a scroll: the letters must answer the pointer
+	// where they are now, not where they were.
+	it('answers the pointer where the letters are after the layout moved them', async () => {
+		const { container } = await render(LetterSpring, { text: TEXT });
+		const wrapper = page.getByRole('heading', { name: TEXT }).element();
+		const letter = letterSpans(wrapper)[8];
+		const fontSize = Number.parseFloat(getComputedStyle(wrapper).fontSize);
+		const shove = () => {
+			const { m41, m42 } = new DOMMatrix(getComputedStyle(letter).transform);
+			return Math.hypot(m41, m42);
+		};
+		const nudge = async () => {
+			const rect = letter.getBoundingClientRect();
+			await userEvent.hover(page.elementLocator(letter), {
+				position: { x: rect.width / 2 - 3, y: rect.height / 2 }
+			});
+		};
+		await nudge();
+		await expect.poll(shove).toBeGreaterThan(fontSize * 0.5);
+		document.dispatchEvent(new PointerEvent('pointerout', { pointerType: 'mouse' }));
+		await expect.poll(() => letter.style.transform, { timeout: 4000 }).toBe('');
+
+		container.style.paddingTop = `${fontSize * 3}px`;
+		await nudge();
+		await expect.poll(shove).toBeGreaterThan(fontSize * 0.5);
+	});
+
 	it('under (pointer: coarse) pointer moves apply no transform', async () => {
 		await emulateCoarsePointer(true);
 		await render(LetterSpring, { text: TEXT });

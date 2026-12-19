@@ -57,8 +57,10 @@
 		let pointer: { x: number; y: number } | null = null;
 		let frame = 0;
 		let last = 0;
-		let dirty = true;
 
+		// Read live at the start of every frame, before any write: text around the letters can move
+		// them without a resize or a scroll (a locale switch re-wraps the hero greeting), so a cached
+		// rest centre would answer the pointer where a letter used to be.
 		const measure = () => {
 			fontSize = Number.parseFloat(getComputedStyle(el).fontSize) || 16;
 			for (const letter of letters) {
@@ -67,12 +69,11 @@
 				letter.cx = rect.left + rect.width / 2 - letter.x;
 				letter.cy = rect.top + rect.height / 2 - letter.y;
 			}
-			dirty = false;
 		};
 
 		const tick = (now: number) => {
 			frame = 0;
-			if (dirty) measure();
+			measure();
 			const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
 			last = now;
 			const radius = RADIUS_EM * fontSize;
@@ -135,21 +136,17 @@
 			pointer = null;
 			wake();
 		};
-		const invalidate = () => {
-			dirty = true;
-			wake();
-		};
-
 		window.addEventListener('pointermove', onMove, { passive: true });
 		document.addEventListener('pointerout', onLeave);
-		window.addEventListener('scroll', invalidate, { passive: true, capture: true });
-		window.addEventListener('resize', invalidate, { passive: true });
+		// The letters move under a still pointer: re-run the springs against their new places.
+		window.addEventListener('scroll', wake, { passive: true, capture: true });
+		window.addEventListener('resize', wake, { passive: true });
 
 		return () => {
 			window.removeEventListener('pointermove', onMove);
 			document.removeEventListener('pointerout', onLeave);
-			window.removeEventListener('scroll', invalidate, { capture: true });
-			window.removeEventListener('resize', invalidate);
+			window.removeEventListener('scroll', wake, { capture: true });
+			window.removeEventListener('resize', wake);
 			if (frame) cancelAnimationFrame(frame);
 			for (const { span } of letters) span.style.transform = '';
 		};
