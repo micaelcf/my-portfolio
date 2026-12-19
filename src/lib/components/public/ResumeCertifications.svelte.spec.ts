@@ -18,8 +18,10 @@ const certs = (n: number) => Array.from({ length: n }, (_, i) => cert(`Course ${
 
 describe('ResumeCertifications', () => {
 	it('shows the first 5, in the admin order, and folds the rest behind a closed disclosure', async () => {
-		await render(ResumeCertifications, { items: certs(18) });
+		const { container } = await render(ResumeCertifications, { items: certs(18) });
 
+		const names = [...container.querySelectorAll('h3')].map((h3) => h3.textContent);
+		expect(names).toEqual(Array.from({ length: 18 }, (_, i) => `Course ${i + 1}`));
 		await expect.element(page.getByText('Course 5', { exact: true })).toBeVisible();
 		await expect.element(page.getByText('Course 6', { exact: true })).not.toBeVisible();
 		await expect.element(page.getByText('Show 13 more certifications')).toBeVisible();
