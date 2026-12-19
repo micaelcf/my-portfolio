@@ -1,18 +1,17 @@
 <!--
 	Live preview of a working draft through the real public components and the same view-model
 	mappers the ISR routes use (Q20). One locale at a time: wuchale holds a single client locale,
-	switched with `loadLocale`. `load` imports the mapper (Shiki, for Markdown) and the public
+	switched with `switchLocale`. `load` imports the mapper (Shiki, for Markdown) and the public
 	components on demand, so they never enter another bundle. The draft is re-mapped once typing
 	pauses.
 -->
 <script lang="ts" generics="T extends object, M, VM">
 	import { onMount, untrack, type Snippet } from 'svelte';
-	import { loadLocale } from 'wuchale/load-utils';
 	import type { Locale, MediaRef } from '#lib/content/docs.ts';
 	import type { MediaResolver } from '#lib/content/view-models.ts';
+	import { switchLocale } from '#lib/i18n/client.ts';
 	import { resolveMedia } from '#lib/remote/admin-content.remote.ts';
 	import EyeIcon from '~icons/mingcute/eye-line';
-	import '../../../locales/main.loader.svelte.js';
 
 	interface Props {
 		doc: T;
@@ -74,14 +73,14 @@
 	});
 
 	onMount(async () => {
-		const [value] = await Promise.all([load(), loadLocale('en')]);
+		const [value] = await Promise.all([load(), switchLocale('en')]);
 		modules = { value };
 	});
 
 	async function show(next: Locale) {
 		switching = true;
 		try {
-			await loadLocale(next);
+			await switchLocale(next);
 			locale = next;
 		} finally {
 			switching = false;
