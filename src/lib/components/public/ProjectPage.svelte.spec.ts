@@ -47,6 +47,21 @@ describe('ProjectPage image viewer', () => {
 		await expect.element(page.getByRole('dialog')).toHaveAccessibleName('Cover diagram');
 	});
 
+	it('opens a plain body image clicked before it loaded, once it has', async () => {
+		await render(ProjectPage, {
+			vm: {
+				...vm,
+				// An unresolved body image (not in the media index): no size until it loads.
+				bodyHtml: `<p><button type="button" data-zoom aria-haspopup="dialog"><img alt="Late diagram"></button></p>`
+			}
+		});
+		await page.getByRole('button', { name: 'Late diagram' }).click();
+		const img = document.querySelector<HTMLImageElement>('.prose img');
+		if (!img) throw new Error('no body image');
+		img.src = PORTRAIT_SRC;
+		await expect.element(page.getByRole('dialog', { name: 'Late diagram' })).toBeVisible();
+	});
+
 	it('opens from the keyboard and, closed, returns focus to the image it showed last', async () => {
 		await render(ProjectPage, { vm });
 		const cover = page.getByRole('button', { name: 'Cover diagram' });

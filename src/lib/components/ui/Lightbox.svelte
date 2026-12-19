@@ -51,7 +51,8 @@
 	// opens on mount, and a closed one measures 0.
 	let stageWidth = $state(0);
 	let stageHeight = $state(0);
-	let view = $state<View>(FIT);
+	/** The view as last set; `view` is what shows. */
+	let requested = $state<View>(FIT);
 	/** Discrete moves (tap, keys, buttons, swipe snap-back) glide; drags, pinches and the wheel follow at once. */
 	let smooth = $state(false);
 	let grabbing = $state(false);
@@ -66,6 +67,10 @@
 		})
 	);
 	const detail = $derived(detailScale(image, fit));
+	// A resize or a rotation changes the stage and the fit under a zoomed view: its pan stays
+	// inside the current bounds. Unzoomed it is left as set, so a swipe in progress follows the
+	// finger past the edges.
+	const view = $derived(requested.scale > 1 ? clampView(requested, fit, stage) : requested);
 	const zoomed = $derived(view.scale > 1);
 
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- gesture bookkeeping, never rendered
@@ -93,12 +98,12 @@
 
 	function show(next: View, glide: boolean) {
 		smooth = glide;
-		view = clampView(next, fit, stage);
+		requested = clampView(next, fit, stage);
 	}
 
 	function zoomTo(scale: number, point: Point = { x: 0, y: 0 }, glide = true) {
 		smooth = glide;
-		view = zoomAt(view, scale, point, fit, stage, detail * 2);
+		requested = zoomAt(view, scale, point, fit, stage, detail * 2);
 	}
 
 	function step(delta: number) {
@@ -162,7 +167,7 @@
 			} else if (images.length > 1) {
 				// Unzoomed, the image follows a horizontal swipe; it is not clamped (it fits).
 				smooth = false;
-				view = { ...FIT, x: dx };
+				requested = { ...FIT, x: dx };
 			}
 		}
 	}

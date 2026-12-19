@@ -47,6 +47,15 @@
 			if (!clicked) return;
 			const load = import('#lib/components/ui/Lightbox.svelte');
 			if (event.type !== 'click') return;
+			// A plain body image (no stored size) clicked before its lazy load finished has no size
+			// yet: open once it loads. A broken one never gets a size and never opens.
+			const clickedImg = clicked.querySelector('img');
+			if (clickedImg && !readZoomImage(clicked)) {
+				const { promise, resolve } = Promise.withResolvers<void>();
+				clickedImg.addEventListener('load', () => resolve(), { once: true });
+				clickedImg.addEventListener('error', () => resolve(), { once: true });
+				await promise;
+			}
 			const entries = [...article.querySelectorAll<HTMLElement>('[data-zoom]')].flatMap(
 				(trigger) => {
 					const image = readZoomImage(trigger);
@@ -55,7 +64,7 @@
 			);
 			const index = entries.findIndex((entry) => entry.trigger === clicked);
 			if (index < 0) return;
-			const from = clicked.querySelector('img')?.getBoundingClientRect();
+			const from = clickedImg?.getBoundingClientRect();
 			Viewer ??= (await load).default;
 			viewer = {
 				images: entries.map((entry) => entry.image),

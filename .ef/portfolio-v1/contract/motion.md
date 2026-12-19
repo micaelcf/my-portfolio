@@ -82,7 +82,7 @@ Binding constraints (these come from Q9, Q17 and the a11y floor, not from the pr
 - It lands exactly on the dock slot at every viewport width, including the collapsed mobile top bar. The portrait and every name letter land exactly whatever moved the hero name since the page loaded (e.g. a client-side locale switch re-wrapping the greeting): the letters' homes are read live every frame. **Amended 2026-12-18 (owner request).**
 - The flight never covers the Now strip: the strip is opaque and stacked above the travelling portrait and letters, so they pass behind it (status and metrics stay readable) on the way to the dock slot below it. **Amended 2026-12-18 (owner request).**
 - Under reduced motion there is no interpolation: the portrait appears in the dock without travelling.
-- Case-study image viewer (`Lightbox.svelte`, a lazy chunk): it grows out of the clicked image, zooms and pans with a glide and fades on close; under reduced motion all three are instant. **Amended 2026-12-18 (owner request).**
+- Case-study image viewer (`Lightbox.svelte`, a lazy chunk): it grows out of the clicked image and zooms and pans with a glide; under reduced motion both are instant. It closes at once (no exit animation). **Amended 2026-12-18 (owner request).**
 - It must pass the Q9 Lighthouse gate with every signature moment enabled.
 
 Left to the builder: curve, scroll distance, timings, and when the left column's text fades in.

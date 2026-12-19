@@ -60,8 +60,9 @@ describe('Lightbox', () => {
 		const fitted = shownWidth();
 		expect(fitted).toBeLessThan(1600);
 
+		// Natural size, but never less than twice the fit (`detailScale`), whatever the viewport.
 		await page.getByRole('img', { name: 'First diagram' }).click();
-		await expect.poll(shownWidth).toBe(1600);
+		await expect.poll(shownWidth).toBe(Math.max(1600, fitted * 2));
 		await expect.element(page.getByRole('button', { name: 'Zoom out' })).toBeVisible();
 		// Zoomed, the arrow keys pan instead of paging.
 		await userEvent.keyboard('{ArrowRight}');
@@ -73,6 +74,31 @@ describe('Lightbox', () => {
 
 		await page.getByRole('dialog').click({ position: { x: 4, y: 4 } });
 		await expect.poll(() => onclose.mock.calls).toEqual([[0]]);
+	});
+
+	it('keeps a zoomed image covering the stage when the viewport shrinks', async () => {
+		await page.viewport(1000, 800);
+		try {
+			await render(Lightbox, { images, onclose: () => {} });
+			await page.getByRole('img', { name: 'First diagram' }).click();
+			await expect.poll(shownWidth).toBeGreaterThan(1000);
+			// Pan to the left edge of the image (the arrow reveals what lies in its direction).
+			for (let i = 0; i < 12; i++) await userEvent.keyboard('{ArrowLeft}');
+			const img = () => document.querySelector('dialog img')?.getBoundingClientRect();
+			await expect.poll(() => Math.round(img()?.left ?? -1)).toBe(0);
+
+			// A rotation or a narrower window: the pan must fit the new bounds, no gap at an edge.
+			await page.viewport(414, 896);
+			await expect.poll(shownWidth).toBeLessThan(1000);
+			await expect
+				.poll(() => {
+					const rect = img();
+					return rect ? rect.left <= 0.5 && rect.right >= innerWidth - 0.5 : false;
+				})
+				.toBe(true);
+		} finally {
+			await page.viewport(414, 896);
+		}
 	});
 
 	it('zooms with the wheel around the pointer, never below the fitted size', async () => {
