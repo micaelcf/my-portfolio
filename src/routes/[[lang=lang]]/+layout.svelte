@@ -7,12 +7,15 @@
 <script lang="ts">
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
+	import { loadLocale } from 'wuchale/load-utils';
 	import ThemeToggle from '#lib/components/ui/ThemeToggle.svelte';
 	import CursorLoader from '#lib/components/public/CursorLoader.svelte';
 	import CursorToggle from '#lib/components/public/CursorToggle.svelte';
 	import LocaleSwitch from '#lib/components/public/LocaleSwitch.svelte';
 	import PtHint from '#lib/components/public/PtHint.svelte';
+	import ScrollTop from '#lib/components/public/ScrollTop.svelte';
 	import { pageFromRoute, pageHref } from '#lib/components/public/links.ts';
+	import { localeFromPath } from '#lib/i18n/locale.ts';
 	import { prefersReducedMotion } from '#lib/motion/preferences.ts';
 	import type { LayoutProps } from './$types';
 
@@ -25,9 +28,15 @@
 		document.documentElement.lang = data.locale;
 	});
 
+	// A locale switch commits the new catalogs only now that the navigation is happening (the load
+	// only fetched them: it also runs for hover preloads). Loading again is instant from the module
+	// cache and commits atomically, whatever another preload fetched in between.
+	//
 	// Native View Transitions only (motion.md): the clicked card names its title/cover just before
 	// navigating and the case-study header carries the same names. Same-page (hash) moves skip it.
-	onNavigate((nav) => {
+	onNavigate(async (nav) => {
+		const next = nav.to ? localeFromPath(nav.to.url.pathname) : data.locale;
+		if (next !== data.locale) await loadLocale(next);
 		if (!document.startViewTransition || prefersReducedMotion()) return;
 		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
 		const { promise, resolve } = Promise.withResolvers<void>();
@@ -94,11 +103,13 @@
 	<footer
 		class="mx-auto flex w-full max-w-310 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-faint sm:px-8"
 	>
-		<span>Designed and built with SvelteKit.</span>
+		<span>Made with ❤️ by Micael</span>
 	</footer>
 </div>
 
 <PtHint locale={data.locale} page={current} />
+
+<ScrollTop />
 
 <CursorLoader pathname={page.url.pathname} />
 
