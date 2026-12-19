@@ -312,7 +312,11 @@ export default defineConfig({
 					},
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					exclude: ['src/lib/server/**'],
-					setupFiles: ['src/e2e/vitest-setup-client.ts']
+					setupFiles: ['src/e2e/vitest-setup-client.ts'],
+					// CI runners have 2 vCPUs and render WebGL in software: spec files run side by side
+					// starve each other's frames and timers (count-ups, autoplay, gestures), so a
+					// different timing spec failed on every run. One file at a time there.
+					fileParallelism: !process.env.CI
 				},
 				optimizeDeps: {
 					// pre-bundle so the first browser run does not reload mid-test
