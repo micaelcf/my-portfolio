@@ -1,8 +1,8 @@
 <!--
 	Résumé certifications section, from view models only (rendered by ResumePage and the editor
-	preview). Like the home experience list, the most recent ones stay open and older ones fold
-	behind a native `<details>` disclosure: it works without JS, keeps every certification in the
-	HTML for crawlers, prints unfolded, and animates its height where `::details-content` is
+	preview). Like the home experience list, the first ones (in the admin's order) stay open and the
+	rest fold behind a native `<details>` disclosure: it works without JS, keeps every certification
+	in the HTML for crawlers, prints unfolded, and animates its height where `::details-content` is
 	supported.
 -->
 <script lang="ts">
@@ -24,7 +24,25 @@
 
 	const recent = $derived(items.slice(0, visible));
 	const earlier = $derived(items.slice(visible));
+
+	let open = $state(false);
+	/** Whether the disclosure was open before printing, restored after. */
+	let openBeforePrint = false;
+
+	// A printed résumé lists every certification. Print CSS unfolds the disclosure where
+	// `::details-content` exists (Baseline since September 2025); older browsers cannot show the
+	// content of a closed `<details>` from CSS, so printing opens it and closing the dialog restores it.
+	function beforePrint() {
+		openBeforePrint = open;
+		open = true;
+	}
+
+	function afterPrint() {
+		open = openBeforePrint;
+	}
 </script>
+
+<svelte:window onbeforeprint={beforePrint} onafterprint={afterPrint} />
 
 {#snippet certification(cert: CertificationVM)}
 	<li class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-6">
@@ -62,12 +80,12 @@
 		{/each}
 	</ul>
 	{#if earlier.length > 0}
-		<details class="earlier mt-5" data-earlier-certifications>
+		<details class="earlier mt-5" data-earlier-certifications bind:open>
 			<summary
 				class="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm font-medium text-fg transition-colors duration-150 select-none hover:border-accent hover:text-accent"
 			>
-				<span class="when-closed">Show {earlier.length} earlier certifications</span>
-				<span class="when-open">Hide earlier certifications</span>
+				<span class="when-closed">Show {earlier.length} more certifications</span>
+				<span class="when-open">Show fewer certifications</span>
 				<DownIcon aria-hidden="true" class="chevron" />
 			</summary>
 			<ul class="mt-5 grid gap-5">

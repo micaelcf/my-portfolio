@@ -441,15 +441,6 @@ msgstr "Em minha defesa, na minha máquina funciona."
 msgid "Made with ❤️ by Micael"
 msgstr "Feito com ❤️ por Micael"
 
-#. 0: earlier.length
-#: src/lib/components/public/ResumeCertifications.svelte
-msgid "Show {0} earlier certifications"
-msgstr "Mostrar mais {0} certificações anteriores"
-
-#: src/lib/components/public/ResumeCertifications.svelte
-msgid "Hide earlier certifications"
-msgstr "Ocultar certificações anteriores"
-
 #: src/lib/components/public/ScrollTop.svelte
 msgid "Back to top"
 msgstr "Voltar ao topo"
@@ -477,3 +468,12 @@ msgstr "Imagem anterior"
 #: src/lib/components/ui/Lightbox.svelte
 msgid "Next image"
 msgstr "Próxima imagem"
+
+#. 0: earlier.length
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Show {0} more certifications"
+msgstr "Mostrar mais {0} certificações"
+
+#: src/lib/components/public/ResumeCertifications.svelte
+msgid "Show fewer certifications"
+msgstr "Mostrar menos certificações"
