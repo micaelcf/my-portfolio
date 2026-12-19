@@ -9,6 +9,7 @@
 	import MailIcon from '~icons/mingcute/mail-line';
 	import LocationIcon from '~icons/mingcute/location-line';
 	import ExperienceItem from './ExperienceItem.svelte';
+	import PillLink from './PillLink.svelte';
 	import ResumeCertifications from './ResumeCertifications.svelte';
 	import ResumeEducation from './ResumeEducation.svelte';
 	import ResumeLinks from './ResumeLinks.svelte';
@@ -23,34 +24,23 @@
 			{vm.profile.name}
 		</h1>
 		<p class="max-w-2xl text-lg text-muted">{vm.profile.headline}</p>
-		<p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-faint">
-			<span class="inline-flex items-center gap-1.5"
+		<p class="flex flex-wrap items-center gap-2 text-sm text-faint" data-resume-contact>
+			<span class="mr-2 inline-flex items-center gap-1.5"
 				><LocationIcon aria-hidden="true" /><span>{vm.profile.location}</span></span
 			>
-			<a
-				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
-				href={`mailto:${vm.profile.email}`}
-				rel="external"><MailIcon aria-hidden="true" /><span>{vm.profile.email}</span></a
+			<PillLink href={`mailto:${vm.profile.email}`} rel="external"
+				><MailIcon aria-hidden="true" class="text-accent" /><span>{vm.profile.email}</span
+				></PillLink
 			>
-			<a
-				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
-				href={vm.profile.githubUrl}
-				rel="external noopener noreferrer"
-				target="_blank"
-				><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
+			<PillLink href={vm.profile.githubUrl} rel="external noopener noreferrer" target="_blank"
+				><GithubIcon aria-hidden="true" class="text-accent" /><span>GitHub</span><ArrowRightUpIcon
 					aria-hidden="true"
 					class="opacity-60"
-				/></a
+				/></PillLink
 			>
-			<a
-				class="inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline"
-				href={vm.profile.linkedinUrl}
-				rel="external noopener noreferrer"
-				target="_blank"
-				><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon
-					aria-hidden="true"
-					class="opacity-60"
-				/></a
+			<PillLink href={vm.profile.linkedinUrl} rel="external noopener noreferrer" target="_blank"
+				><LinkedinIcon aria-hidden="true" class="text-accent" /><span>LinkedIn</span
+				><ArrowRightUpIcon aria-hidden="true" class="opacity-60" /></PillLink
 			>
 		</p>
 		{#if vm.resumeLocales.length > 0}
