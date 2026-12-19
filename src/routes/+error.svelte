@@ -8,15 +8,14 @@
 <script lang="ts">
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import { loadLocale } from 'wuchale/load-utils';
 	import CursorLoader from '#lib/components/public/CursorLoader.svelte';
 	import ErrorPage from '#lib/components/public/ErrorPage.svelte';
+	import { switchLocale } from '#lib/i18n/client.ts';
 	import { localeFromPath } from '#lib/i18n/locale.ts';
-	import '../locales/main.loader.svelte.js';
 
 	const locale = $derived(localeFromPath(page.url.pathname));
 
-	if (browser) await loadLocale(localeFromPath(page.url.pathname));
+	if (browser) await switchLocale(localeFromPath(page.url.pathname));
 
 	$effect(() => {
 		document.documentElement.lang = locale;

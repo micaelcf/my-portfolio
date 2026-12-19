@@ -84,8 +84,10 @@
 			<p class="max-w-xl text-lg text-pretty text-muted sm:text-xl" data-hero-headline>
 				{vm.profile.headline}
 			</p>
-			<!-- Medium on a phone so both stay on one row; large from `sm` up. -->
-			<div class="flex flex-wrap gap-3 sm:[&>a]:h-12 sm:[&>a]:px-6 sm:[&>a]:text-base">
+			<!-- Medium and tight on a phone so both stay on one row down to 320 px; large from `sm` up. -->
+			<div
+				class="flex flex-wrap gap-2 sm:gap-3 max-sm:[&>a]:gap-1.5 max-sm:[&>a]:px-3 sm:[&>a]:h-12 sm:[&>a]:px-6 sm:[&>a]:text-base"
+			>
 				<a href="#work" class={buttonClasses('primary', 'md')} data-goo use:magnetic>
 					<span>See the work</span>
 					<ArrowDownIcon aria-hidden="true" />

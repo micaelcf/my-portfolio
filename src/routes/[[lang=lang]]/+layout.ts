@@ -1,18 +1,21 @@
 import { browser } from '$app/env';
 import { loadLocale } from 'wuchale/load-utils';
+import { switchLocale } from '#lib/i18n/client.ts';
 import '../../locales/main.loader.svelte.js';
 import type { LayoutLoad } from './$types';
 
-/** The page has hydrated: its locale is committed, and switches go through the layout's onNavigate. */
-let hydrated = false;
+/** The first run is hydration's; every later run may be a hover preload. */
+let hydrating = true;
 
 export const load: LayoutLoad = async ({ data }) => {
 	// Links preload on hover, which runs this load for a page the visitor may never open: it only
-	// fetches the catalogs. Committing (re-rendering the app in `data.locale`) happens once here for
-	// hydration, and afterwards only when a navigation actually happens (+layout.svelte).
+	// fetches the catalogs. Hydration commits its locale here; later switches commit in the
+	// layout's onNavigate, when a navigation actually happens. The first run is claimed before
+	// awaiting, so a preload starting during hydration's fetch cannot commit too.
 	if (browser) {
-		await loadLocale(data.locale, !hydrated);
-		hydrated = true;
+		const first = hydrating;
+		hydrating = false;
+		await (first ? switchLocale(data.locale) : loadLocale(data.locale, false));
 	}
 	return data;
 };
