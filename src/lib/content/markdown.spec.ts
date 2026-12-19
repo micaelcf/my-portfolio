@@ -122,6 +122,19 @@ describe('renderMarkdown', () => {
 		expect(internal).toBe('<a href="/projects/x">');
 	});
 
+	it('images open the image viewer, except inside a link', () => {
+		const html = renderMarkdown(
+			'![Alone](/media/a.webp) and [![Linked](/media/b.webp)](https://example.com)',
+			'en'
+		);
+
+		expect(html).toContain(
+			'<button type="button" data-zoom aria-haspopup="dialog"><img src="/media/a.webp" alt="Alone"></button>'
+		);
+		expect(html).toContain('target="_blank"><img src="/media/b.webp" alt="Linked"></a>');
+		expect(html.match(/<button/g)).toHaveLength(1);
+	});
+
 	it('parity', () => {
 		expect(renderMarkdown(fixture, 'en')).toBe(expected);
 	});

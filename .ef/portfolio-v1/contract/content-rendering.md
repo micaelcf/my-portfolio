@@ -65,6 +65,8 @@ Because `clobberPrefix: ''` is set, user-provided `id`/`name` attributes are onl
 
 `![alt](/media/<hash>.<ext>)` comes from the media picker, which inserts the 1280 px WebP. Post-sanitize, a trusted rehype step adds `loading="lazy" decoding="async"` and wraps the image in `<picture>` with AVIF/WebP sources when the hash is in the media index (server only; the preview uses the plain `<img>`, an accepted divergence).
 
+After sanitizing, an image that is not inside a link is wrapped in `<button type="button" data-zoom aria-haspopup="dialog">`: on a case study it opens the image viewer (zoom, pan, every case-study image in order). **Amended 2026-12-18 (owner request).**
+
 ## Rendering
 
 - `#lib/components/Prose.svelte` is the only `{@html}` (lint disable comment), styled with design tokens. Code token colours come from `--shiki-*` variables per theme.

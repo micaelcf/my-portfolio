@@ -62,9 +62,7 @@
 				<Period period={vm.period} />
 			</span>
 			{#if vm.confidential}
-				<span class="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5"
-					><LockIcon aria-hidden="true" /><span>Confidential</span></span
-				>
+				<Chip class="gap-1"><LockIcon aria-hidden="true" /><span>Confidential</span></Chip>
 			{/if}
 		</div>
 		<svelte:element
