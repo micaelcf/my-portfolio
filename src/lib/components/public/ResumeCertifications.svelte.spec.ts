@@ -4,17 +4,20 @@ import { render } from 'vitest-browser-svelte';
 import type { CertificationVM } from '#lib/content/view-models.ts';
 import ResumeCertifications from './ResumeCertifications.svelte';
 
-function cert(name: string): CertificationVM {
+function cert(name: string, year: number): CertificationVM {
 	return {
 		issuer: 'LinkedIn Learning',
 		name,
-		issued: { iso: '2025-07', label: 'Jul 2025' },
+		issued: { iso: `${year}-07`, label: `Jul ${year}` },
 		expires: null,
 		credentialUrl: null
 	};
 }
 
-const certs = (n: number) => Array.from({ length: n }, (_, i) => cert(`Course ${i + 1}`));
+// Years deliberately out of order (2018, 2025, 2021, …): sorting by date instead of keeping the
+// admin order would reorder the names.
+const certs = (n: number) =>
+	Array.from({ length: n }, (_, i) => cert(`Course ${i + 1}`, 2018 + ((i * 7) % 8)));
 
 describe('ResumeCertifications', () => {
 	it('shows the first 5, in the admin order, and folds the rest behind a closed disclosure', async () => {

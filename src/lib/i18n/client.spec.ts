@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { Locale } from './locale.ts';
 
-/** Commits in the order they land; each load resolves only when its test releases it. */
+/** Commits in the order they land; each load settles only when its test releases or fails it. */
 const committed: Locale[] = [];
 const pending = new Map<Locale, () => void>();
+const failing = new Map<Locale, () => void>();
 
 vi.mock('wuchale/load-utils', () => ({
 	loadLocale: (locale: Locale) => {
-		const { promise, resolve } = Promise.withResolvers<void>();
+		const { promise, resolve, reject } = Promise.withResolvers<void>();
 		pending.set(locale, () => {
 			committed.push(locale);
 			resolve();
 		});
+		failing.set(locale, () => reject(new Error(`catalog for ${locale} failed`)));
 		return promise;
 	}
 }));
@@ -27,7 +29,24 @@ describe('switchLocale', () => {
 	beforeEach(() => {
 		committed.length = 0;
 		pending.clear();
+		failing.clear();
 		vi.resetModules();
+	});
+
+	it('a failed load rejects its caller, commits nothing, and does not block the next switch', async () => {
+		const { switchLocale } = await import('./client.ts');
+		const broken = switchLocale('pt-BR');
+		const next = switchLocale('en');
+		await vi.waitFor(() => expect(failing.has('pt-BR')).toBe(true));
+		failing.get('pt-BR')?.();
+		await expect(broken).rejects.toThrow('catalog for pt-BR failed');
+		await release('en');
+		await next;
+		// pt-BR never committed, so asking for it again loads it again.
+		const retry = switchLocale('pt-BR');
+		await release('pt-BR');
+		await retry;
+		expect(committed).toEqual(['en', 'pt-BR']);
 	});
 
 	it('commits switches in the order they were asked for: the last one wins', async () => {
