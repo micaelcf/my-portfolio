@@ -5,12 +5,13 @@
 // Scroll sets a target progress (0 = hero, 1 = docked); springs chase it, so the flight follows the
 // scroll's speed: a flick lags, overshoots a little and settles, a slow scroll glides. The portrait
 // flies first and each letter of the hero name follows on its own spring, staggered, onto the
-// matching letter of the left column's name. Everything moves with transforms computed from live,
-// untransformed rects (the empty slots, the letters' layout offsets), so it lands exactly at any
-// width and never shifts layout. On landing each element hands over to its static twin in the left
-// column (the docked avatar, the aside letters), which is sticky: no transform has to chase the
-// scroll after that, so nothing trembles. The portrait reports its velocity to its living blob,
-// which sloshes like gel in flight.
+// matching letter of the left column's name. Everything moves with transforms computed from live
+// rects (the empty slots, the letters minus the translate we gave them), read every frame, so it lands
+// exactly at any width and whatever moved the name since the start (a client-side locale switch
+// re-wraps the greeting around it without touching the name's own nodes) and never shifts layout.
+// On landing each element hands over to its static twin in the left column (the docked avatar, the
+// aside letters), which is sticky: no transform has to chase the scroll after that, so nothing
+// trembles. The portrait reports its velocity to its living blob, which sloshes like gel in flight.
 
 import { BlobFlowEvent } from '#lib/motion/blob.ts';
 
@@ -82,9 +83,9 @@ interface Letter {
 	el: HTMLElement;
 	twin: HTMLElement;
 	spring: Spring;
-	/** Untransformed centre relative to the letters' offset parent (px). */
-	cx: number;
-	cy: number;
+	/** The `translate` last written on `el` (px). */
+	dx: number;
+	dy: number;
 }
 
 /**
@@ -94,7 +95,6 @@ interface Letter {
 export function startDock(el: DockElements, onState: (state: DockState) => void): () => void {
 	const portraitSpring: Spring = { x: 0, v: 0 };
 	let letters: Letter[] = [];
-	let anchor: HTMLElement | null = null;
 	let fontScale = 1;
 	let frame = 0;
 	let last = 0;
@@ -114,16 +114,18 @@ export function startDock(el: DockElements, onState: (state: DockState) => void)
 		const twins = [...el.asideName.querySelectorAll<HTMLElement>('[data-aside-letter]')];
 		const count = Math.min(heroLetters.length, twins.length);
 		const previous = letters;
-		letters = heroLetters.slice(0, count).map((letter, i) => ({
-			el: letter,
-			twin: twins[i],
-			// Keep the springs across a re-measure (resize, the letter spring swapping its spans in).
-			spring: previous[i]?.spring ?? { x: portraitSpring.x, v: 0 },
-			cx: letter.offsetLeft + letter.offsetWidth / 2,
-			cy: letter.offsetTop + letter.offsetHeight / 2
-		}));
+		letters = heroLetters.slice(0, count).map((letter, i) => {
+			const kept = previous.find((old) => old.el === letter);
+			return {
+				el: letter,
+				twin: twins[i],
+				// Keep the springs across a re-measure (resize, the letter spring swapping its spans in).
+				spring: previous[i]?.spring ?? { x: portraitSpring.x, v: 0 },
+				dx: kept?.dx ?? 0,
+				dy: kept?.dy ?? 0
+			};
+		});
 		for (const old of previous) if (!heroLetters.includes(old.el)) clearLetter(old.el);
-		anchor = letters[0]?.el.offsetParent instanceof HTMLElement ? letters[0].el.offsetParent : null;
 		const heroFont = Number.parseFloat(getComputedStyle(el.heroName).fontSize);
 		const asideFont = Number.parseFloat(getComputedStyle(el.asideName).fontSize);
 		fontScale = heroFont > 0 && asideFont > 0 ? asideFont / heroFont : 1;
@@ -156,12 +158,14 @@ export function startDock(el: DockElements, onState: (state: DockState) => void)
 			);
 		}
 
-		// Letters: all reads first, then the writes.
-		if (!anchor) return;
-		const origin = anchor.getBoundingClientRect();
-		const ox = origin.left + anchor.clientLeft;
-		const oy = origin.top + anchor.clientTop;
+		// Letters: all reads first, then the writes. A letter's home is its live centre minus the
+		// translate we wrote (its scale keeps the centre); the previous frame's writes only touch
+		// `translate`/`scale`, so reading the rects costs no layout.
 		const spots = letters.map(({ twin }) => twin.getBoundingClientRect());
+		const homes = letters.map((letter) => {
+			const r = letter.el.getBoundingClientRect();
+			return { x: r.left + r.width / 2 - letter.dx, y: r.top + r.height / 2 - letter.dy };
+		});
 		letters.forEach((letter, i) => {
 			const p = letter.spring.x;
 			const home = letterTarget(target, i, letters.length) === 1 && p === 1;
@@ -170,12 +174,13 @@ export function startDock(el: DockElements, onState: (state: DockState) => void)
 			if (p === 0) {
 				letter.el.style.translate = '';
 				letter.el.style.scale = '';
+				letter.dx = letter.dy = 0;
 				return;
 			}
 			const spot = spots[i];
-			const dx = (spot.left + spot.width / 2 - (ox + letter.cx)) * p;
-			const dy = (spot.top + spot.height / 2 - (oy + letter.cy)) * p;
-			letter.el.style.translate = `${dx.toFixed(2)}px ${dy.toFixed(2)}px`;
+			letter.dx = Math.round((spot.left + spot.width / 2 - homes[i].x) * p * 100) / 100;
+			letter.dy = Math.round((spot.top + spot.height / 2 - homes[i].y) * p * 100) / 100;
+			letter.el.style.translate = `${letter.dx}px ${letter.dy}px`;
 			letter.el.style.scale = (1 + (fontScale - 1) * p).toFixed(4);
 		});
 	};
@@ -229,7 +234,7 @@ export function startDock(el: DockElements, onState: (state: DockState) => void)
 	resized.observe(el.hero);
 	resized.observe(el.dockSlot);
 	resized.observe(el.asideName);
-	// The letter spring swaps its own spans in after idle.
+	// The letter spring swaps its own spans in after idle (new letters to fly).
 	const swapped = new MutationObserver(remeasure);
 	swapped.observe(el.heroName, { childList: true, subtree: true });
 	void document.fonts.ready.then(remeasure);

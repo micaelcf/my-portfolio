@@ -14,7 +14,7 @@ import { expect, test } from '../e2e/fixtures.ts';
 const profile = fixtureDoc('profile');
 const experience = fixtureDoc('experience');
 const testimonial = fixtureDoc('testimonial');
-const SECTIONS = ['about', 'experience', 'work', 'testimonials', 'toolkit', 'contact'];
+const SECTIONS = ['work', 'experience', 'toolkit', 'testimonials', 'about', 'contact'];
 // scripts/seed.ts publishes roles at Acme Cloud (2023-03), Northwind Payments (2020-01) and Globex
 // (2017-06, the earliest), plus two published projects and one draft.
 const today = new Date();
