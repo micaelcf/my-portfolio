@@ -62,6 +62,26 @@ describe('ProjectPage image viewer', () => {
 		await expect.element(page.getByRole('dialog', { name: 'Late diagram' })).toBeVisible();
 	});
 
+	it('a later click wins over an earlier one still waiting for its image', async () => {
+		await render(ProjectPage, {
+			vm: {
+				...vm,
+				bodyHtml: `<p><button type="button" data-zoom aria-haspopup="dialog"><img alt="Late diagram"></button></p>`
+			}
+		});
+		await page.getByRole('button', { name: 'Late diagram' }).click();
+		await page.getByRole('button', { name: 'Cover diagram' }).click();
+		await expect.element(page.getByRole('dialog', { name: 'Cover diagram' })).toBeVisible();
+
+		const img = document.querySelector<HTMLImageElement>('.prose img');
+		if (!img) throw new Error('no body image');
+		const loaded = new Promise((resolve) => img.addEventListener('load', resolve, { once: true }));
+		img.src = PORTRAIT_SRC;
+		await loaded;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await expect.element(page.getByRole('dialog')).toHaveAccessibleName('Cover diagram');
+	});
+
 	it('opens from the keyboard and, closed, returns focus to the image it showed last', async () => {
 		await render(ProjectPage, { vm });
 		const cover = page.getByRole('button', { name: 'Cover diagram' });

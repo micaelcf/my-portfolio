@@ -41,12 +41,16 @@
 	 * pointer or focus reaching one already fetches the viewer chunk.
 	 */
 	function zoomable(article: HTMLElement) {
+		/** The latest click: a click still waiting for its image gives up once a newer one came. */
+		let latest = 0;
+
 		async function handle(event: Event) {
 			const clicked =
 				event.target instanceof Element ? event.target.closest<HTMLElement>('[data-zoom]') : null;
 			if (!clicked) return;
 			const load = import('#lib/components/ui/Lightbox.svelte');
 			if (event.type !== 'click') return;
+			const ticket = ++latest;
 			// A plain body image (no stored size) clicked before its lazy load finished has no size
 			// yet: open once it loads. A broken one never gets a size and never opens.
 			const clickedImg = clicked.querySelector('img');
@@ -55,6 +59,7 @@
 				clickedImg.addEventListener('load', () => resolve(), { once: true });
 				clickedImg.addEventListener('error', () => resolve(), { once: true });
 				await promise;
+				if (ticket !== latest) return;
 			}
 			const entries = [...article.querySelectorAll<HTMLElement>('[data-zoom]')].flatMap(
 				(trigger) => {
@@ -66,6 +71,7 @@
 			if (index < 0) return;
 			const from = clickedImg?.getBoundingClientRect();
 			Viewer ??= (await load).default;
+			if (ticket !== latest) return;
 			viewer = {
 				images: entries.map((entry) => entry.image),
 				triggers: entries.map((entry) => entry.trigger),
