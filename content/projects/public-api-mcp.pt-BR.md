@@ -16,7 +16,7 @@ Operações expostas | 186 | accent
 
 Foi no mapa que apareceram as coisas assustadoras. Ele achou 14 defeitos que, com a API pública, virariam comportamento permanente, alguns do tipo em que o ID certo te entrega os dados de outro tenant. Um deles, numa leitura mais cuidadosa, era inofensivo e saiu da lista. Os outros 13 foram a primeira onda do build, antes de qualquer rota ficar pública, e como o painel chama as mesmas rotas, o painel ganhou as correções junto.
 
-Dois precisaram de redesign, porque páginas sem login dependiam deles: os links de pagamento que a gente manda por e-mail para os clientes e os logos da tela de login. Assinar os links quebraria todo link sem assinatura que já estava na caixa de entrada de alguém no dia do release, e eu não queria um bloqueio de deploy, então os links de faturas em aberto emitidas antes de 1º de dezembro continuaram funcionando.
+Dois precisaram de redesign, porque páginas sem login dependiam deles: os links de pagamento que a gente manda por e-mail para os clientes e os logos da tela de login. Assinar os links quebraria todo link sem assinatura que já estava na caixa de entrada de alguém no dia do release. O corte entre os dois é uma data, e eu não queria um bloqueio de deploy esperando alguém configurar ela, então o padrão ficou 1º de dezembro, o fim do mês em que o release saiu. Uma fatura em aberto emitida antes disso ainda abre pelo link antigo sem assinatura.
 
 ## As rotas do painel são a API
 

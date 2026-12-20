@@ -16,7 +16,7 @@ Exposed operations | 186 | accent
 
 The map is where the scary stuff showed up. It found 14 defects that going public would have turned into permanent behavior, a few of them the kind where the right ID gets you another tenant's data. One turned out harmless on a closer read and left the list. The other 13 were the first wave of the build, before any route went public, and since the panel calls the same routes, the panel got the fixes too.
 
-Two of them needed a redesign, because signed-out pages leaned on them: the payment links we e-mail to clients, and the logos on the sign-in page. Signing the links would have broken every unsigned one already in someone's inbox on release day, and I didn't want a deploy blocker, so links for unpaid invoices issued before December 1 kept working.
+Two of them needed a redesign, because signed-out pages leaned on them: the payment links we e-mail to clients, and the logos on the sign-in page. Signing the links would have broken every unsigned one already in someone's inbox on release day. The cutover between the two is a date, and I didn't want a deploy blocker waiting on someone to set it, so it defaults to December 1, the end of the month the release shipped in. An unpaid invoice issued before that still opens from its old unsigned link.
 
 ## The panel's routes are the API
 

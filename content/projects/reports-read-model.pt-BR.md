@@ -4,7 +4,7 @@ Eu fui o driver, da sessão de discovery ao modelo de dados, à API de relatóri
 
 ## Views por granularidade, decididas no primeiro dia
 
-O log bruto tem uma linha por query DNS, então um relatório que lê direto dele faz um trabalho proporcional ao tráfego do cliente. Ler só o bruto era a opção mais simples, mas qualquer rollup adicionado depois começaria sem histórico, e uma materialized view por relatório viraria uma bagunça para manter. Fui de famílias organizadas por granularidade: poucos rollups compartilhados por cliente e dia, mais um conjunto pequeno de dimensões limitadas, que várias métricas de relatório leem. A primeira versão teve três: segurança e bloqueios, tráfego, e atividade por usuário e por dispositivo.
+O log bruto tem uma linha por query DNS, então um relatório que lê direto dele faz um trabalho proporcional ao tráfego do cliente. Ler só o bruto era a opção mais simples, mas qualquer rollup adicionado depois começaria sem histórico, e uma materialized view por relatório viraria uma bagunça para manter. Fui de famílias organizadas por granularidade: poucos rollups compartilhados por cliente e dia, mais um conjunto pequeno de dimensões limitadas, que várias métricas de relatório leem. A primeira versão teve três: segurança e bloqueios, tráfego, e atividade por usuário e por dispositivo, que são duas views.
 
 Uma família continua pequena se nunca tiver domínio, nome consultado ou IP na chave, porque essas colunas explodem o rollup de volta numa tabela bruta, então o drill-down por domínio continua no dado bruto, limitado pela janela e pelos filtros. O custo que eu aceitei foi na escrita: somando as views que o código já tinha para produtividade, cada insert no log bruto agora alimenta dez delas.
 
@@ -22,8 +22,8 @@ Uma família continua pequena se nunca tiver domínio, nome consultado ou IP na 
   <group x="405" y="14" w="310" h="222" label="Views por granularidade" icon="layers" class="c5"/>
   <node x="425" y="36" w="270" h="50" icon="shield" label="Segurança e bloqueios" sub="por categoria e hora" class="c5"/>
   <node x="425" y="96" w="270" h="50" icon="trend" label="Tráfego" sub="por cliente e dia" class="c5"/>
-  <node x="425" y="156" w="270" h="50" icon="users" label="Usuários e dispositivos" sub="por usuário ou dispositivo e dia" class="c5"/>
-  <text x="560" y="226" class="sm mid muted">mais 6 views antigas nos mesmos inserts</text>
+  <node x="425" y="156" w="270" h="50" icon="users" label="Usuários e dispositivos" sub="2 views: usuário e dispositivo" class="c5"/>
+  <text x="560" y="226" class="sm mid muted">mais 6 views antigas: 10 por insert</text>
   <node x="160" y="262" w="240" h="58" icon="list" label="Listagem, drill-downs" sub="leem o bruto, janela limitada" class="c2"/>
   <node x="425" y="262" w="270" h="58" icon="chart" label="Tiles, CSV, PDF" sub="leem as views" class="accent"/>
 </svg>

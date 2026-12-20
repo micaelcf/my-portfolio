@@ -94,7 +94,7 @@ Hoje um dia é cobrado pelo pico sustentado: para cada recurso, o maior tamanho 
   <rect x="518" y="38" width="38" height="126" class="fill accent"/>
   <text x="76" y="144" class="sm">8 vCPU, 12 GB na maior parte do dia</text>
   <text x="508" y="56" class="sm end b">12 vCPU, 128 GB por 91 min</text>
-  <text x="508" y="74" class="sm end muted">mais de 1 hora, então conta</text>
+  <text x="508" y="74" class="sm end muted">pelo menos 1 hora, então conta</text>
   <text x="60" y="182" class="sm mid muted">00h</text>
   <text x="210" y="182" class="sm mid muted">06h</text>
   <text x="360" y="182" class="sm mid muted">12h</text>

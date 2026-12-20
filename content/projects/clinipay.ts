@@ -7,9 +7,9 @@ export default {
 		'pt-BR': 'CliniPay: pré-aprovação com várias financeiras'
 	},
 	pitch: {
-		en: 'A clinic fills in one form, and the patient watches financing offers from 4 simulated lenders arrive live, all settled within 10 seconds.',
+		en: 'A clinic fills in one form, and the patient watches financing offers from 4 simulated lenders arrive live, with every lender answering or cut off within 10 seconds.',
 		'pt-BR':
-			'A clínica preenche um cadastro só, e o paciente vê as ofertas de 4 financeiras simuladas chegarem ao vivo, todas resolvidas em até 10 segundos.'
+			'A clínica preenche um cadastro só, e o paciente vê as ofertas de 4 financeiras simuladas chegarem ao vivo, com cada financeira respondendo ou sendo cortada em até 10 segundos.'
 	},
 	role: {
 		en: 'Solo project, built with a coding agent I directed: product and architecture decisions, code review, hand testing and CI',

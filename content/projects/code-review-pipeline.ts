@@ -39,7 +39,7 @@ export default {
 		{
 			label: {
 				en: 'findings kept out of 202 raised, over 8 measured runs of v4',
-				'pt-BR': 'achados mantidos de 202 levantados, em 8 runs medidos da v4'
+				'pt-BR': 'achados mantidos dos 202 levantados, em 8 runs medidos da v4'
 			},
 			value: '67'
 		},
@@ -62,9 +62,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian IT-security group: its DNS-security SaaS, its network-security product and its white-label cloud',
-		'pt-BR':
-			'Um grupo brasileiro de segurança de TI: o SaaS de segurança DNS, o produto de segurança de rede e a cloud white label'
+		en: 'A Brazilian IT-security group with several products',
+		'pt-BR': 'Um grupo brasileiro de segurança de TI com vários produtos'
 	},
 	experience: 'starti',
 	featured: true,

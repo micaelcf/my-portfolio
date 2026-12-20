@@ -39,7 +39,7 @@ const h = parseInt(hmacSha256(serverSeed, clientSeed).slice(0, 13), 16); // 52 b
 const crash = Math.max(1, Math.floor((100 * 2 ** 52 - h) / (2 ** 52 - h)) / 100);
 ```
 
-É a fórmula padrão que os jogos de crash publicam, e eu usei do jeito que ela é. A vantagem da casa mora dentro dela: cerca de 1% das rodadas estoura em 1,00x, e para alvos de cash-out mais altos a vantagem chega perto de 1%. Uma página de verificação recalcula qualquer rodada passada no navegador com WebCrypto. Os testes unitários conferem a fórmula contra 10 pontos de crash pré-calculados, de 1,00x a 100x, e checam que a taxa de estouro imediato em 5.000 seeds fica entre 0,5% e 2%.
+É a fórmula padrão que os jogos de crash publicam, e eu usei do jeito que ela é. A vantagem da casa mora dentro dela: cerca de 1% das rodadas estoura em 1,00x, e para alvos de cash-out mais altos a vantagem chega perto de 1%. Uma página de verificação pega a seed revelada de qualquer rodada passada e recalcula o ponto de crash no navegador com WebCrypto. Os testes unitários conferem a fórmula contra 10 pontos de crash pré-calculados, de 1,00x a 100x, e checam que a taxa de estouro imediato em 5.000 seeds fica entre 0,5% e 2%.
 
 ```chart Metade das rodadas chega a 2x e mais ou menos uma em cem chega a 100x, e a fórmula define isso antes de qualquer aposta
 title: Chance de uma rodada chegar ao multiplicador

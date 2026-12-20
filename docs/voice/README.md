@@ -8,11 +8,11 @@ LinkedIn posts and comments.
 | [voice.md](voice.md)       | who is talking, his moves, rhythm, hard rules, pt-BR, facts |
 | [articles.md](articles.md) | portfolio case studies                                      |
 | [linkedin.md](linkedin.md) | LinkedIn posts                                              |
-| [visuals.md](visuals.md)   | `diagram and `chart blocks in case studies                  |
+| [visuals.md](visuals.md)   | `diagram` and `chart` blocks in case studies                |
 | [sources.md](sources.md)   | the research and the interviews behind the rules            |
 
-Private material stays outside this public repository, in
-`C:/Users/Micael/Projects/professional-career/writing/`: `corpus/` (verbatim samples of how he
+Private material lives in the private `professional-career/writing/` folder (outside this
+repository): `corpus/` (verbatim samples of how he
 writes: chats, DMs, posts, his raw writing instructions and interview answers) and `facts/` (the
 fact sheets behind each case study, with internal evidence). That folder also holds a copy of
 this guide.

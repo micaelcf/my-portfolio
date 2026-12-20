@@ -59,7 +59,7 @@ A gente manda para o distribuidor uma fatura consolidada por período, com um gr
 
 Na tela, a contagem de unidades fica separada por modo e nunca é somada, porque somar duas unidades diferentes dá um número que ninguém consegue explicar. Só o dinheiro atravessa os modos. Os distribuidores também montam o próprio catálogo de planos, e cada funcionalidade tem uma flag dizendo se ela pode ser revendida. Um distribuidor pode negar o que a gente libera, e nunca consegue adicionar algo que a gente não vendeu para ele.
 
-## Quatro decisões que eu reverti durante o build
+## Cinco decisões que mudaram durante o build
 
 Sinceramente, essa é a parte de que eu mais gosto.
 
@@ -125,7 +125,7 @@ Os pedidos de cota também saíram do WhatsApp e foram para dentro do produto. U
 
 ## Um contador 2 mil vezes mais rápido que não foi para produção
 
-Aplicar um limite por modo levantou a questão de contar requisições DNS em tempo real, então eu fiz o benchmark de dois contadores: um no próprio processo, descarregado em segundo plano, e um incremento síncrono num cache compartilhado a cada query. O contador no processo custava 71 nanossegundos por chamada. O síncrono custava 147.597.
+Aplicar um limite por modo levantou a questão de contar requisições DNS em tempo real, então eu fiz o benchmark de dois contadores: um no próprio processo, descarregado em segundo plano, e um incremento síncrono num cache compartilhado a cada query. Medido sozinho, o contador no processo custava 71 nanossegundos por chamada, e o síncrono custava 147.597.
 
 ```chart Requisições por segundo numa simulação do handler, com cada forma de contar
 title: Vazão por contador
@@ -135,7 +135,7 @@ Contador no processo | 5.360.000 | accent
 Cache compartilhado síncrono | 55.500 | bad
 ```
 
-Contra um p95 de produção de 150 µs, o contador no processo acrescentava 0,07% e o síncrono 13%, sendo que o limite aceitável era 5%. O nosso CTO olhou os números e não escolheu nenhum dos dois. A gente já coletava o uso toda noite para o billing, então o batch noturno ganhou mais uma tarefa, marcar os clientes acima do limite, e o resolver não precisou de nenhuma mudança. Eu gostava do meu contador, e mesmo assim o CTO estava certo, já que um limite verificado uma vez por dia basta para um produto cobrado uma vez por mês.
+Numa simulação do handler, o contador no processo acrescentava cerca de 0,1 µs a cada requisição e o síncrono cerca de 20 µs. Contra um p95 de produção de 150 µs, isso dá 0,07% e 13%, sendo que o limite aceitável era 5%. O nosso CTO olhou os números e não escolheu nenhum dos dois. A gente já coletava o uso toda noite para o billing, então o batch noturno ganhou mais uma tarefa, marcar os clientes acima do limite, e o resolver não precisou de nenhuma mudança. Eu gostava do meu contador, e mesmo assim o CTO estava certo, já que um limite verificado uma vez por dia basta para um produto cobrado uma vez por mês.
 
 ## Fechado é congelado
 

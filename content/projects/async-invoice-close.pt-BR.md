@@ -134,7 +134,7 @@ Não mexi no código do billing. O worker monta o motor com decorators de cache 
   <edge d="M330 179 H396" class="accent" packet="1.6" delay="0.8"/>
   <edge d="M330 239 H396" class="accent" packet="1.6" delay="1.2"/>
   <node x="8" y="34" w="320" h="50" icon="search" label="Checagem de duplicidade por conta" sub="5.000 na escala-alvo" class="bad"/>
-  <node x="400" y="34" w="312" h="50" icon="check" label="Uma query IN para o período" sub="1 query" class="ok"/>
+  <node x="400" y="34" w="312" h="50" icon="check" label="Uma query IN para o período" sub="1 query, fora das cascatas" class="ok"/>
   <node x="8" y="94" w="320" h="50" icon="company" label="Busca de distribuidor por conta" sub="5.000 na escala-alvo" class="bad"/>
   <node x="400" y="94" w="312" h="50" icon="check" label="Uma query em lote" sub="1 query" class="ok"/>
   <node x="8" y="154" w="320" h="50" icon="user" label="Busca de nome por conta" sub="5.000 na escala-alvo" class="bad"/>

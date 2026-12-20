@@ -55,7 +55,7 @@ A API nova entrou no ar ao lado da legada, no mesmo MySQL. O proxy de borda mand
 
 A auditoria propunha Valkey para as filas e as sessões. Eu fui de Dragonfly, um store compatível com Redis, e ele me cobrou no mesmo dia: os scripts Lua do BullMQ mexem em chaves que não declaram, e o Dragonfly só permite isso sob um lock global. Uma hashtag no nome da fila e o modo de cluster emulado do Dragonfly resolveram.
 
-Dois ORMs no mesmo banco precisam de uma regra para quem muda o schema, e essa regra mudou duas vezes. No começo o Prisma, do lado legado, era dono de tudo, depois a posse foi dividida tabela por tabela, e em 3 de novembro eu passei o banco inteiro para o lado novo, com migrations só de expansão enquanto a API legada estiver rodando. A identidade foi para uma tabela só, com um tipo e um papel para usuários de staff, de MSP e de empresa final. O dump de produção tinha mostrado que todo hash de senha era bcrypt, então a API nova verifica os hashes do jeito que estão, e ninguém precisou trocar de senha.
+Dois ORMs no mesmo banco precisam de uma regra para quem muda o schema, e essa regra mudou duas vezes. No começo o Prisma, do lado legado, era dono de tudo, depois a posse foi dividida tabela por tabela, e em 3 de novembro eu passei o banco inteiro para o lado novo, com migrations só de expansão enquanto a API legada estiver rodando. A identidade foi para uma tabela só, com um tipo e um papel para usuários de staff, de MSP e de empresa final. A API nova verifica os hashes de senha existentes do jeito que estão, então ninguém precisou trocar de senha.
 
 ## Um teste que não deixa esquecer nenhuma rota
 

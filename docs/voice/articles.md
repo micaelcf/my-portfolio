@@ -99,7 +99,7 @@ Micael asked to trim it by a fifth.)
 
 ## Visuals
 
-Every case study gets 2 to 5 visuals, made with the `diagram and `chart blocks described in
+Every case study gets 2 to 5 visuals, made with the `diagram` and `chart` blocks described in
 [`visuals.md`](visuals.md). Rules of thumb:
 
 - One idea per visual, placed right after the paragraph that sets it up.

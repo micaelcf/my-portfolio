@@ -59,7 +59,7 @@ We send a distributor one consolidated invoice per period, with one group for it
 
 On screen, unit counts stay per mode and are never added together, because adding two different units gives a number nobody can explain. Only money crosses modes. Distributors also build their own plan catalog, and every feature carries a flag that says whether it can be resold. A distributor can deny what we allow, and it can never add something we didn't sell to it.
 
-## Four decisions I reversed during the build
+## Five decisions that changed during the build
 
 Honestly, this is the part I like the most.
 
@@ -125,7 +125,7 @@ Quota requests moved from WhatsApp into the product, too. An account asks its di
 
 ## A counter 2,000 times faster that didn't ship
 
-Enforcing a limit per mode raised the question of counting DNS requests in real time, so I benchmarked two counters: one in the process, flushed in the background, and a synchronous increment on a shared cache for every query. The in-process counter cost 71 nanoseconds per call. The synchronous one cost 147,597.
+Enforcing a limit per mode raised the question of counting DNS requests in real time, so I benchmarked two counters: one in the process, flushed in the background, and a synchronous increment on a shared cache for every query. Measured alone, the in-process counter cost 71 nanoseconds per call, and the synchronous one cost 147,597.
 
 ```chart Requests per second in a handler simulation, with each way of counting
 title: Throughput by counter
@@ -135,7 +135,7 @@ In-process counter | 5,360,000 | accent
 Synchronous shared cache | 55,500 | bad
 ```
 
-Against a production p95 of 150 µs, the in-process counter added 0.07% and the synchronous one 13%, when the bar was 5%. Our CTO looked at the numbers and chose neither. We already collected usage every night for billing, so the nightly batch got one more job, flagging the clients over their limit, and the resolver didn't need a single change. I liked my counter, and the CTO was right anyway, since a limit checked once a day is enough for a product billed once a month.
+In a handler simulation, the in-process counter added about 0.1 µs to each request and the synchronous one about 20 µs. Against a production p95 of 150 µs, that's 0.07% and 13%, when the bar was 5%. Our CTO looked at the numbers and chose neither. We already collected usage every night for billing, so the nightly batch got one more job, flagging the clients over their limit, and the resolver didn't need a single change. I liked my counter, and the CTO was right anyway, since a limit checked once a day is enough for a product billed once a month.
 
 ## Closed means frozen
 

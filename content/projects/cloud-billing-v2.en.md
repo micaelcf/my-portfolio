@@ -94,7 +94,7 @@ A day is now billed at its sustained peak: for each resource, the highest size t
   <rect x="518" y="38" width="38" height="126" class="fill accent"/>
   <text x="76" y="144" class="sm">8 vCPU, 12 GB for most of the day</text>
   <text x="508" y="56" class="sm end b">12 vCPU, 128 GB for 91 min</text>
-  <text x="508" y="74" class="sm end muted">longer than 1 hour, so it counts</text>
+  <text x="508" y="74" class="sm end muted">at least 1 hour, so it counts</text>
   <text x="60" y="182" class="sm mid muted">00:00</text>
   <text x="210" y="182" class="sm mid muted">06:00</text>
   <text x="360" y="182" class="sm mid muted">12:00</text>

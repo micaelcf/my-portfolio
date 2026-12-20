@@ -52,8 +52,9 @@ These moves come straight from how he explains things to teammates. Use them on 
    heading formula or the opener of every section.
 9. **People by role.** The CPO, the CTO, QA, a teammate, the customer. Credit the team when the
    work was shared.
-10. **Dry humor, one line.** Aimed at tools, limits and himself, never at people. "The agent took
-    152 screenshots." "Yes, I finished in 26 days instead of 25."
+10. **Dry humor, one line.** Aimed at tools, limits and himself, never at people. "So every bug in
+    this article is mine, which makes it easier to write about." "Yes, I finished in 26 days
+    instead of 25."
 11. **Opinions, including strong ones.** Allowed and welcome, always with the reason next to them.
     "React keeps fighting problems Svelte and Vue solved years ago" is fine. "React is bad" is not.
 12. **Numbers instead of adjectives.** "Zero support tickets since launch" beats "very
@@ -161,9 +162,15 @@ product and the engineering idea, never the company's internals:
   branch names.
 - No business details a competitor would want: how the company prices (per device, per client
   and so on), plan structures, customer or partner counts, revenue.
+- No credential handling details: how passwords are hashed, how keys and secrets are stored.
+  Say the outcome instead: "existing hashes keep working, so nobody had to reset a password".
+- Open-source technology names are fine, in the stack and in the technical discussion:
+  Postgres, Dragonfly, ClickHouse, BullMQ. What stays out is what belongs to the company: the
+  internal names of its services, tables, endpoints and tickets, its business internals, and its
+  credential handling.
 - Keep what shows Micael's judgment: the problem, the constraints, the options, the trade-off,
   the mistake, the measured result. "Three billing modes" is fine; naming each pricing unit is
-  not. "A shared cache" is fine; the product name of the company's cache is not.
+  not.
 
 ## Facts
 

@@ -101,11 +101,11 @@ Esse ponto continua aberto: o limite precisa mudar. O breaker também me custou 
 
 Todo envio leva um `Idempotency-Key`, então um clique duplo ou um retry de rede devolve a primeira resposta. Cada paciente tem limite de 5 consultas em 24 horas. Duas abas abertas ainda geram duas consultas; deduplicar estava na mesa e eu deixei de fora.
 
-Para o status ao vivo eu fui de Server-Sent Events: o dado só vai do servidor para o navegador, é HTTP comum e reconecta sozinho, enquanto um WebSocket acrescenta um canal de volta que ninguém usa. Toda conexão começa escutando as mudanças e depois manda o snapshot completo. O `LISTEN/NOTIFY` do Postgres só avisa "leia de novo", e uma releitura a cada 2 segundos cobre uma notificação perdida.
+Para o status ao vivo eu fui de Server-Sent Events: o dado só vai do servidor para o navegador, é HTTP comum e reconecta sozinho, enquanto um WebSocket acrescenta um canal de volta que ninguém usa. Toda conexão começa escutando as mudanças antes de ler e mandar o snapshot completo, porque na ordem contrária uma financeira que respondesse entre a leitura e a inscrição ficaria de fora. O `LISTEN/NOTIFY` do Postgres só avisa "leia de novo", e uma releitura a cada 2 segundos cobre uma notificação perdida.
 
 ```diagram wide Notificação é só um aviso para reler; toda conexão começa com o quadro inteiro, e o polling assume quando o stream trava
 <svg viewBox="0 0 720 340">
-  <title>Status ao vivo: snapshot primeiro, notify como aviso, polling como fallback</title>
+  <title>Status ao vivo: escuta primeiro, depois o snapshot, notify como aviso, polling como fallback</title>
   <edge d="M158 62 H192" class="c3" packet="1.6"/>
   <edge d="M342 62 H376" class="c2" packet="1.6" delay="0.4"/>
   <edge d="M536 62 H570" class="accent" packet="1.6" delay="0.8"/>
@@ -113,7 +113,7 @@ Para o status ao vivo eu fui de Server-Sent Events: o dado só vai do servidor p
   <edge d="M530 276 H640 V98" class="warn" packet="2" label="GET a cada 2 s" lx="640" ly="190"/>
   <node x="8" y="30" w="150" h="64" icon="server" label="Worker" sub="salva + NOTIFY" class="c3"/>
   <node x="196" y="30" w="146" h="64" icon="database" label="Postgres" sub="LISTEN" class="c2"/>
-  <node x="380" y="30" w="156" h="64" icon="process" label="API" sub="snapshot primeiro" class="c2"/>
+  <node x="380" y="30" w="156" h="64" icon="process" label="API" sub="escuta primeiro" class="c2"/>
   <node x="574" y="30" w="138" h="64" icon="browser" label="Tela" sub="via SSE" class="accent"/>
   <node x="380" y="136" w="156" h="56" icon="refresh" label="Releitura" sub="a cada 2 s" class="c2"/>
   <group x="8" y="226" w="522" h="100" label="Polling quando o stream trava" icon="warning" class="warn"/>
@@ -141,7 +141,7 @@ A URL da consulta é um id aleatório sem nada pessoal nela. Agentes de revisão
 
 O primeiro build completo passou em todos os testes, e quando eu abri no navegador a UI estava meia-boca. O loop de testar na mão, avaliar e mandar o feedback tomou o resto daquele dia, e foi a parte mais demorada do projeto. O campo de telefone aceitava `00000000000`, o Enter não fazia nada no formulário, um reload no passo 2 deixava o passo 1 vazio, a máscara de dinheiro não aplicava enquanto a pessoa digitava, e os dropdowns do calendário fechavam sozinhos. Eu ainda reverti uma resposta minha do design ali: eu tinha dito que um reload começa com o formulário vazio, e hoje o cadastro guarda um rascunho por aba por 30 minutos, nunca com o idempotency key.
 
-Rodei o build inteiro pelo [EF Harness](https://github.com/micaelcf/ef-harness), o meu plugin para desenvolvimento guiado por spec com agentes. O agente me entrevistou sobre o design, eu tomei as decisões, ele escreveu, e eu revisei e devolvi. Algumas recomendações dele eu aceitei, como os jobs na mesma transação, o sem retry e o stream com snapshot primeiro. Outras eu derrubei: TypeBox em tudo em vez de zod, o liga/desliga manual ao lado do breaker, e paginação por offset em vez de keyset, porque nesse volume o keyset resolvia um problema que ninguém tinha.
+Rodei o build inteiro pelo [EF Harness](https://github.com/micaelcf/ef-harness), o meu plugin para desenvolvimento guiado por spec com agentes. O agente me entrevistou sobre o design, eu tomei as decisões, ele escreveu, e eu revisei e devolvi. Algumas recomendações dele eu aceitei, como os jobs na mesma transação, o sem retry e o stream que escuta antes de mandar o snapshot. Outras eu derrubei: TypeBox em tudo em vez de zod, o liga/desliga manual ao lado do breaker, e paginação por offset em vez de keyset, porque nesse volume o keyset resolvia um problema que ninguém tinha.
 
 ## Onde está hoje
 

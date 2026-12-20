@@ -39,7 +39,7 @@ const h = parseInt(hmacSha256(serverSeed, clientSeed).slice(0, 13), 16); // 52 b
 const crash = Math.max(1, Math.floor((100 * 2 ** 52 - h) / (2 ** 52 - h)) / 100);
 ```
 
-That's the standard formula crash games publish, and I used it as it is. The house edge lives inside it: about 1% of rounds crash at 1.00x, and for higher cash-out targets the edge gets close to 1%. A verify page recomputes any past round in the browser with WebCrypto. Unit tests check the formula against 10 precomputed crash points from 1.00x to 100x and check that the instant-bust rate over 5,000 seeds stays between 0.5% and 2%.
+That's the standard formula crash games publish, and I used it as it is. The house edge lives inside it: about 1% of rounds crash at 1.00x, and for higher cash-out targets the edge gets close to 1%. A verify page takes any past round's revealed seed and recomputes its crash point in the browser with WebCrypto. Unit tests check the formula against 10 precomputed crash points from 1.00x to 100x and check that the instant-bust rate over 5,000 seeds stays between 0.5% and 2%.
 
 ```chart Half the rounds reach 2x and about one in a hundred reaches 100x, and the formula sets that before anyone bets
 title: Chance that a round reaches the multiplier

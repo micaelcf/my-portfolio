@@ -1,4 +1,4 @@
-O Roda Belém é um mapa de acessibilidade para Belém, minha cidade, e só uma parte dele funciona. Você abre, ele te localiza e coloca um pin em cada lugar em volta, buscando os lugares no Google na primeira vez e no próprio banco depois disso. A parte que era o motivo do projeto, as pessoas contando umas para as outras se dá para entrar num lugar, nunca passou das telas.
+O Roda Belém é um mapa de acessibilidade para Belém, minha cidade, e só uma parte dele funciona. Você abre, ele te localiza e coloca um pin em cada lugar em volta, perguntando primeiro ao próprio banco e indo ao Google só quando ele conhece menos de 16 lugares em volta. A parte que era o motivo do projeto, as pessoas contando umas para as outras se dá para entrar num lugar, nunca passou das telas.
 
 Foi um projeto de equipe na UFPA, em 2023. Eu escrevi todo o código (uma API em Go, um app em SvelteKit com uma casca Android e uma landing page pequena), fiz a pesquisa e tomei as decisões de produto, e o pessoal da equipe montou a apresentação e foi conversar com as pessoas sobre o app. Então todo bug deste texto é meu, o que facilita na hora de escrever sobre eles.
 

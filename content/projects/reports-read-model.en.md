@@ -4,7 +4,7 @@ I drove it, from the discovery session to the data model, the report API, the PD
 
 ## Views by grain, decided on day one
 
-The raw query log has one row per DNS query, so a report that reads it directly does work proportional to the customer's traffic. Raw reads only was the simplest option, but any rollup added later would start with no history, and one materialized view per report would be a mess to maintain. I went with families keyed by grain: a few shared rollups by client and day, plus a small set of bounded dimensions, that many report metrics read from. The first version had three: security and blocks, traffic, and per-user and per-device activity.
+The raw query log has one row per DNS query, so a report that reads it directly does work proportional to the customer's traffic. Raw reads only was the simplest option, but any rollup added later would start with no history, and one materialized view per report would be a mess to maintain. I went with families keyed by grain: a few shared rollups by client and day, plus a small set of bounded dimensions, that many report metrics read from. The first version had three: security and blocks, traffic, and per-user and per-device activity, which is two views.
 
 A family stays small if it is never keyed by domain, query name or IP, because those columns explode the rollup back into a raw table, so domain drill-downs stay on raw data, bounded by the window and the filters. The cost I accepted was on the write side: with the views the codebase already had for productivity, every insert into the raw log now feeds ten of them.
 
@@ -22,8 +22,8 @@ A family stays small if it is never keyed by domain, query name or IP, because t
   <group x="405" y="14" w="310" h="222" label="Views by grain" icon="layers" class="c5"/>
   <node x="425" y="36" w="270" h="50" icon="shield" label="Security and blocks" sub="per category, per hour" class="c5"/>
   <node x="425" y="96" w="270" h="50" icon="trend" label="Traffic" sub="per client, per day" class="c5"/>
-  <node x="425" y="156" w="270" h="50" icon="users" label="Users and devices" sub="per user or device, per day" class="c5"/>
-  <text x="560" y="226" class="sm mid muted">plus 6 older views on the same inserts</text>
+  <node x="425" y="156" w="270" h="50" icon="users" label="Users and devices" sub="2 views: per user, per device" class="c5"/>
+  <text x="560" y="226" class="sm mid muted">plus 6 older views: 10 per insert</text>
   <node x="160" y="262" w="240" h="58" icon="list" label="Listing, drill-downs" sub="read raw, bounded window" class="c2"/>
   <node x="425" y="262" w="270" h="58" icon="chart" label="Tiles, CSV, PDF" sub="read the views" class="accent"/>
 </svg>

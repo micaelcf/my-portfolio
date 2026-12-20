@@ -1,4 +1,4 @@
-Roda Belém is an accessibility map for Belém, my city in the north of Brazil, and only part of it works. You open it, it finds you, and it drops a pin on every place around you, pulling the places from Google the first time and from its own database after that. The part that was the whole point, people telling each other whether they can get into a place, never got past the screens.
+Roda Belém is an accessibility map for Belém, my city in the north of Brazil, and only part of it works. You open it, it finds you, and it drops a pin on every place around you, asking its own database first and going to Google only when it knows fewer than 16 places around you. The part that was the whole point, people telling each other whether they can get into a place, never got past the screens.
 
 It was a university team project at UFPA in 2023. I wrote all of the code (a Go API, a SvelteKit app with an Android shell, and a small landing page), did the research and made the product calls, and my teammates built the presentation and went out to talk with people about the app. So every bug in this article is mine, which makes it easier to write about.
 

@@ -134,7 +134,7 @@ I left the billing code untouched. The worker builds the engine with read-throug
   <edge d="M330 179 H396" class="accent" packet="1.6" delay="0.8"/>
   <edge d="M330 239 H396" class="accent" packet="1.6" delay="1.2"/>
   <node x="8" y="34" w="320" h="50" icon="search" label="Duplicate check per account" sub="5,000 at the target scale" class="bad"/>
-  <node x="400" y="34" w="312" h="50" icon="check" label="One IN query for the period" sub="1 query" class="ok"/>
+  <node x="400" y="34" w="312" h="50" icon="check" label="One IN query for the period" sub="1 query for top-level accounts" class="ok"/>
   <node x="8" y="94" w="320" h="50" icon="company" label="Distributor lookup per account" sub="5,000 at the target scale" class="bad"/>
   <node x="400" y="94" w="312" h="50" icon="check" label="One batch query" sub="1 query" class="ok"/>
   <node x="8" y="154" w="320" h="50" icon="user" label="Name lookup per account" sub="5,000 at the target scale" class="bad"/>

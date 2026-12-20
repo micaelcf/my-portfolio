@@ -61,8 +61,8 @@ Drawn from the distributor billing case study.
 > their own prices, and the platform had no idea what a reseller was. Every deal like that went
 > through support, a spreadsheet and an invoice typed by hand.
 >
-> I owned the feature end to end, from the discovery with our CPO, sales and finance to the data
-> model, the API, all of the UI and the billing. v1 shipped in May 2026, and then we used it
+> I owned the feature end to end, from the discovery with our head of product to the data model,
+> the API, all of the UI and the billing. v1 shipped in May 2026, and then we used it
 > ourselves. Five things were wrong, including the platform owner missing from my own model.
 >
 > So I ran a structured design session and closed 44 decisions before touching the code again. My

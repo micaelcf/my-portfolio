@@ -55,7 +55,7 @@ The new API went live beside the legacy one, on the same MySQL. The edge proxy s
 
 The audit proposed Valkey for the queues and sessions. I picked Dragonfly, a Redis-compatible store, and it charged me the same day: BullMQ's Lua scripts touch keys they don't declare, which Dragonfly only allows under a global lock. A hashtag in the queue name and Dragonfly's emulated cluster mode fixed it.
 
-Two ORMs on one database need a rule for who changes the schema, and that rule changed twice. Prisma, on the legacy side, owned all of it at first, then ownership was split table by table, and on November 3 I moved the whole database to the new side, with expand-only migrations while the legacy API runs. Identity went into one table, with a kind and a role for staff, MSP and end-company users. The production dump had shown that every password hash was bcrypt, so the new API verifies them as they are, and nobody had to reset a password.
+Two ORMs on one database need a rule for who changes the schema, and that rule changed twice. Prisma, on the legacy side, owned all of it at first, then ownership was split table by table, and on November 3 I moved the whole database to the new side, with expand-only migrations while the legacy API runs. Identity went into one table, with a kind and a role for staff, MSP and end-company users. The new API verifies the existing password hashes as they are, so nobody had to reset a password.
 
 ## A test that refuses to forget a route
 

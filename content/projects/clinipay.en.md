@@ -101,11 +101,11 @@ That one is still open: the threshold needs to change. The breaker also cost me 
 
 Every submission carries an `Idempotency-Key`, so a double click or a network retry replays the first answer. A patient is capped at 5 consultations per 24 hours. Two open tabs still make two consultations; dedup was on the table and I left it out.
 
-For the live status I went with Server-Sent Events: the data only flows from the server to the browser, it's plain HTTP and it reconnects by itself, while a WebSocket adds a channel back that nobody uses. Every connection starts listening for changes and then sends the full snapshot. Postgres `LISTEN/NOTIFY` only says "re-read", and a re-read every 2 seconds covers a lost notification.
+For the live status I went with Server-Sent Events: the data only flows from the server to the browser, it's plain HTTP and it reconnects by itself, while a WebSocket adds a channel back that nobody uses. Every connection starts listening for changes before it reads and sends the full snapshot, because in the other order a lender answering between the read and the subscription would be missed. Postgres `LISTEN/NOTIFY` only says "re-read", and a re-read every 2 seconds covers a lost notification.
 
 ```diagram wide Notifications are only hints to re-read; every connection starts with the whole picture, and polling takes over when the stream stalls
 <svg viewBox="0 0 720 340">
-  <title>Live status: snapshot first, notify as a hint, polling as the fallback</title>
+  <title>Live status: listen first, then the snapshot, notify as a hint, polling as the fallback</title>
   <edge d="M158 62 H192" class="c3" packet="1.6"/>
   <edge d="M342 62 H376" class="c2" packet="1.6" delay="0.4"/>
   <edge d="M536 62 H570" class="accent" packet="1.6" delay="0.8"/>
@@ -113,7 +113,7 @@ For the live status I went with Server-Sent Events: the data only flows from the
   <edge d="M530 276 H640 V98" class="warn" packet="2" label="GET every 2 s" lx="640" ly="190"/>
   <node x="8" y="30" w="150" h="64" icon="server" label="Lender worker" sub="result + NOTIFY" class="c3"/>
   <node x="196" y="30" w="146" h="64" icon="database" label="Postgres" sub="LISTEN" class="c2"/>
-  <node x="380" y="30" w="156" h="64" icon="process" label="API" sub="snapshot first" class="c2"/>
+  <node x="380" y="30" w="156" h="64" icon="process" label="API" sub="listens first" class="c2"/>
   <node x="574" y="30" w="138" h="64" icon="browser" label="Screen" sub="via SSE" class="accent"/>
   <node x="380" y="136" w="156" h="56" icon="refresh" label="Re-read" sub="every 2 s" class="c2"/>
   <group x="8" y="226" w="522" h="100" label="Polling when the stream stalls" icon="warning" class="warn"/>
@@ -141,7 +141,7 @@ The consultation URL is a random id with nothing personal in it. Review agents a
 
 The first full build passed every test, and when I opened it in the browser the UI was half-baked. The loop of testing by hand, judging and sending feedback took the rest of that day, and it was the longest part of the project. The phone field accepted `00000000000`, Enter did nothing on the form, a reload on step 2 left step 1 empty, the money mask didn't apply while typing, and the calendar dropdowns closed by themselves. I even reversed one of my own design answers there: I had said a reload starts from an empty form, and the signup now keeps a draft per tab for 30 minutes, never with the idempotency key.
 
-I ran the whole build through [EF Harness](https://github.com/micaelcf/ef-harness), my own plugin for spec-driven work with agents. The agent interviewed me on the design, I made the calls, it wrote, and I reviewed and sent it back. Some of its recommendations I took, like the jobs in the same transaction, no retries and the snapshot-first stream. Others I overruled: TypeBox everywhere instead of zod, the manual switch next to the breaker, and offset pagination instead of keyset, because at this volume keyset was solving a problem nobody had.
+I ran the whole build through [EF Harness](https://github.com/micaelcf/ef-harness), my own plugin for spec-driven work with agents. The agent interviewed me on the design, I made the calls, it wrote, and I reviewed and sent it back. Some of its recommendations I took, like the jobs in the same transaction, no retries and the stream that listens before it sends the snapshot. Others I overruled: TypeBox everywhere instead of zod, the manual switch next to the breaker, and offset pagination instead of keyset, because at this volume keyset was solving a problem nobody had.
 
 ## Where it stands
 

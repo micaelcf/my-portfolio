@@ -13,17 +13,17 @@ procedure.
 1. `docs/voice/voice.md`, always: who is talking, his moves, rhythm, hard rules, pt-BR, facts.
 2. The playbook for the job: `docs/voice/articles.md` (case studies), `docs/voice/linkedin.md`
    (posts), `docs/voice/visuals.md` (diagrams and charts).
-3. When calibrating tone, skim `C:/Users/Micael/Projects/professional-career/writing/corpus/`
-   (private, outside this repo; chat with teammates is the most natural
+3. When calibrating tone, skim the `corpus/` in Micael's local `professional-career/writing/`
+   folder (private, outside this repo; chat with teammates is the most natural
    register; polished LinkedIn sections and READMEs are likely AI-assisted).
 
 ## Procedure
 
 1. **Facts before prose.** Start from the case study's fact sheet, if there is one
-   (`C:/Users/Micael/Projects/professional-career/writing/facts/<slug>.md`, private). List every
+   (`facts/<slug>.md` in Micael's local `professional-career/writing/` folder, private). List every
    number, date, name and claim the piece will make, and trace
    each to a source: the project repository and its git history, the `docs/` folders of the
-   Vituax and Starti projects (`C:/Users/Micael/Projects/vituax`, `C:/Users/Micael/Projects/starti`),
+   Vituax and Starti projects (his local vituax and starti repositories),
    `content/projects/<slug>.ts`, or Micael. Ask him (ask tool) for anything that can't be traced,
    in one batch. Never round up or upgrade attribution.
 2. **Pick the shape** (articles: decision story, investigation, rebuild, build log, two versions)
@@ -46,4 +46,4 @@ procedure.
 - Publish or post anything yourself.
 - Copy private chat content into published text, or into this public repository.
 - Let the two copies of the guide drift: `docs/voice/` here and
-  `C:/Users/Micael/Projects/professional-career/writing/` get the same change.
+  Micael's local `professional-career/writing/` folder get the same change.
