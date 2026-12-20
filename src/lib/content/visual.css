@@ -1,0 +1,220 @@
+/*
+	The drawing vocabulary of case-study visuals (```diagram and ```chart blocks, see
+	docs/voice/visuals.md). Every rule hangs off `.vz`, the class the renderer puts on each visual's
+	root <svg>, so the same text styles the visual on the page and, read raw, inside the image
+	viewer, where the root's resolved custom properties stand in for the page theme.
+*/
+
+.vz {
+	--viz-ok: #4ade80;
+	--viz-bad: #f87171;
+	--viz-warn: #fbbf24;
+	--viz-info: #60a5fa;
+	/* Categories, for telling services, actors and layers apart (c6 is the site accent). */
+	--viz-1: #60a5fa;
+	--viz-2: #a78bfa;
+	--viz-3: #fbbf24;
+	--viz-4: #fb7185;
+	--viz-5: #2dd4bf;
+	--viz-6: var(--accent);
+
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+	font-family: var(--font-sans);
+}
+
+[data-theme='light'] .vz {
+	--viz-ok: #15803d;
+	--viz-bad: #b91c1c;
+	--viz-warn: #a16207;
+	--viz-info: #1d4ed8;
+	--viz-1: #2563eb;
+	--viz-2: #7c3aed;
+	--viz-3: #b45309;
+	--viz-4: #e11d48;
+	--viz-5: #0f766e;
+}
+
+/* Colour: one token per meaning; shapes take it as stroke, text as fill. */
+.vz .accent {
+	--c: var(--accent);
+}
+.vz .ok {
+	--c: var(--viz-ok);
+}
+.vz .bad {
+	--c: var(--viz-bad);
+}
+.vz .warn {
+	--c: var(--viz-warn);
+}
+.vz .info {
+	--c: var(--viz-info);
+}
+.vz .muted {
+	--c: var(--muted);
+}
+.vz .faint {
+	--c: var(--faint);
+}
+.vz .c1 {
+	--c: var(--viz-1);
+}
+.vz .c2 {
+	--c: var(--viz-2);
+}
+.vz .c3 {
+	--c: var(--viz-3);
+}
+.vz .c4 {
+	--c: var(--viz-4);
+}
+.vz .c5 {
+	--c: var(--viz-5);
+}
+.vz .c6 {
+	--c: var(--viz-6);
+}
+
+/* Shapes: a card by default; `fill` tints it with its colour, `solid` paints it. */
+.vz :is(rect, circle, ellipse, polygon) {
+	fill: var(--surface);
+	stroke: var(--c, var(--border));
+	stroke-width: 1.5;
+}
+.vz :is(path, line, polyline) {
+	fill: none;
+	stroke: var(--c, var(--muted));
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.vz .fill {
+	fill: color-mix(in oklab, var(--c, var(--fg)) 16%, var(--surface));
+}
+.vz .solid {
+	fill: var(--c, var(--fg));
+	stroke: none;
+}
+.vz .zone {
+	fill: var(--surface-2);
+	stroke: none;
+}
+.vz .ghost {
+	fill: none;
+	stroke: var(--c, var(--faint));
+	stroke-dasharray: 5 5;
+}
+.vz .dash {
+	stroke-dasharray: 6 5;
+}
+/* Shorthand cards (<node>) and containers (<group>), see visual-shapes.ts. */
+.vz .node {
+	fill: color-mix(in oklab, var(--c, var(--muted)) 14%, var(--surface));
+	stroke: var(--c, var(--border));
+	stroke-width: 1.5;
+}
+.vz .group {
+	fill: color-mix(in oklab, var(--c, var(--muted)) 6%, transparent);
+	stroke: color-mix(in oklab, var(--c, var(--muted)) 60%, transparent);
+	stroke-dasharray: 6 5;
+	stroke-width: 1.5;
+}
+.vz .label-bg {
+	fill: var(--surface);
+	stroke: none;
+}
+.vz .thick {
+	stroke-width: 2.5;
+}
+.vz .thin {
+	stroke-width: 1;
+}
+
+/* Text: body size by default; a colour class recolours it. */
+.vz text {
+	fill: var(--c, var(--fg));
+	stroke: none;
+	font-size: 14px;
+}
+.vz .sm {
+	font-size: 12px;
+}
+.vz .lg {
+	font-size: 18px;
+	font-weight: 600;
+}
+.vz .xl {
+	font-size: 26px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+.vz .b {
+	font-weight: 600;
+}
+.vz .mono {
+	font-family: var(--font-mono);
+	font-size: 13px;
+}
+.vz .caps {
+	font-size: 11px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.vz .mid {
+	text-anchor: middle;
+}
+.vz .end {
+	text-anchor: end;
+}
+
+/* Icons (<icon>, <node icon>) are filled shapes in their colour; `on` is ink on a solid fill. */
+.vz .ic path {
+	fill: var(--c, var(--fg));
+	stroke: none;
+}
+.vz .on,
+.vz .on path {
+	fill: var(--bg);
+}
+
+/* Gradient stops take their colour class too. */
+.vz stop {
+	stop-color: var(--c, var(--fg));
+}
+
+/* Arrowheads and dots the renderer injects (`marker-end="url(#arrow-accent)"`). */
+.vz .mk {
+	fill: var(--c, var(--muted));
+	stroke: none;
+}
+
+/* Motion: a dashed line that travels, and a soft pulse. Still for reduced motion. */
+.vz .flow {
+	stroke-dasharray: 6 6;
+	animation: vz-flow 1s linear infinite;
+}
+.vz .pulse {
+	animation: vz-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes vz-flow {
+	to {
+		stroke-dashoffset: -12;
+	}
+}
+
+@keyframes vz-pulse {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.vz .flow,
+	.vz .pulse {
+		animation: none;
+	}
+}

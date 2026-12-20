@@ -1,12 +1,28 @@
 <script lang="ts">
+	import '#lib/content/visual.css';
+	import { primeZoomFonts } from '#lib/components/ui/lightbox.ts';
+	import { reducedMotionQuery } from '#lib/motion/preferences.ts';
+
 	let { html, class: className }: { html: string; class?: string } = $props();
+
+	/** Diagram packets travel with SMIL, which CSS can't stop: pause them for reduced motion. */
+	function stillVisuals(prose: HTMLElement) {
+		void html; // re-run when the rendered body changes
+		const svgs = prose.querySelectorAll<SVGSVGElement>('svg.vz');
+		for (const svg of svgs) {
+			if (reducedMotionQuery.current) svg.pauseAnimations();
+			else svg.unpauseAnimations();
+		}
+		// A visual opens in the viewer as an image, which needs the fonts inlined.
+		if (svgs.length > 0) void primeZoomFonts();
+	}
 </script>
 
 <!--
 	The only {@html} in the app. `html` must be the output of `renderMarkdown`
 	(#lib/content/markdown.ts), which sanitizes before highlighting.
 -->
-<div class={['prose', className]}>
+<div class={['prose', className]} {@attach stillVisuals}>
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized by renderMarkdown -->
 	{@html html}
 </div>
@@ -170,6 +186,38 @@
 		max-width: 100%;
 		height: auto;
 		border-radius: var(--radius-lg);
+	}
+
+	/* ```diagram / ```chart (#lib/content/visuals.ts): a card that opens the image viewer. */
+	.prose :global(figure.visual) {
+		margin-block: 2em;
+	}
+
+	.prose :global(.visual > [data-zoom]) {
+		display: block;
+		width: 100%;
+		cursor: zoom-in;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+		padding: clamp(0.75rem, 2.5vw, 1.5rem);
+		transition: border-color 150ms;
+	}
+
+	.prose :global(.visual > [data-zoom]:hover) {
+		border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+	}
+
+	.prose :global(.visual > [data-zoom]:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.prose :global(.visual figcaption) {
+		margin-top: 0.75em;
+		color: var(--muted);
+		font-size: 0.875em;
+		text-wrap: pretty;
 	}
 
 	.prose :global(table) {

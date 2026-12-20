@@ -3,17 +3,18 @@ import type { ProjectContent } from '../types.ts';
 export default {
 	slug: 'cloud-billing-v2',
 	title: {
-		en: 'Cloud billing where a frozen invoice stays frozen',
-		'pt-BR': 'Faturamento de cloud em que fatura congelada continua congelada'
+		en: "Cloud billing where a closed invoice's numbers stay frozen",
+		'pt-BR': 'Faturamento de cloud em que os números de uma fatura fechada não mudam mais'
 	},
 	pitch: {
-		en: 'Closed invoices that never change, decimal money end to end, and resource pools redesigned after the stakeholder pushed back.',
+		en: 'MSPs see what their cloud costs so far this month and where it is heading, can buy resource pools at a fixed price, and get closed invoices whose amounts never change.',
 		'pt-BR':
-			'Fatura fechada que não muda mais, dinheiro decimal de ponta a ponta e pools de recursos redesenhados depois do stakeholder.'
+			'Os MSPs veem quanto a cloud já custou no mês e para onde o valor está indo, podem contratar pools de recursos a preço fixo e recebem faturas fechadas cujos valores não mudam mais.'
 	},
 	role: {
-		en: 'Driver: discovery, API contract, backend and billing UI',
-		'pt-BR': 'Driver: discovery, contrato da API, backend e telas de faturamento'
+		en: 'Driver: discovery, API contract, billing backend, billing UI and backoffice',
+		'pt-BR':
+			'Driver: discovery, contrato da API, backend de faturamento, telas de faturamento e backoffice'
 	},
 	period: { start: '2026-08', end: '2026-10' },
 	stack: [
@@ -23,6 +24,7 @@ export default {
 		'TanStack Form',
 		'Zod',
 		'shadcn-vue',
+		'Unovis',
 		'Express',
 		'Prisma',
 		'MySQL'
@@ -30,17 +32,18 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'billing endpoints plus action endpoints',
-				'pt-BR': 'endpoints de faturamento mais endpoints de ação'
+				en: 'days from the first design session to the September release, pools included',
+				'pt-BR': 'dias da primeira sessão de design até o release de setembro, com pools'
 			},
-			value: '10 + 4'
+			value: '20'
 		},
 		{
 			label: {
-				en: 'i18n keys, each in 3 languages',
-				'pt-BR': 'chaves de i18n, cada uma em 3 idiomas'
+				en: 'closed invoices changed when the daily-peak fix ran against a production backup',
+				'pt-BR':
+					'faturas fechadas alteradas quando o fix do pico diário rodou num backup de produção'
 			},
-			value: '524'
+			value: '0'
 		},
 		{
 			label: {
@@ -48,6 +51,13 @@ export default {
 				'pt-BR': 'valores calculados no navegador'
 			},
 			value: '0'
+		},
+		{
+			label: {
+				en: 'billing engine behind every invoice after October, down from two',
+				'pt-BR': 'motor de cobrança por trás de toda fatura depois de outubro, antes eram dois'
+			},
+			value: '1'
 		}
 	],
 	visibility: 'confidential',
@@ -61,9 +71,9 @@ export default {
 	cover: {
 		file: 'covers/cloud-billing-v2.png',
 		alt: {
-			en: 'A billing waterfall stepping from gross usage through pool coverage, pool price and usage outside the pool, sealed as a frozen invoice',
+			en: 'Five numbered steps from daily usage per VM to a subtotal with packages, a discount applied once at close, a minimum-commitment top-up and an invoice frozen at close',
 			'pt-BR':
-				'Uma cascata de faturamento que vai do consumo bruto, passa pela cobertura do pool, pelo preço do pool e pelo uso fora dele, com o selo de fatura congelada'
+				'Cinco etapas numeradas, do uso diário por VM até um subtotal com pacotes, um desconto aplicado uma vez no fechamento, o complemento do consumo mínimo e uma fatura congelada no fechamento'
 		}
 	},
 	gallery: []

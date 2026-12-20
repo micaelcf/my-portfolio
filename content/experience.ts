@@ -19,9 +19,9 @@ export default [
 		},
 		highlights: [
 			{
-				en: 'On Vituax, chose a strangler rewrite of the 374-route legacy API over a single cutover and shipped v2 in the November 2026 release, authoring 722 of its 869 commits; public reads ran 5.1× faster in a single-machine benchmark.',
+				en: 'On Vituax, replaced the 374-route legacy API with a new one running beside it on the same database, with a test that fails on any unmapped route; it went to production in the November 2026 release, MSPs run on it, and public reads got 5× faster in a single-machine benchmark.',
 				'pt-BR':
-					'Na Vituax, escolhi reescrever a API legada de 374 rotas no padrão strangler, em vez de uma virada única, e entreguei a v2 no release de novembro de 2026, com 722 dos 869 commits; num benchmark em uma única máquina, as leituras públicas ficaram 5,1× mais rápidas.'
+					'Na Vituax, substituí a API legada de 374 rotas por uma nova rodando ao lado dela no mesmo banco, com um teste que falha em qualquer rota sem mapeamento; ela entrou em produção no release de novembro de 2026, os MSPs já rodam nela, e as leituras públicas ficaram 5× mais rápidas num benchmark em uma única máquina.'
 			},
 			{
 				en: "Reorganized Vituax's APIs and infrastructure for a multi-tenant, white-label cloud: one platform serving every partner under its own brand.",
@@ -29,9 +29,9 @@ export default [
 					'Reorganizei as APIs e a infraestrutura da Vituax para uma cloud multi-tenant e white-label: uma única plataforma atendendo cada parceiro com a própria marca.'
 			},
 			{
-				en: 'Drove distributor accounts from discovery with the CPO and stakeholders to production: partners now manage their own customers, plans, prices and invoices, which opened a reseller channel and replaced manual invoicing.',
+				en: 'Drove distributor accounts from discovery with the head of product to production, with the data model, billing engine, API and all of the UI: partners resell under their own brand and prices, with two-level invoices, live since October 2026.',
 				'pt-BR':
-					'Conduzi as contas de distribuidor da descoberta com o CPO e as áreas envolvidas até produção: o parceiro passou a gerenciar os próprios clientes, planos, preços e faturas, o que abriu um canal de revenda e acabou com o faturamento manual.'
+					'Conduzi as contas de distribuidor do discovery com o head de produto até produção, com o modelo de dados, o motor de billing, a API e toda a UI: os parceiros revendem com a própria marca e preço, com faturas em dois níveis, em produção desde outubro de 2026.'
 			},
 			{
 				en: 'Built the billing screens, where every total explains the rules behind it, and an in-app onboarding tour: the screens have had zero support tickets and one minor bug (since fixed), and the tour reduced support questions after launch.',
@@ -39,19 +39,19 @@ export default [
 					'Construí as telas de faturamento, em que cada total explica as regras por trás dele, e um tour de onboarding no app: as telas tiveram zero chamados no suporte e um único bug pequeno (já corrigido), e o tour reduziu as dúvidas no suporte depois do lançamento.'
 			},
 			{
-				en: 'Built a production-scale load test on 1.5 billion rows to find why dashboards broke on real data, then moved aggregate reads to tiered materialized views: up to 85× faster in that test, where a keyset rewrite also took a listing query from running out of memory at 9.32 GiB to 0.366 s.',
+				en: 'Designed the reports read model on materialized views by time grain, then load-tested it on 1.5 billion rows: aggregate reads ran up to 85× faster than the raw log, and the test found the one listing query that ran out of memory.',
 				'pt-BR':
-					'Montei um teste de carga em escala de produção com 1,5 bilhão de linhas para descobrir por que os dashboards quebravam com dados reais e levei as leituras agregadas para views materializadas em camadas: até 85× mais rápidas nesse teste, em que uma reescrita com keyset também levou uma listagem que estourava a memória em 9,32 GiB para 0,366 s.'
+					'Desenhei o modelo de leitura dos relatórios com views materializadas por granularidade de tempo e depois fiz o teste de carga com 1,5 bilhão de linhas: as leituras agregadas ficaram até 85× mais rápidas que o log bruto, e o teste achou a única listagem que estourava a memória.'
 			},
 			{
-				en: 'Rebuilt the invoice close, which timed out at the 5,000-account target scale, as a resumable background job with a preview before anything irreversible happens.',
+				en: 'Rebuilt the invoice close ahead of the 5,000-account target scale, where a single request would time out, as a resumable background job with a preview before anything irreversible happens.',
 				'pt-BR':
-					'Refiz o fechamento de faturas, que dava timeout na escala-alvo de 5.000 contas, como um job em segundo plano que retoma de onde parou e mostra uma prévia antes de qualquer passo irreversível.'
+					'Refiz o fechamento de faturas antes de chegar na escala-alvo de 5.000 contas, em que uma única requisição daria timeout, como um job em segundo plano que retoma de onde parou e mostra uma prévia antes de qualquer passo irreversível.'
 			},
 			{
-				en: 'Built an 11-stage AI code-review pipeline on my own initiative; across about 117 reviews in two products, it caught a report endpoint that ignored per-client access scope before merge.',
+				en: 'Built an AI code-review pipeline on my own initiative that teammates picked up; across 130+ reviews in three products, it caught a report endpoint that ignored per-client access scope before merge.',
 				'pt-BR':
-					'Por iniciativa própria, criei um pipeline de code review com IA em 11 etapas; em cerca de 117 revisões em dois produtos, ele barrou antes do merge um endpoint de relatório que ignorava o escopo de acesso por cliente.'
+					'Por iniciativa própria, criei um pipeline de code review com IA que o time adotou; em mais de 130 revisões em três produtos, ele barrou antes do merge um endpoint de relatório que ignorava o escopo de acesso por cliente.'
 			}
 		],
 		stack: [

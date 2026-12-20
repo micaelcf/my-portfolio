@@ -166,6 +166,40 @@ describe('ingestImage', () => {
 			}
 		}
 	);
+
+	it(
+		'an animated GIF keeps its frames as animated WebP only, sized by one frame',
+		{ timeout: 60_000 },
+		async () => {
+			const frame = (background: string) =>
+				sharp({ create: { width: 800, height: 450, channels: 3, background } })
+					.png()
+					.toBuffer();
+			const gif = await sharp(await Promise.all(['#e11d48', '#2563eb', '#15803d'].map(frame)), {
+				join: { animated: true }
+			})
+				.gif()
+				.toBuffer();
+
+			const { assetId } = await ingestImage(gif, 'recording.gif');
+
+			const [asset] = await t.testDb.db.select().from(mediaAsset).where(eq(mediaAsset.id, assetId));
+			expect([asset.width, asset.height]).toEqual([800, 450]);
+			const blobs = await blobsOf(assetId);
+			expect(new Set(blobs.map((b) => b.format))).toEqual(new Set(['webp']));
+			// 1280 and 1920 would enlarge the 800 px source: they collapse onto the 800 px variant.
+			const frames = await Promise.all(
+				blobs.map(async (blob) => {
+					const out = await sharp(blob.bytes, { animated: true }).metadata();
+					return [out.width, out.pageHeight, out.pages] as const;
+				})
+			);
+			expect(frames.sort((a, b) => a[0] - b[0])).toEqual([
+				[640, 360, 3],
+				[800, 450, 3]
+			]);
+		}
+	);
 });
 
 describe('ingestPdf', () => {

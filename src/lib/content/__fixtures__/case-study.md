@@ -64,3 +64,20 @@ Qapla'! unknown languages render as plain text.
 ```
 
 [^1]: Including the review, which took most of the afternoon.
+
+```diagram wide The worker picks a job up
+<svg viewBox="0 0 400 120"><title>Queue to worker</title>
+  <rect x="10" y="30" width="120" height="60" rx="10" class="fill accent"/>
+  <text x="70" y="65" class="mid b">Queue</text>
+  <path d="M130 60 H262" class="flow accent" marker-end="url(#arrow-accent)"/>
+  <rect x="270" y="30" width="120" height="60" rx="10"/>
+  <text x="330" y="65" class="mid">Worker</text>
+</svg>
+```
+
+```chart Lower is better
+title: p95 latency
+unit: ms
+Before | 840
+After | 120 | accent
+```

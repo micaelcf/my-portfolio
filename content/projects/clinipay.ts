@@ -7,13 +7,14 @@ export default {
 		'pt-BR': 'CliniPay: pré-aprovação com várias financeiras'
 	},
 	pitch: {
-		en: 'Patient financing offers from 4 lenders in parallel, live on screen within 10 seconds, from one clinic form.',
+		en: 'A clinic fills in one form, and the patient watches financing offers from 4 simulated lenders arrive live, with every lender answering or cut off within 10 seconds.',
 		'pt-BR':
-			'Ofertas de financiamento de 4 financeiras em paralelo, ao vivo na tela em até 10 segundos, com um cadastro só.'
+			'A clínica preenche um cadastro só, e o paciente vê as ofertas de 4 financeiras simuladas chegarem ao vivo, com cada financeira respondendo ou sendo cortada em até 10 segundos.'
 	},
 	role: {
-		en: 'Solo build: product, architecture, API and UI',
-		'pt-BR': 'Projeto solo: produto, arquitetura, API e UI'
+		en: 'Solo project, built with a coding agent I directed: product and architecture decisions, code review, hand testing and CI',
+		'pt-BR':
+			'Projeto solo, feito com um agente de código sob a minha direção: decisões de produto e arquitetura, code review, teste manual e CI'
 	},
 	period: { start: '2026-10', end: '2026-10' },
 	stack: [
@@ -31,15 +32,15 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'lenders queried in parallel, under a 10 s deadline',
-				'pt-BR': 'financeiras consultadas em paralelo, com prazo de 10 s'
+				en: 'simulated lenders queried in parallel, under a 10 s deadline',
+				'pt-BR': 'financeiras simuladas consultadas em paralelo, com prazo de 10 s'
 			},
 			value: '4'
 		},
 		{
 			label: {
-				en: 'unit and integration tests on a real Postgres',
-				'pt-BR': 'testes unitários e de integração num Postgres real'
+				en: 'unit and integration tests, 93 of them against a real Postgres',
+				'pt-BR': 'testes unitários e de integração, 93 deles contra um Postgres real'
 			},
 			value: '274'
 		},
@@ -52,10 +53,10 @@ export default {
 		},
 		{
 			label: {
-				en: 'hours to build it, in one session with an AI agent',
-				'pt-BR': 'horas para construir, numa única sessão com um agente de IA'
+				en: 'hours on the clock from the first prompt to the finished build, a night of sleep included',
+				'pt-BR': 'horas no relógio do primeiro prompt ao build pronto, contando uma noite de sono'
 			},
-			value: '~30'
+			value: '33'
 		}
 	],
 	visibility: 'public',
@@ -73,6 +74,30 @@ export default {
 	},
 	gallery: [
 		{
+			file: 'gallery/clinipay-signup.gif',
+			alt: {
+				en: 'CliniPay patient signup filled in four steps (patient, contact, financial, review) with fake data, ending on the review screen.',
+				'pt-BR':
+					'Cadastro de paciente no CliniPay preenchido em quatro etapas (paciente, contato, financeiro, revisão) com dados fictícios, terminando na tela de revisão.'
+			}
+		},
+		{
+			file: 'gallery/clinipay-live-offers.gif',
+			alt: {
+				en: 'Answers from four lenders arriving live on the CliniPay screen, then the patient comparing installment offers and choosing one.',
+				'pt-BR':
+					'Respostas de quatro financeiras chegando ao vivo na tela do CliniPay; em seguida o paciente compara as parcelas e escolhe uma oferta.'
+			}
+		},
+		{
+			file: 'gallery/clinipay-backoffice.png',
+			alt: {
+				en: 'CliniPay ops dashboard with requested, approved and chosen amounts, and a health table of response times, approval and error rates per lender.',
+				'pt-BR':
+					'Painel de operação do CliniPay com volumes solicitado, aprovado e escolhido, e uma tabela de saúde com latência, aprovação e erros de cada financeira.'
+			}
+		},
+		{
 			file: 'gallery/clinipay-journey.png',
 			alt: {
 				en: 'The CliniPay flow: patient signup, live pre-approval from each lender, then the offers to compare and choose.',
@@ -83,9 +108,9 @@ export default {
 		{
 			file: 'gallery/clinipay-fan-out.png',
 			alt: {
-				en: 'The parallel quote: 4 lender calls running at once, each settling as approved, refused or unavailable before the 10-second deadline.',
+				en: 'The parallel quote: 4 lender calls running at once, each settling as approved, refused or unavailable, the last one cut off at the 10-second deadline.',
 				'pt-BR':
-					'A cotação em paralelo: 4 chamadas às financeiras ao mesmo tempo, cada uma terminando como aprovada, recusada ou indisponível antes do prazo de 10 segundos.'
+					'A cotação em paralelo: 4 chamadas às financeiras ao mesmo tempo, cada uma terminando como aprovada, recusada ou indisponível, e a última cortada no prazo de 10 segundos.'
 			}
 		},
 		{

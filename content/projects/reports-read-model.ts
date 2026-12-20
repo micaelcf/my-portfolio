@@ -3,25 +3,28 @@ import type { ProjectContent } from '../types.ts';
 export default {
 	slug: 'reports-read-model',
 	title: {
-		en: 'Reports read model: dashboards that survive 1.5B rows',
-		'pt-BR': 'Modelo de leitura de relatórios: dashboards que aguentam 1,5 bilhão de linhas'
+		en: 'Reports read model: what a 1.5B-row load test found',
+		'pt-BR':
+			'Modelo de leitura de relatórios: o que um teste de carga de 1,5 bilhão de linhas achou'
 	},
 	pitch: {
-		en: 'Up to 85× faster aggregate reads in a 1.5B-row load test, after finding the query that ran reports out of memory.',
+		en: 'Scheduled CSV and PDF reports for DNS security customers, read from pre-aggregated views that answered up to 85× faster than the raw log in a 1.5B-row load test.',
 		'pt-BR':
-			'Leituras agregadas até 85× mais rápidas num teste de carga de 1,5 bilhão de linhas, depois de achar a query que estourava a memória.'
+			'Relatórios agendados em CSV e PDF para clientes de segurança DNS, lidos de views pré-agregadas que responderam até 85× mais rápido que o log bruto num teste de carga de 1,5 bilhão de linhas.'
 	},
 	role: {
-		en: 'Driver: load test, read model, API and report UI',
-		'pt-BR': 'Driver: teste de carga, modelo de leitura, API e UI dos relatórios'
+		en: 'Driver: discovery, read model, load test, report API, PDF pipeline and report UI (teammates built the PDF render service and the shared cursor table)',
+		'pt-BR':
+			'Driver: discovery, modelo de leitura, teste de carga, API de relatórios, pipeline de PDF e UI de relatórios (colegas construíram o serviço de renderização de PDF e a tabela com cursor compartilhada)'
 	},
 	period: { start: '2026-06', end: '2026-09' },
 	stack: [
 		'ClickHouse',
 		'Go',
 		'Fiber',
-		'Vector',
 		'MySQL',
+		'Cerbos',
+		'Dragonfly',
 		'Nuxt 4',
 		'ECharts',
 		'Gotenberg',
@@ -31,33 +34,34 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'faster aggregate reads in a 1.5B-row load test',
-				'pt-BR': 'leituras agregadas mais rápidas num teste de carga de 1,5 bilhão de linhas'
-			},
-			value: 'up to 85×'
-		},
-		{
-			label: {
-				en: 'rows in the production-scale load test I built',
-				'pt-BR': 'linhas no teste de carga em escala de produção que eu montei'
-			},
-			value: '1.5B'
-		},
-		{
-			label: {
-				en: 'log listing in the load test: out of memory at 9.32 GiB, then one keyset page under a 2.5 GB cap',
+				en: 'faster read of the top blocked categories from a view than from the raw log, warm cache, in the load test',
 				'pt-BR':
-					'listagem de logs no teste de carga: estourava a memória em 9,32 GiB, depois uma página keyset com teto de 2,5 GB'
+					'mais rápida a leitura das categorias mais bloqueadas na view do que no log bruto, cache quente, no teste de carga'
 			},
-			value: '0.366 s'
+			value: '85×'
 		},
 		{
 			label: {
-				en: 'slowest view-family read on the 637M-row client, flat whatever the client size',
+				en: 'rows in 30 days for the biggest client of the worst-case load test, more than a real account may send in a month',
 				'pt-BR':
-					'leitura mais lenta nas famílias de views no cliente de 637 mi de linhas, estável qualquer que seja o tamanho'
+					'linhas em 30 dias no maior cliente do teste de carga de pior caso, mais do que uma conta real pode mandar num mês'
 			},
-			value: '≤ 1.85 s'
+			value: '637M'
+		},
+		{
+			label: {
+				en: 'to read 30 days of daily traffic for that client from the views, warm cache, against 1.10 s from the raw log',
+				'pt-BR':
+					'para ler 30 dias de tráfego diário desse cliente nas views, cache quente, contra 1,10 s no log bruto'
+			},
+			value: '13 ms'
+		},
+		{
+			label: {
+				en: 'report endpoints in the first API handoff',
+				'pt-BR': 'endpoints de relatório no primeiro handoff da API'
+			},
+			value: '18'
 		}
 	],
 	visibility: 'confidential',
@@ -71,9 +75,9 @@ export default {
 	cover: {
 		file: 'covers/reports-read-model.png',
 		alt: {
-			en: 'Raw DNS events, 1.5 billion rows, folding into tiers of materialized views that feed dashboards',
+			en: 'Raw DNS events, 1.5 billion rows, folding into families of materialized views that feed dashboards',
 			'pt-BR':
-				'Eventos DNS brutos, 1,5 bilhão de linhas, condensados em camadas de materialized views que alimentam dashboards'
+				'Eventos DNS brutos, 1,5 bilhão de linhas, condensados em famílias de materialized views que alimentam dashboards'
 		}
 	},
 	gallery: [

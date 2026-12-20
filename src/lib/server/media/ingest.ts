@@ -40,7 +40,8 @@ const ENCODINGS = [
 	}
 ] as const;
 
-export type MediaErrorCode = 'too_large' | 'not_pdf' | 'invalid_image';
+/** `too_long`: an animation with more frames × pixels than `ANIMATED_PIXEL_LIMIT`. */
+export type MediaErrorCode = 'too_large' | 'too_long' | 'not_pdf' | 'invalid_image';
 
 /** Rejected input. The upload route maps the code to a 4xx status. */
 export class MediaError extends Error {
@@ -134,25 +135,55 @@ async function store(asset: AssetInput, blobs: BlobInput[]): Promise<Ingested> {
 }
 
 /**
+ * Pixels across all frames an animated image may decode to (a still image gets 50 M): an 8 s,
+ * 1280×800 screen recording at 10 fps is about 80 M. Decoded RGBA is 4 bytes a pixel, and the
+ * function has room for a few hundred MB, not more.
+ */
+const ANIMATED_PIXEL_LIMIT = 100_000_000;
+
+/**
  * Decodes once, then encodes AVIF + WebP at each of `IMAGE_WIDTHS`, each within
- * `MAX_UPLOAD_BYTES` (`too_large` when even the lowest quality is over). EXIF (GPS included) is
- * dropped because `withMetadata()` is never called; `autoOrient` bakes the orientation in.
+ * `MAX_UPLOAD_BYTES` (`too_large` when even the lowest quality is over). An animated image (a GIF
+ * screen recording, an animated WebP) keeps its frames as animated WebP only: AVIF variants would
+ * be still, and `<picture>` would prefer them. EXIF (GPS included) is dropped because
+ * `withMetadata()` is never called; `autoOrient` bakes the orientation in.
  */
 export async function ingestImage(bytes: Uint8Array, originalName: string): Promise<Ingested> {
 	if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new MediaError('too_large');
-	const base = sharp(bytes, { autoOrient: true, failOn: 'warning', limitInputPixels: 50_000_000 });
 
 	let blobs: BlobInput[];
 	let width: number;
 	let height: number;
 	try {
+		const probe = await sharp(bytes, { failOn: 'warning' }).metadata();
+		const pages = probe.pages ?? 1;
+		const animated = pages > 1;
+		// Refused before decoding every frame, with its own code: "export a smaller JPEG" is no
+		// answer for a recording.
+		if (
+			animated &&
+			probe.width * (probe.pageHeight ?? probe.height) * pages > ANIMATED_PIXEL_LIMIT
+		) {
+			throw new MediaError('too_long');
+		}
+		// Animated formats carry no EXIF orientation, so their frames are never rotated.
+		const base = sharp(bytes, {
+			autoOrient: !animated,
+			failOn: 'warning',
+			animated,
+			limitInputPixels: animated ? ANIMATED_PIXEL_LIMIT : 50_000_000
+		});
 		const meta = await base.metadata();
-		({ width, height } = meta.autoOrient);
+		// An animated image stacks its frames: its size is one frame's.
+		({ width, height } = animated
+			? { width: meta.width, height: meta.pageHeight ?? meta.height / pages }
+			: meta.autoOrient);
+		const encodings = animated ? ENCODINGS.filter((e) => e.format === 'webp') : ENCODINGS;
 		blobs = [];
 		for (const w of IMAGE_WIDTHS) {
 			const resized = base.clone().resize({ width: w, withoutEnlargement: true });
 			const variants = await Promise.all(
-				ENCODINGS.map(async ({ format, qualities, encode }) => {
+				encodings.map(async ({ format, qualities, encode }) => {
 					for (const quality of qualities) {
 						const { data, info } = await encode(resized.clone(), quality).toBuffer({
 							resolveWithObject: true

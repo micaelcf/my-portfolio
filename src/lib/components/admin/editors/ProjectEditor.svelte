@@ -10,6 +10,7 @@
 	import EntryEditor from '../EntryEditor.svelte';
 	import GalleryField from '../GalleryField.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
+	import MarkdownField from '../MarkdownField.svelte';
 	import MediaField from '../MediaField.svelte';
 	import OptionalLocalizedField from '../OptionalLocalizedField.svelte';
 	import PeriodField from '../PeriodField.svelte';
@@ -179,7 +180,7 @@
 
 	<section class={section} aria-labelledby="project-body">
 		<h2 id="project-body" class={heading}>Case study</h2>
-		<LocalizedField bind:value={doc.body} label="Body" path="body" markdown />
+		<MarkdownField bind:value={doc.body} label="Body" path="body" />
 	</section>
 
 	{#snippet preview()}

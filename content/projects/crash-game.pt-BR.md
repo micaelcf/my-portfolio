@@ -1,79 +1,153 @@
-## Contexto
+Crash é um jogo de cassino multiplayer. Todo mundo aposta numa janela curta, um multiplicador começa a subir a partir de 1,00x, e cada jogador faz o cash-out quando quiser. Em algum momento a rodada estoura, e quem ainda está dentro perde a aposta. Então o jogador precisa confiar em duas coisas: o ponto de crash não foi escolhido depois que as apostas entraram, e o saldo está certo depois de cada aposta e de cada ganho.
 
-Crash é um jogo de cassino multiplayer bem simples. Todo mundo aposta, um multiplicador sobe a partir de 1.00x e você saca antes de a rodada estourar. Sacou um milissegundo atrasado, a casa fica com a aposta.
+Construí o jogo sozinho em cinco dias, em maio de 2026, com agentes de código fazendo a maior parte da digitação, e voltei dois dias depois para refatorar o client da API. O motor do jogo, a carteira, o frontend, a infra e todas as decisões sobre como essas partes conversam são meus. Ele roda local com um comando e não está publicado em lugar nenhum. Revisando o código para escrever esta página, achei falhas que tinham passado por mim, então o fim dela é a lista do que eu corrigiria agora.
 
-Simples de jogar, difícil de construir direito. O jogador precisa confiar em duas coisas: o ponto de estouro não foi escolhido depois das apostas, e o dinheiro está sempre certo. Construí tudo sozinho em uma semana, com 110 commits entre 15 e 22 de maio de 2026.
+## Como uma rodada funciona
 
-## O problema, na prática
+As regras do projeto eram curtas. Dinheiro é centavo inteiro e nunca float, uma aposta vai de 1,00 a 1.000,00, o WebSocket só fala do servidor para o cliente, e a stack inteira sobe com `bun run docker:up`, provedor de identidade incluído. O desenho também já estava definido: dois serviços NestJS, games e wallets, atrás do Kong, com o RabbitMQ entre eles e um Postgres para cada um.
 
-- **A justiça tem que ser comprovável** pelo jogador, para qualquer rodada passada, sem confiar no servidor.
-- **A carteira vive num serviço próprio.** Cada aposta debita e cada vitória credita atravessando a rede, e mensagem se perde ou chega duas vezes. A carteira nunca pode debitar em dobro nem perder um crédito.
-- **A curva tem que parecer suave** em todos os clientes ao mesmo tempo, mesmo com oscilação no WebSocket e a thread principal ocupada.
-- **Qualquer pessoa tem que conseguir rodar** com um comando, provedor de identidade incluído.
+Uma rodada tem três fases. As apostas duram 10 segundos, o multiplicador voa até o ponto de crash, e 3 segundos depois abre uma rodada nova. Cada fase manda um evento para os navegadores, e quase todo este artigo é sobre o que vai dentro desses eventos.
 
-## O que eu fiz, e por quê
+```diagram wide Cada fase manda um evento: o commitment antes das apostas, a fórmula quando o multiplicador sobe, a seed depois do crash
+<svg viewBox="0 0 720 310">
+  <title>O ciclo da rodada e o que cada fase avisa aos navegadores</title>
+  <edge d="M164 90 H192" packet="1.6"/>
+  <edge d="M352 90 H380" packet="1.6" delay="0.5"/>
+  <edge d="M540 90 H568" packet="1.6" delay="1"/>
+  <edge d="M642 40 V16 H86 V36" class="dash" label="nova seed, novo commitment" lx="364" ly="16"/>
+  <edge d="M86 140 V226" class="c1" packet="2" label="commitment" lx="86" ly="183"/>
+  <edge d="M274 140 V226" class="c1" packet="2" delay="0.6" label="início + k" lx="274" ly="183"/>
+  <edge d="M462 140 V226" class="c1" packet="2" delay="1.2" label="seed + ponto de crash" lx="462" ly="183"/>
+  <node x="8" y="40" w="156" h="100" icon="lock" label="Apostas" sub="10 s" class="c3"/>
+  <node x="196" y="40" w="156" h="100" icon="rocket" label="Voando" sub="até o ponto de crash" class="accent"/>
+  <node x="384" y="40" w="156" h="100" icon="fire" label="Crash" sub="seed revelada" class="bad"/>
+  <node x="572" y="40" w="140" h="100" icon="timer" label="Próxima rodada" sub="depois de 3 s" class="muted"/>
+  <step n="1" x="22" y="40" class="c3"/>
+  <step n="2" x="210" y="40"/>
+  <step n="3" x="398" y="40" class="bad"/>
+  <step n="4" x="586" y="40" class="muted"/>
+  <node x="8" y="230" w="532" h="64" icon="browser" label="Todo navegador" sub="desenha a curva no próprio relógio e confere a rodada depois do crash" class="c1"/>
+</svg>
+```
 
-### Provably fair: cadeia de hashes com commit e reveal
+## O ponto de crash existe antes da primeira aposta
 
-As seeds das rodadas saem de uma cadeia SHA-256 construída de trás para frente a partir de uma seed final aleatória. Antes de abrir as apostas, o servidor publica o compromisso da rodada, `sha256(serverSeed)`. Depois do estouro ele revela a seed, e qualquer um confere contra o compromisso.
-
-O ponto de estouro em si vem de um HMAC, com 1% de vantagem da casa:
+Antes de abrir as apostas, o serviço de games sorteia uma server seed aleatória de 32 bytes e publica só o hash SHA-256 dela, o commitment. Os jogadores apostam com o commitment na tela, então o servidor não consegue trocar a seed depois sem o hash denunciar. Depois do crash ele revela a seed, e o ponto de crash sai de um HMAC dela:
 
 ```ts
 const h = parseInt(hmacSha256(serverSeed, clientSeed).slice(0, 13), 16); // 52 bits
 const crash = Math.max(1, Math.floor((100 * 2 ** 52 - h) / (2 ** 52 - h)) / 100);
 ```
 
-A interface tem um painel de verificação e um popover "mostre a conta", então o jogador recalcula qualquer rodada passada no próprio navegador. Um teste unitário reproduz a cadeia de hashes de ponta a ponta e recalcula um ponto de estouro conhecido a partir das seeds.
+É a fórmula padrão que os jogos de crash publicam, e eu usei do jeito que ela é. A vantagem da casa mora dentro dela: cerca de 1% das rodadas estoura em 1,00x, e para alvos de cash-out mais altos a vantagem chega perto de 1%. Uma página de verificação pega a seed revelada de qualquer rodada passada e recalcula o ponto de crash no navegador com WebCrypto. Os testes unitários conferem a fórmula contra 10 pontos de crash pré-calculados, de 1,00x a 100x, e checam que a taxa de estouro imediato em 5.000 seeds fica entre 0,5% e 2%.
 
-### Outbox e inbox, para a carteira nunca debitar em dobro
+```chart Metade das rodadas chega a 2x e mais ou menos uma em cem chega a 100x, e a fórmula define isso antes de qualquer aposta
+title: Chance de uma rodada chegar ao multiplicador
+unit: %
+1,01x | 99
+1,5x | 66,4
+2x | 49,7 | accent
+10x | 9,9
+100x | 0,99
+```
 
-O caminho ingênuo é atualizar a linha e depois publicar. Se o processo cai entre as duas coisas, a linha mudou e a mensagem nunca saiu. Confirmar no recebimento tem o problema inverso: uma mensagem reentregue é aplicada duas vezes.
+O meu desenho ia um passo além do que foi para o código. Eu queria que as seeds viessem de uma cadeia SHA-256 consumida de trás para frente, para o jogador conseguir checar que todas as seeds futuras estavam fixadas desde o começo, e o gerador está lá, com os testes passando. Só que a produção nunca foi ligada nele. Cada rodada ainda usa uma seed aleatória independente, e o servidor guarda essa seed só em memória até a revelação, então um restart no meio da rodada perde ela.
 
-Por isso os dois serviços usam um **outbox transacional**: o evento é gravado na mesma transação do Postgres que a mudança de estado, e um relay esvazia o outbox no RabbitMQ. Do lado de quem consome, um **inbox** registra o ID de cada mensagem dentro da transação de negócio, então uma entrega duplicada não faz nada. Mensagem que falha vai para uma dead-letter exchange.
+## O dinheiro atravessa a rede duas vezes
 
-Uma aposta passa por ele assim:
+Toda aposta debita uma carteira que mora no outro serviço, e todo ganho credita nela. O jeito óbvio é atualizar a linha e depois publicar o evento. Por que isso não segura? Porque se o processo morre entre as duas coisas, a linha mudou e o evento nunca saiu. Dar ack no recebimento tem o problema espelhado: uma mensagem entregue duas vezes é aplicada duas vezes, e numa carteira isso é débito em dobro.
 
-1. O serviço de games salva a aposta como `PENDING` com um evento `bet.placed`, numa transação só.
-2. O serviço de wallets consome, confere o inbox, debita e grava `wallet.debited` no próprio outbox.
-3. Games consome isso, confere o inbox dele e confirma a aposta. Se o débito falha, a aposta é cancelada.
+Então os dois serviços gravam os eventos num outbox transacional, na mesma transação do Postgres que muda o estado. Um relay lê o outbox a cada 500 ms e publica até 100 eventos por lote, com o id da linha do outbox como message id. Do lado que recebe, um inbox registra cada message id dentro da transação de negócio, então uma segunda entrega encontra o id já gravado e não faz nada, mesmo quando é o relay publicando de novo depois de cair.
 
-São mais peças do que confirmar no recebimento. Com dinheiro no meio, vale a pena. O caminho entre os serviços roda em testes E2E contra RabbitMQ e Postgres reais, via Testcontainers.
+```diagram wide A aposta e o débito fazem commit junto com o evento, e uma mensagem repetida para no inbox
+<svg viewBox="0 0 720 330">
+  <title>Uma aposta indo de games para wallets e voltando por outbox, RabbitMQ e inbox</title>
+  <edge d="M96 150 C110 150 106 88 120 88" class="c1" packet="2"/>
+  <edge d="M312 88 C334 88 330 140 346 140" class="c1" packet="2" delay="0.5"/>
+  <edge d="M452 140 C470 140 466 88 486 88" class="c1" packet="2" delay="1"/>
+  <edge d="M595 120 V198" class="c2" packet="2" delay="1.5"/>
+  <edge d="M486 232 C466 232 470 180 454 180" class="c2" packet="2" delay="2"/>
+  <edge d="M346 180 C330 180 330 232 314 232" class="c2" packet="2" delay="2.5"/>
+  <edge d="M122 232 C106 232 110 190 98 190" class="accent"/>
+  <node x="8" y="112" w="88" h="96" icon="user" label="Jogador" sub="navegador" class="muted"/>
+  <group x="112" y="28" w="210" h="264" label="games" icon="server" class="c1"/>
+  <node x="122" y="56" w="190" h="64" icon="database" label="Aposta PENDING" sub="+ bet.placed, uma TX" class="c1"/>
+  <node x="122" y="200" w="190" h="64" icon="check" label="Confirma a aposta" sub="depois do inbox" class="c1"/>
+  <node x="348" y="112" w="104" h="96" icon="send" label="RabbitMQ" sub="exchange topic" class="c3"/>
+  <group x="478" y="28" w="234" h="264" label="wallets" icon="wallet" class="c2"/>
+  <node x="488" y="56" w="214" h="64" icon="inbox" label="Checa o inbox" sub="id já visto? ignora" class="c2"/>
+  <node x="488" y="200" w="214" h="64" icon="coin" label="Debita a carteira" sub="+ wallet.debited, uma TX" class="c2"/>
+  <step n="1" x="122" y="56" class="c1"/>
+  <step n="2" x="488" y="56" class="c2"/>
+  <step n="3" x="488" y="200" class="c2"/>
+  <step n="4" x="122" y="200" class="c1"/>
+  <text x="360" y="318" class="sm mid muted">Cada relay lê o outbox a cada 500 ms, 100 eventos por lote, e manda o id da linha como message id.</text>
+</svg>
+```
 
-### Dinheiro em centavos BIGINT
+Um débito que falha grava `wallet.debit_failed` no lugar, e o games cancela a aposta. O cash-out faz o mesmo caminho ao contrário, com um crédito. Com dois relays a 500 ms, uma aposta confirma em mais ou menos um segundo, dentro de uma janela de 10 segundos. Os saldos são centavos em BIGINT e toda a aritmética é BigInt nativo: o pagamento é a aposta vezes o multiplicador em centésimos inteiros, dividido por 100. O único float é o `Math.exp` por trás do multiplicador, arredondado para baixo em centésimos antes de encostar no dinheiro.
 
-Não existe ponto flutuante em lugar nenhum do caminho do dinheiro. As carteiras guardam centavos em `BIGINT` e fazem as contas com big.js, e a formatação só acontece na borda da interface.
+Teve uma regra que eu precisei decidir no meio do build: e se o `wallet.debited` chega depois que a rodada já estourou? O dinheiro já saiu, então a aposta fica confirmada e só o dono dela vê um aviso.
 
-### O multiplicador é projetado no cliente
+## O bug que os meus próprios testes esconderam
 
-Mandar cada tick do multiplicador pelo WebSocket amarra a animação à oscilação da rede, às pausas de GC e ao ritmo de render do React.
+Apostas ficavam PENDING para sempre. O serviço de wallets perdia o id da aposta entre o `bet.placed` e o `wallet.debited`, então o games procurava uma aposta com id undefined, não achava nada e nunca confirmava. A suíte E2E do games ficou verde o tempo todo, porque ela não rodava o serviço de wallets: publicava um `wallet.debited` falso com o id certo já dentro. Eu só vi o bug jogando no frontend de verdade.
 
-Em vez disso, o servidor emite `round.started` uma vez, com o horário de início e uma taxa de crescimento `k`. Cada cliente desenha a curva com `requestAnimationFrame` e o relógio local, usando `m(t) = e^(k·Δt)`. Um `round.tick` periódico corrige o desvio, e o `round.crashed` traz o valor final exato junto com os dados de verificação. Um cliente que entra no meio da rodada recupera o multiplicador certo sem esperar um tick. O tradeoff: um relógio muito desajustado desvia um pouco entre os ticks.
+```diagram wide A suíte simulava o outro serviço, então testava a minha simulação: o wallets de verdade perdia o id da aposta
+<svg viewBox="0 0 720 300">
+  <title>Antes e depois da correção do id da aposta</title>
+  <text x="8" y="24" class="caps muted">suíte E2E do games</text>
+  <text x="8" y="120" class="caps bad">app real, antes da correção</text>
+  <text x="8" y="216" class="caps ok">app real, depois da correção</text>
+  <edge d="M220 62 H252" class="warn"/>
+  <edge d="M466 62 H498" class="warn"/>
+  <edge d="M220 158 H252" class="bad" packet="1.6"/>
+  <edge d="M466 158 H498" class="bad" packet="1.6" delay="0.8"/>
+  <edge d="M220 254 H252" class="ok" packet="1.6"/>
+  <edge d="M466 254 H498" class="ok" packet="1.6" delay="0.8"/>
+  <node x="8" y="34" w="212" h="56" icon="test" label="wallet.debited falso" sub="publicado pelo teste" class="warn"/>
+  <node x="254" y="34" w="212" h="56" icon="inbox" label="games consome" sub="com o id certo" class="warn"/>
+  <node x="500" y="34" w="212" h="56" icon="check" label="Aposta confirmada" sub="a suíte fica verde" class="warn"/>
+  <node x="8" y="130" w="212" h="56" icon="wallet" label="wallets debita" sub="perde o id da aposta" class="bad"/>
+  <node x="254" y="130" w="212" h="56" icon="search" label="games busca a aposta" sub="id: undefined" class="bad"/>
+  <node x="500" y="130" w="212" h="56" icon="clock" label="Aposta fica PENDING" sub="carteira já debitada" class="bad"/>
+  <node x="8" y="226" w="212" h="56" icon="wallet" label="Id no débito" sub="passado pelo comando" class="ok"/>
+  <node x="254" y="226" w="212" h="56" icon="send" label="wallet.debited" sub="leva o id da aposta" class="ok"/>
+  <node x="500" y="226" w="212" h="56" icon="check" label="Aposta confirmada" sub="com o id certo" class="ok"/>
+</svg>
+```
 
-### Autenticação no gateway
+A correção passa o id da aposta pelo comando de débito até os dois eventos de resultado, e o wallets agora rejeita um `bet.placed` sem ele. O teste que teria pegado isso está escrito e marcado como skip: os dois serviços declaram tabelas de inbox e outbox com o mesmo nome, e o MikroORM v7 se recusa a subir os dois apps no mesmo processo. A suíte E2E de cada serviço roda contra Postgres e RabbitMQ de verdade e simula os eventos do outro serviço, que é exatamente onde esse bug morava.
 
-O Kong fica na frente dos dois serviços e valida o JWT contra o JWKS do provedor de identidade antes de repassar qualquer coisa, com rate limit de 120 requisições por minuto. Para o OIDC (authorization code com PKCE) escolhi o Logto no lugar do Keycloak, por causa da API de gestão mais limpa e do bootstrap que dá para semear por script. Trocar de provedor é questão de configuração, já que só o contrato público de discovery fica fixado.
+## Cada navegador desenha a própria curva
 
-### O backend é dono do contrato
+Mandar o multiplicador quadro a quadro amarra a animação ao jitter da rede e ao ritmo de render. O servidor manda o `round.started` uma vez só, com o horário de início e uma taxa de crescimento k de 0,06 por segundo, e cada navegador desenha `m(t) = e^(k·t)` com `requestAnimationFrame` no próprio relógio. Nesse ritmo o 2x chega em 11,6 segundos e o 10x em 38,4. Um navegador que entra com a rodada voando pede a rodada atual e projeta a partir dos mesmos dois valores.
 
-Os DTOs do NestJS geram uma spec OpenAPI por serviço, e o Orval transforma isso em hooks tipados do TanStack Query para o frontend. Adicionar um campo é uma mudança no backend mais um `bun run codegen`. Os payloads do Socket.IO não cabem no OpenAPI, então ficam num pacote pequeno de contratos escrito à mão.
+Não existe tick de correção, então um navegador com o relógio adiantado desenha a curva deslocada. Eu aceitei isso porque o servidor nunca confia no navegador: o cash-out é precificado no relógio do servidor, limitado ao ponto de crash.
 
-### Observabilidade desde o primeiro boot
+## Logto, Kong e quatro mudanças de ideia
 
-O Prometheus coleta métricas dos dois serviços, e o Grafana já sobe com um dashboard pronto: retorno ao jogador, volume de apostas, latência do WebSocket e atraso de publicação do outbox.
+Escolhi o Logto em vez do Keycloak pela API de gerenciamento: o `docker:up` faz o seed do app, do recurso da API e de um jogador de demo, e grava o id do app na config do frontend. O Kong cuida do roteamento, do CORS, de um limite de 120 requisições por minuto por IP e do proxy do Socket.IO, então o gateway é a única porta de entrada. Ele não checa token; cada serviço valida a assinatura do JWT contra as chaves do Logto. O Grafana sobe com um dashboard de retorno ao jogador, ritmo de apostas, latência do WebSocket e atraso do outbox.
 
-## Resultado
+Mudei de ideia quatro vezes no caminho. O Express virou Fastify no meio do build. O Testcontainers deu lugar a um Postgres e um RabbitMQ compartilhados do compose, e as suítes pararam de subir um banco para cada arquivo de spec. No leaderboard eu quebrei a minha própria regra de "prefira o QueryBuilder" e escrevi SQL na mão, porque o MikroORM v7 recusava ordenar por um alias do select. E no dia da refatoração o Orval passou a gerar os hooks do TanStack Query do frontend a partir do OpenAPI de cada serviço, porque os contratos HTTP que eu escrevia na mão viviam se desencontrando do backend.
 
-- 2 serviços NestJS sobre Fastify, frontend em TanStack Start, Kong, Logto, RabbitMQ, Postgres, Prometheus e Grafana, tudo subindo com `bun run docker:up`. O comando também semeia o Logto com o app, o recurso de API e um jogador de demonstração.
-- 43 arquivos de spec e teste: ciclo de vida da rodada, conta do saque, determinismo do provably fair, débito e crédito, o consumidor idempotente e o fluxo entre serviços.
-- Cenários E2E determinísticos a partir de uma tabela de seeds pré-calculada, como uma rodada que estoura em exatamente 1.50x.
-- CI no GitHub Actions rodando lint, checagem de tipos e testes unitários a cada push.
-- Feed de apostas ao vivo, histórico de rodadas, ranking de 24h e 7 dias, e 2 janelas do navegador sincronizadas na mesma rodada.
+## Como eu trabalhei com os agentes
 
-Roda localmente. Não tem deploy público.
+Dividi o trabalho entre um agente de backend e um agente de frontend, que se coordenavam por documentos de change request que eu revisava, do jeito que dois colegas passam trabalho um para o outro. Eu escrevia o plano de cada fase e travava as decisões nele, mantinha uma lista do que eles não podiam reabrir (Logto em vez de Keycloak, nada de plugin de JWT no Kong), deixei TDD como regra para dinheiro, casos de uso e a matemática das seeds, e fiz cada commit eu mesmo. O bug do PENDING passou por todos os testes deles, e eu só peguei jogando.
+
+## O que eu corrigiria agora
+
+- Os guards de autenticação ainda aceitam um header `x-mock-user-id` que eu adicionei para os testes E2E, e o Kong não remove ele, então qualquer pessoa passando pelo gateway consegue agir como qualquer usuário. Essa é a primeira correção, junto com checar o audience e o issuer do token, que hoje ninguém confere.
+- Os consumers nunca dão ack nas mensagens. O inbox mantém o dinheiro certo, mas as filas guardam todas as mensagens e um restart do consumer reprocessa todas elas. A dead-letter exchange não tem fila ligada, então uma mensagem que falha some.
+- A cadeia de hashes não está ligada, e a página de verificação mostra o commitment sem conferir o hash da seed revelada contra ele. Hoje o jogador precisa rodar o SHA-256 na mão para fechar a conta.
+- O CI está vermelho. O pipeline roda lint, type check e testes unitários a cada push e falha desde 19 de maio, e os logs expiraram antes de eu olhar. Os 197 testes unitários passam local.
+- Menores: nada no banco impede duas apostas do mesmo jogador na mesma rodada, o leaderboard ordena os ganhos como texto (então 9,00 pode ficar acima de 100,00), e uma aposta confirmada depois do crash nunca é liquidada como perdida.
+
+Também não tem teste de carga ainda.
 
 ## O que eu levaria adiante
 
-- Se o dinheiro atravessa a fronteira entre serviços, outbox e inbox são obrigatórios.
-- Mande a fórmula uma vez e deixe o cliente fazer a conta. Os ticks servem só para corrigir o desvio.
-- Faça da justiça algo que o jogador confere no navegador, para qualquer rodada.
+- Quando dinheiro atravessa a fronteira de um serviço, grave o evento junto com a mudança e deduplique por message id do outro lado, usando o id da linha do outbox como esse message id.
+- Mande a fórmula uma vez e deixe o navegador desenhar, desde que o servidor precifique o cash-out.
+- Um teste E2E que simula o serviço vizinho testa a simulação. Ou sobe o serviço de verdade, ou escreve qual bug ele não está pegando.
+- Justiça comprovável só vale quando a página faz a conferência pelo jogador, commitment incluído.

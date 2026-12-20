@@ -13,13 +13,15 @@ const IMAGE_TYPES: Record<string, true> = {
 	'image/jpeg': true,
 	'image/png': true,
 	'image/webp': true,
-	'image/avif': true
+	'image/avif': true,
+	'image/gif': true
 };
 
-const STATUS_BY_CODE = { too_large: 413, not_pdf: 415, invalid_image: 415 } as const;
+const STATUS_BY_CODE = { too_large: 413, too_long: 413, not_pdf: 415, invalid_image: 415 } as const;
 
 /**
- * Multipart upload with one `file` field. Images become AVIF/WebP variants, PDFs one blob. Paths
+ * Multipart upload with one `file` field. Images become AVIF/WebP variants (animated ones,
+ * animated WebP), PDFs one blob. Paths
  * of newly stored bytes are revalidated: bytes deleted earlier left a cached 404 at their path.
  * A failure is kept for `revalidateAll` (dashboard), so the upload still succeeds.
  */
