@@ -3,12 +3,15 @@ import { DOWNSCALE_TYPES, MAX_FILE_BYTES, downscale } from '#lib/admin/downscale
 
 export type UploadResult = { ok: true; assetId: string } | { ok: false; message: string };
 
-/** `accept` for the library picker: the downscalable image types plus PDF. */
-export const MEDIA_ACCEPT = [...DOWNSCALE_TYPES, 'application/pdf'].join(',');
+/** Image types the library takes: the downscalable ones plus GIF, sent as is to keep its frames. */
+export const IMAGE_ACCEPT = [...DOWNSCALE_TYPES, 'image/gif'].join(',');
+
+/** `accept` for the library picker: the image types plus PDF. */
+export const MEDIA_ACCEPT = `${IMAGE_ACCEPT},application/pdf`;
 
 const LIMIT_MB = (MAX_FILE_BYTES / 1024 / 1024).toFixed(1);
 const UNSUPPORTED =
-	'Unsupported file type. Use JPEG, PNG, WebP, AVIF or PDF (export HEIC photos as JPEG).';
+	'Unsupported file type. Use JPEG, PNG, WebP, AVIF, GIF or PDF (export HEIC photos as JPEG).';
 
 const created = v.object({ assetId: v.string() });
 const failure = v.object({ message: v.string() });
@@ -34,13 +37,14 @@ function rejection(status: number, code: string | undefined, name: string): stri
 }
 
 /**
- * Client side of `POST /api/admin/media`: images go through `downscale` first, PDFs are sent as
- * they are. Anything over `MAX_FILE_BYTES` is refused here, before any request is made. Never
- * rejects: every failure, a dropped connection included, comes back as `{ ok: false, message }`.
+ * Client side of `POST /api/admin/media`: images go through `downscale` first; PDFs and GIFs are
+ * sent as they are (a canvas would keep one frame of a GIF). Anything over `MAX_FILE_BYTES` is
+ * refused here, before any request is made. Never rejects: every failure, a dropped connection
+ * included, comes back as `{ ok: false, message }`.
  */
 export async function uploadMedia(file: File): Promise<UploadResult> {
 	let body: Blob;
-	if (file.type === 'application/pdf') {
+	if (file.type === 'application/pdf' || file.type === 'image/gif') {
 		body = file;
 	} else if (DOWNSCALE_TYPES.includes(file.type)) {
 		try {

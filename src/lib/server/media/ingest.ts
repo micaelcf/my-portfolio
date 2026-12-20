@@ -133,26 +133,41 @@ async function store(asset: AssetInput, blobs: BlobInput[]): Promise<Ingested> {
 	});
 }
 
+/** Pixels across all frames an animated image may decode to (a still image gets 50 M). */
+const ANIMATED_PIXEL_LIMIT = 200_000_000;
+
 /**
  * Decodes once, then encodes AVIF + WebP at each of `IMAGE_WIDTHS`, each within
- * `MAX_UPLOAD_BYTES` (`too_large` when even the lowest quality is over). EXIF (GPS included) is
- * dropped because `withMetadata()` is never called; `autoOrient` bakes the orientation in.
+ * `MAX_UPLOAD_BYTES` (`too_large` when even the lowest quality is over). An animated image (a GIF
+ * screen recording, an animated WebP) keeps its frames as animated WebP only: AVIF variants would
+ * be still, and `<picture>` would prefer them. EXIF (GPS included) is dropped because
+ * `withMetadata()` is never called; `autoOrient` bakes the orientation in.
  */
 export async function ingestImage(bytes: Uint8Array, originalName: string): Promise<Ingested> {
 	if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new MediaError('too_large');
-	const base = sharp(bytes, { autoOrient: true, failOn: 'warning', limitInputPixels: 50_000_000 });
 
 	let blobs: BlobInput[];
 	let width: number;
 	let height: number;
 	try {
+		const pages = (await sharp(bytes, { failOn: 'warning' }).metadata()).pages ?? 1;
+		const animated = pages > 1;
+		const base = sharp(bytes, {
+			autoOrient: true,
+			failOn: 'warning',
+			animated,
+			limitInputPixels: animated ? ANIMATED_PIXEL_LIMIT : 50_000_000
+		});
 		const meta = await base.metadata();
 		({ width, height } = meta.autoOrient);
+		// An animated image stacks its frames: its height is one frame's.
+		if (animated) height = meta.pageHeight ?? height / pages;
+		const encodings = animated ? ENCODINGS.filter((e) => e.format === 'webp') : ENCODINGS;
 		blobs = [];
 		for (const w of IMAGE_WIDTHS) {
 			const resized = base.clone().resize({ width: w, withoutEnlargement: true });
 			const variants = await Promise.all(
-				ENCODINGS.map(async ({ format, qualities, encode }) => {
+				encodings.map(async ({ format, qualities, encode }) => {
 					for (const quality of qualities) {
 						const { data, info } = await encode(resized.clone(), quality).toBuffer({
 							resolveWithObject: true

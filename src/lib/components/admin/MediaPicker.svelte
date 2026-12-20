@@ -5,10 +5,9 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
-	import { DOWNSCALE_TYPES } from '#lib/admin/downscale.ts';
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { listMedia } from '#lib/remote/admin-media.remote.ts';
-	import { uploadMedia } from '#lib/admin/upload.ts';
+	import { IMAGE_ACCEPT, uploadMedia } from '#lib/admin/upload.ts';
 	import CloseIcon from '~icons/mingcute/close-line';
 	import UploadIcon from '~icons/mingcute/upload-2-line';
 
@@ -79,7 +78,7 @@
 				<input
 					type="file"
 					class="sr-only"
-					accept={DOWNSCALE_TYPES.join(',')}
+					accept={IMAGE_ACCEPT}
 					aria-label="Upload image"
 					disabled={uploading}
 					onchange={upload}

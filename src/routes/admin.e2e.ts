@@ -111,12 +111,12 @@ function recordMutations(page: Page): Request[] {
 	return sent;
 }
 
-test('bilingual badges: EN and pt-BR side by side; pt-BR badge counts completeness() misses @chromium', async ({
+test('bilingual badges: short fields side by side, the body one language per tab; pt-BR badge counts completeness() misses @chromium', async ({
 	page
 }) => {
 	await newProject(page);
 
-	for (const label of ['Title', 'Pitch', 'Role', 'Body']) {
+	for (const label of ['Title', 'Pitch', 'Role']) {
 		const en = await field(page, label, 'EN').boundingBox();
 		const pt = await field(page, label, 'pt-BR').boundingBox();
 		expect(en, `${label} (EN) is visible`).not.toBeNull();
@@ -125,6 +125,11 @@ test('bilingual badges: EN and pt-BR side by side; pt-BR badge counts completene
 		expect(Math.abs(en.y - pt.y), `${label}: same row`).toBeLessThan(2);
 		expect(pt.x, `${label}: pt-BR to the right of EN`).toBeGreaterThanOrEqual(en.x + en.width);
 	}
+	await expect(field(page, 'Body', 'EN')).toBeVisible();
+	await expect(field(page, 'Body', 'pt-BR')).toBeHidden();
+	await page.getByRole('tab', { name: /^pt-BR/ }).click();
+	await expect(field(page, 'Body', 'pt-BR')).toBeVisible();
+	await page.getByRole('tab', { name: /^EN/ }).click();
 
 	const doc = emptyDoc('project');
 	doc.title.en = 'Badge counting project';

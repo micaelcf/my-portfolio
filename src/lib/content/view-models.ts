@@ -256,9 +256,12 @@ function enhanceMediaImages(html: string, bodyImages: BodyImageResolver | undefi
 		const resolved = bodyImages?.(hash) ?? null;
 		if (resolved === null) return `<img${attrs} loading="lazy" decoding="async">`;
 		const img = `<img${attrs} width="${resolved.width}" height="${resolved.height}" loading="lazy" decoding="async">`;
+		// An animated image has no AVIF variants (see ingestImage): no AVIF source then.
+		const avif = resolved.srcset.avif
+			? `<source type="image/avif" srcset="${resolved.srcset.avif}" sizes="${BODY_SIZES}">`
+			: '';
 		return (
-			`<picture>` +
-			`<source type="image/avif" srcset="${resolved.srcset.avif}" sizes="${BODY_SIZES}">` +
+			`<picture>${avif}` +
 			`<source type="image/webp" srcset="${resolved.srcset.webp}" sizes="${BODY_SIZES}">` +
 			`${img}</picture>`
 		);
