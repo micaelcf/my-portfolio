@@ -7,19 +7,22 @@ export default {
 		'pt-BR': 'Pipeline de code review: 11 etapas, 6 verticais e achados que valem a leitura'
 	},
 	pitch: {
-		en: 'Caught an access-control defect before merge with an 11-stage AI review pipeline that scores confidence apart from severity.',
+		en: 'An AI review pipeline that hands teammates only the findings that are real and worth their time, and caught report endpoints that ignored per-client access before they merged.',
 		'pt-BR':
-			'Pegou um defeito de controle de acesso antes do merge com um pipeline de review por IA que separa confiança de severidade.'
+			'Um pipeline de review com IA que entrega aos colegas só os achados reais e que valem o tempo deles, e barrou antes do merge endpoints de relatório que ignoravam o acesso por cliente.'
 	},
 	role: {
-		en: 'Own initiative: design, agent specs and scoring',
-		'pt-BR': 'Iniciativa própria: design, specs dos agentes e pontuação'
+		en: 'Own initiative, later picked up by teammates: requirements, pipeline design, the review runs and what gets posted',
+		'pt-BR':
+			'Iniciativa própria, depois adotada pelo time: requisitos, design do pipeline, os reviews e o que vai para o MR'
 	},
 	period: { start: '2026-05', end: null },
 	stack: [
 		'Claude Code',
+		'omp',
 		'MCP',
 		'Multi-agent orchestration',
+		'Python',
 		'Git worktrees',
 		'Conventional Comments',
 		'JSON',
@@ -28,35 +31,40 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'reviews across two products and two teams',
-				'pt-BR': 'reviews em dois produtos e dois times'
+				en: 'review reports across three products since May 2026, re-reviews included',
+				'pt-BR': 'relatórios de review em três produtos desde maio de 2026, contando re-reviews'
 			},
-			value: '~117'
-		},
-		{
-			label: { en: 'stages in 6 phases', 'pt-BR': 'etapas em 6 fases' },
-			value: '11'
+			value: '130+'
 		},
 		{
 			label: {
-				en: 'review verticals running in parallel',
-				'pt-BR': 'verticais de review rodando em paralelo'
+				en: 'findings kept out of 202 raised, over 8 measured runs of v4',
+				'pt-BR': 'achados mantidos de 202 levantados, em 8 runs medidos da v4'
 			},
-			value: '6'
+			value: '67'
 		},
 		{
 			label: {
-				en: 'confidence a blocker needs to surface, against 85 for a nitpick',
-				'pt-BR': 'confiança que um blocker precisa para aparecer, contra 85 de um nitpick'
+				en: 'surviving findings under 80 confidence that the old single cutoff would have dropped',
+				'pt-BR':
+					'achados sobreviventes abaixo de 80 de confiança que o corte único antigo teria derrubado'
 			},
-			value: '50'
+			value: '22'
+		},
+		{
+			label: {
+				en: 'files in the merge request where it caught the access-control blocker',
+				'pt-BR': 'arquivos no merge request em que ele pegou o blocker de controle de acesso'
+			},
+			value: '254'
 		}
 	],
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian DNS-security SaaS for MSPs',
-		'pt-BR': 'Uma SaaS brasileira de segurança DNS para MSPs'
+		en: 'A Brazilian IT-security group: its DNS-security SaaS, its network-security product and its white-label cloud',
+		'pt-BR':
+			'Um grupo brasileiro de segurança de TI: o SaaS de segurança DNS, o produto de segurança de rede e a cloud white label'
 	},
 	experience: 'starti',
 	featured: true,

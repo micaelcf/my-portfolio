@@ -8,38 +8,47 @@ export default {
 			'Fechamento de faturas assíncrono: uma ação irreversível com preview, cancelamento e retomada'
 	},
 	pitch: {
-		en: 'Made an irreversible bulk invoice close safe at a 5,000-account target scale: preview first, then a job that resumes.',
+		en: "Finance sees what a billing day's close will touch before starting it, then follows it as a job that can be cancelled and picks up where it stopped after a crash.",
 		'pt-BR':
-			'Fechamento de faturas irreversível ficou seguro na escala-alvo de 5.000 contas: preview antes, depois um job que retoma.'
+			'O financeiro vê o que o fechamento de um dia de cobrança vai tocar antes de disparar, e depois acompanha tudo como um job que pode ser cancelado e retoma de onde parou depois de uma queda.'
 	},
 	role: {
-		en: 'Driver: design session, API and worker',
-		'pt-BR': 'Driver: sessão de design, API e worker'
+		en: 'Driver: design session, RFC, API, worker and the frontend flow',
+		'pt-BR': 'Driver: sessão de design, RFC, API, worker e o fluxo do frontend'
 	},
 	period: { start: '2026-06', end: '2026-07' },
-	stack: ['Go', 'Fiber', 'MySQL', 'sqlc', 'gocraft/work', 'Dragonfly', 'Ginkgo', 'Mockey'],
+	stack: ['Go', 'Fiber', 'MySQL', 'sqlc', 'gocraft/work', 'Ginkgo', 'Mockey', 'Nuxt 4', 'Vue 3'],
 	metrics: [
 		{
 			label: {
-				en: 'accounts per cycle day at the target scale',
-				'pt-BR': 'contas por dia de ciclo na escala-alvo'
+				en: 'accounts on one billing day, the target scale the design was built ahead of',
+				'pt-BR':
+					'contas num mesmo dia de cobrança, a escala-alvo para a qual o design foi feito antes da hora'
 			},
 			value: '5k'
 		},
 		{
 			label: {
-				en: 'design decisions closed, each with its rejected alternatives',
-				'pt-BR': 'decisões de design fechadas, cada uma com as alternativas descartadas'
+				en: 'days from the design session to the API and worker, tests included',
+				'pt-BR': 'dias da sessão de design até a API e o worker prontos, com testes'
 			},
-			value: '16'
+			value: '6'
 		},
 		{
 			label: {
-				en: 'duplicate-check query per run instead of one per account, proven by call-count tests',
+				en: 'duplicate-check query per run for top-level accounts, where the old close ran one per account',
 				'pt-BR':
-					'query de checagem de duplicidade por execução em vez de uma por conta, provado por testes de contagem'
+					'query de checagem de duplicidade por execução para as contas de nível superior, onde o fechamento antigo fazia uma por conta'
 			},
 			value: '1'
+		},
+		{
+			label: {
+				en: 'new automated specs, from the 5,000-account fixture to a real-MySQL suite',
+				'pt-BR':
+					'specs automatizadas novas, da fixture de 5.000 contas a uma suíte contra MySQL de verdade'
+			},
+			value: '74'
 		}
 	],
 	visibility: 'confidential',

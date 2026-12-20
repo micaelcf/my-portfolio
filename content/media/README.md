@@ -38,3 +38,16 @@
 - `gallery/distributor-billing-modes.png`: drawn for the site.
 - `gallery/reports-read-model-keyset.png`: drawn for the site.
 - `gallery/legacy-api-rewrite-benchmark.png`: drawn for the site.
+
+## Real product captures (December 2026)
+
+Recorded from the running apps (fresh clones, local stacks, fake data), GIFs assembled from browser screenshots.
+
+- `gallery/clinipay-signup.gif`, `gallery/clinipay-live-offers.gif`, `gallery/clinipay-backoffice.png`: https://github.com/micaelcf/clinipay running locally.
+- `gallery/crash-game-round.gif`: https://github.com/micaelcf/crash-game-cassino running locally, one round as the demo user.
+- `gallery/roda-belem-landing.png`: the Roda Belém landing page repo running locally.
+- `gallery/ef-harness-check.png`: real output of `ef-check` 0.3.0 on a throwaway clone of crash-game-cassino, drawn in a terminal frame.
+
+## Covers redrawn
+
+- `covers/ef-harness.png`, `covers/cloud-billing-v2.png`: redrawn in December 2026 with the case-study diagram system (`src/lib/content/visual-shapes.ts`) and rendered with headless Edge at 1600×1000, to match what shipped.

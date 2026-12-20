@@ -7,13 +7,14 @@ export default {
 		'pt-BR': 'API pública e servidor MCP gerados de um único registro de rotas'
 	},
 	pitch: {
-		en: 'MSPs, their clients and AI agents got machine access through the same routes the panel uses, opted in one route at a time.',
+		en: "MSPs, their clients and AI agents automate the white-label cloud over REST and MCP, on the MSP's own domain, through the same routes the panel uses.",
 		'pt-BR':
-			'MSPs, os clientes deles e agentes de IA ganharam acesso por máquina pelas mesmas rotas do painel, liberadas uma a uma.'
+			'MSPs, os clientes deles e agentes de IA automatizam a cloud white-label por REST e MCP, no domínio do próprio MSP, pelas mesmas rotas que o painel usa.'
 	},
 	role: {
-		en: 'Driver: grill, RFC, API, MCP server and settings UI',
-		'pt-BR': 'Driver: grill, RFC, API, servidor MCP e telas de configuração'
+		en: "Owned it end to end: design, API, MCP server, OAuth, edge routing and the panel's settings screens",
+		'pt-BR':
+			'Dono da feature de ponta a ponta: design, API, servidor MCP, OAuth, roteamento na borda e as telas de configuração do painel'
 	},
 	period: { start: '2026-11', end: '2026-11' },
 	stack: [
@@ -31,24 +32,32 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'routes parsed and classified before exposing any',
-				'pt-BR': 'rotas lidas e classificadas antes de expor qualquer uma'
+				en: 'operations open to scripts and AI agents over REST and MCP',
+				'pt-BR': 'operações abertas para scripts e agentes de IA por REST e MCP'
 			},
-			value: '366'
+			value: '186'
 		},
 		{
 			label: {
-				en: 'checks with a named proof, across 20 build slices',
-				'pt-BR': 'checks com prova nomeada, em 20 fatias de construção'
-			},
-			value: '261'
-		},
-		{
-			label: {
-				en: 'generic MCP tools covering every exposed operation',
-				'pt-BR': 'tools MCP genéricas cobrindo toda operação exposta'
+				en: 'generic MCP tools that reach every one of those operations',
+				'pt-BR': 'tools MCP genéricas que alcançam todas essas operações'
 			},
 			value: '4'
+		},
+		{
+			label: {
+				en: 'defects found by mapping the routes and fixed before any route went public',
+				'pt-BR':
+					'defeitos achados no mapa das rotas e corrigidos antes de qualquer rota ficar pública'
+			},
+			value: '13'
+		},
+		{
+			label: {
+				en: 'days from the first design question to the release',
+				'pt-BR': 'dias da primeira pergunta de design até o release'
+			},
+			value: '16'
 		}
 	],
 	visibility: 'confidential',
@@ -62,9 +71,9 @@ export default {
 	cover: {
 		file: 'covers/public-api-mcp.png',
 		alt: {
-			en: 'One route registry branching into a REST API and an MCP server, used by API keys and AI agents on several white-label hosts',
+			en: 'One route registry branching into a REST API and an MCP server, used by API keys, OAuth apps and AI agents on several white-label hosts',
 			'pt-BR':
-				'Um registro de rotas que se divide numa API REST e num servidor MCP, usados por chaves de API e agentes de IA em vários hosts white-label'
+				'Um registro de rotas que se divide numa API REST e num servidor MCP, usados por chaves de API, apps OAuth e agentes de IA em vários hosts white-label'
 		}
 	},
 	gallery: []

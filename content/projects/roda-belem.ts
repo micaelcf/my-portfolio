@@ -7,13 +7,14 @@ export default {
 		'pt-BR': 'Roda Belém: um mapa de acessibilidade'
 	},
 	pitch: {
-		en: 'A crowdsourced map that tells you if you can get into a place in Belém, scored on 12 concrete accessibility criteria.',
+		en: 'An accessibility map for Belém, designed so people tag a place against 12 concrete criteria, like a ramp, an adapted bathroom or Libras; the map and place discovery work, and the review side was never finished.',
 		'pt-BR':
-			'Um mapa colaborativo que diz se dá para entrar num lugar em Belém, com 12 critérios concretos de acessibilidade.'
+			'Um mapa de acessibilidade para Belém, pensado para as pessoas marcarem um lugar com 12 critérios concretos, como rampa, banheiro adaptado ou Libras; o mapa e a descoberta de lugares funcionam, e a parte de avaliações não foi terminada.'
 	},
 	role: {
-		en: 'Solo build: product, Go API and mobile app',
-		'pt-BR': 'Projeto solo: produto, API em Go e app mobile'
+		en: 'University team project: all of the code, the research and the product calls; teammates made the presentation and talked to people about the app',
+		'pt-BR':
+			'Projeto de equipe na universidade: todo o código, a pesquisa e as decisões de produto; a equipe fez a apresentação e conversou com as pessoas sobre o app'
 	},
 	period: { start: '2023-04', end: '2023-07' },
 	stack: [
@@ -25,29 +26,32 @@ export default {
 		'Capacitor',
 		'Google Maps',
 		'Tailwind CSS',
+		'Flowbite Svelte',
 		'Docker'
 	],
 	metrics: [
 		{
 			label: {
-				en: 'concrete accessibility criteria per place',
-				'pt-BR': 'critérios concretos de acessibilidade por lugar'
+				en: 'accessibility criteria a review can tag, from ramp to Libras',
+				'pt-BR': 'critérios de acessibilidade que uma avaliação pode marcar, de rampa a Libras'
 			},
 			value: '12'
 		},
 		{
 			label: {
-				en: 'place IDs the cuckoo filter can track to skip places already saved',
-				'pt-BR': 'IDs de lugares que o cuckoo filter comporta para pular os já salvos'
+				en: 'MiB for the cuckoo filter that remembers 10 million Google place IDs, down from about 114 with the Bloom filter sized for 100 million it replaced',
+				'pt-BR':
+					'MiB para o cuckoo filter que lembra 10 milhões de IDs de lugares do Google, contra uns 114 do Bloom filter para 100 milhões que ele substituiu'
 			},
-			value: '10M'
+			value: '32'
 		},
 		{
 			label: {
-				en: 'commits across the app and the API, solo',
-				'pt-BR': 'commits entre o app e a API, sozinho'
+				en: 'known places in view that let the app skip Google and answer from its own database',
+				'pt-BR':
+					'lugares conhecidos na tela para o app pular o Google e responder pelo próprio banco'
 			},
-			value: '50'
+			value: '16+'
 		}
 	],
 	visibility: 'public',
@@ -58,10 +62,19 @@ export default {
 	cover: {
 		file: 'covers/roda-belem.png',
 		alt: {
-			en: 'A map pin surrounded by icons for the 12 accessibility criteria, such as ramp, elevator, Braille and Libras.',
+			en: 'A map pin at the centre of 12 labelled spokes, one per accessibility criterion: ramp, elevator, Braille, Libras and more.',
 			'pt-BR':
-				'Um pin de mapa cercado pelos ícones dos 12 critérios de acessibilidade, como rampa, elevador, Braille e Libras.'
+				'Um pin de mapa no centro de 12 raios com rótulo, um por critério de acessibilidade: rampa, elevador, Braille, Libras e outros.'
 		}
 	},
-	gallery: []
+	gallery: [
+		{
+			file: 'gallery/roda-belem-landing.png',
+			alt: {
+				en: "Roda Belém landing page: the logo, the tagline about getting around easily and inclusively, a 'Começar' button and a drawing of a woman in a wheelchair.",
+				'pt-BR':
+					"Página inicial do Roda Belém: logo, a frase sobre locomoção fácil e inclusiva, o botão 'Começar' e a ilustração de uma mulher em cadeira de rodas."
+			}
+		}
+	]
 } satisfies ProjectContent;

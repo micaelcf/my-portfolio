@@ -7,13 +7,13 @@ export default {
 		'pt-BR': 'Billing de distribuidores: um canal de revenda com faturas em dois níveis'
 	},
 	pitch: {
-		en: 'Opened a reseller channel and retired manual invoicing: three account layers, two-level invoices, three billing modes.',
+		en: 'MSP partners resell our DNS security under their own brand and prices, and the platform bills both sides: us to them, them to their customers.',
 		'pt-BR':
-			'Abriu um canal de revenda e acabou com a fatura manual: três camadas de conta, faturas em dois níveis e três modos de cobrança.'
+			'Parceiros MSP revendem nossa segurança DNS com a marca e o preço deles, e a plataforma fatura os dois lados: a gente cobra o distribuidor, o distribuidor cobra os clientes.'
 	},
 	role: {
-		en: 'Driver: discovery, RFC and PRD, architecture, API and UI',
-		'pt-BR': 'Driver: discovery, RFC e PRD, arquitetura, API e UI'
+		en: 'Driver: discovery, RFC and PRD, data model, billing engine, API and all of the UI',
+		'pt-BR': 'Driver: discovery, RFC e PRD, modelo de dados, motor de billing, API e toda a UI'
 	},
 	period: { start: '2025-12', end: '2026-07' },
 	stack: [
@@ -38,22 +38,24 @@ export default {
 		},
 		{
 			label: {
-				en: 'decisions closed in the v1.3 design session',
-				'pt-BR': 'decisões fechadas na sessão de design da v1.3'
+				en: 'days from the first commit to v1, against an estimate of 8 to 12 weeks with three developers',
+				'pt-BR':
+					'dias do primeiro commit à v1, contra uma estimativa de 8 a 12 semanas com três devs'
 			},
-			value: '44'
+			value: '37'
 		},
 		{
 			label: {
-				en: 'billing modes, each walking its own price tiers',
-				'pt-BR': 'modos de cobrança, cada um percorrendo as próprias faixas de preço'
+				en: 'automated specs on the billing and distributor code by the time v1 shipped',
+				'pt-BR': 'specs automatizadas no código de billing e distribuidor quando a v1 saiu'
 			},
-			value: '3'
+			value: '500+'
 		},
 		{
 			label: {
-				en: 'invoice levels: platform to distributor, distributor to account',
-				'pt-BR': 'níveis de fatura: plataforma para distribuidor, distribuidor para conta'
+				en: 'invoice levels: we bill the distributor, the distributor bills its accounts',
+				'pt-BR':
+					'níveis de fatura: a gente cobra o distribuidor, o distribuidor cobra as contas dele'
 			},
 			value: '2'
 		}
@@ -69,9 +71,9 @@ export default {
 	cover: {
 		file: 'covers/distributor-billing.png',
 		alt: {
-			en: 'Diagram of three account layers, platform, distributors and accounts, with invoices flowing at two levels between them',
+			en: 'Three account layers, platform, distributors and accounts, with invoices at two levels between them',
 			'pt-BR':
-				'Diagrama de três camadas de conta, plataforma, distribuidores e contas, com faturas fluindo em dois níveis entre elas'
+				'Três camadas de conta, plataforma, distribuidores e contas, com faturas em dois níveis entre elas'
 		}
 	},
 	gallery: [

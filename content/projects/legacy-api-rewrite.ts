@@ -3,17 +3,18 @@ import type { ProjectContent } from '../types.ts';
 export default {
 	slug: 'legacy-api-rewrite',
 	title: {
-		en: 'Rewriting a 374-route legacy API without a big-bang cutover',
-		'pt-BR': 'Reescrevendo uma API legada de 374 rotas sem virada única'
+		en: 'Rewriting a 374-route legacy API beside the old one, on the same database',
+		'pt-BR': 'Reescrevendo uma API legada de 374 rotas ao lado da antiga, no mesmo banco'
 	},
 	pitch: {
-		en: 'A 374-route legacy API rebuilt beside the old one on a shared database: 86 env vars down to 8, zero mocked tests.',
+		en: 'The backend of a white-label cloud for MSPs, rebuilt beside the old one on the same database, so MSPs moved to a new panel while the old front kept running.',
 		'pt-BR':
-			'Uma API legada de 374 rotas refeita ao lado da antiga, no mesmo banco: de 86 variáveis de ambiente para 8 e zero mock.'
+			'O backend de uma cloud white label para MSPs, refeito ao lado do antigo no mesmo banco, para os MSPs passarem para um painel novo com o front antigo ainda no ar.'
 	},
 	role: {
-		en: 'Driver: audit, architecture and API rewrite',
-		'pt-BR': 'Driver: auditoria, arquitetura e reescrita da API'
+		en: 'Driver: audit, migration plan, architecture and the new API, with a teammate on QA, code review and the release',
+		'pt-BR':
+			'Driver: auditoria, plano de migração, arquitetura e a API nova, com um colega no QA, no code review e na release'
 	},
 	period: { start: '2026-10', end: '2026-11' },
 	stack: [
@@ -31,29 +32,30 @@ export default {
 	metrics: [
 		{
 			label: {
-				en: 'public-read throughput, single-machine benchmark (warm cache)',
-				'pt-BR': 'vazão da leitura pública, benchmark numa máquina só (cache aquecido)'
+				en: 'days from the first commit to the production release',
+				'pt-BR': 'dias do primeiro commit à release de produção'
 			},
-			value: '5.1×'
+			value: '36'
 		},
 		{
 			label: {
-				en: 'lower p50 on an authenticated list, same benchmark',
-				'pt-BR': 'de latência p50 numa lista autenticada, mesmo benchmark'
+				en: 'public-read throughput with a warm cache, single-machine benchmark (845 to 4,322 req/s)',
+				'pt-BR':
+					'vazão da leitura pública com cache quente, benchmark numa máquina só (de 845 para 4.322 req/s)'
+			},
+			value: '5×'
+		},
+		{
+			label: {
+				en: 'p50 latency on an authenticated list, same benchmark (4.48 to 2.17 ms)',
+				'pt-BR': 'de latência p50 numa lista autenticada, mesmo benchmark (de 4,48 para 2,17 ms)'
 			},
 			value: '-52%'
 		},
 		{
 			label: {
-				en: 'env vars required to boot (down from 86)',
-				'pt-BR': 'variáveis de ambiente obrigatórias para subir (eram 86)'
-			},
-			value: '8'
-		},
-		{
-			label: {
-				en: 'test files mocking the ORM (down from 204)',
-				'pt-BR': 'arquivos de teste com ORM mockado (eram 204)'
+				en: 'test files that mock the database, down from about 150 of 430 in the legacy API',
+				'pt-BR': 'arquivos de teste que mockam o banco, contra uns 150 de 430 na API legada'
 			},
 			value: '0'
 		}
