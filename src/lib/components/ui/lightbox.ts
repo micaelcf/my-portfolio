@@ -1,5 +1,8 @@
 // Image viewer model: what an image trigger holds, and the zoom/pan geometry of the viewer.
 
+import visualCss from '../../content/visual.css?raw';
+import { prefersReducedMotion } from '../../motion/preferences.ts';
+
 /** One image the viewer shows, read back from the page's `<picture>`. */
 export type LightboxImage = {
 	/** The `<img>` fallback. */
@@ -21,13 +24,89 @@ export type View = { scale: number; x: number; y: number };
 
 export const FIT: View = { scale: 1, x: 0, y: 0 };
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** A visual is drawn at this multiple of its viewBox, so a click zooms into crisp detail. */
+const SVG_SCALE = 3;
+/** Page tokens visual.css reads, resolved into the image: it can't see the page's theme. */
+const SVG_TOKENS = [
+	'--bg',
+	'--surface',
+	'--surface-2',
+	'--fg',
+	'--muted',
+	'--faint',
+	'--border',
+	'--accent',
+	'--viz-ok',
+	'--viz-bad',
+	'--viz-warn',
+	'--viz-info',
+	'--viz-1',
+	'--viz-2',
+	'--viz-3',
+	'--viz-4',
+	'--viz-5',
+	'--viz-6',
+	'--font-sans',
+	'--font-mono'
+];
+
+/**
+ * A case-study visual (`svg.vz`) as a standalone SVG image: its stylesheet and the page's resolved
+ * theme go inside, on a card-coloured backdrop with a margin around the drawing.
+ */
+function readZoomSvg(trigger: Element, svg: SVGSVGElement): LightboxImage | null {
+	const box = svg.viewBox.baseVal;
+	if (!box?.width || !box.height) return null;
+	const pad = box.width * 0.04;
+	const width = box.width + 2 * pad;
+	const height = box.height + 2 * pad;
+	const theme = getComputedStyle(svg);
+	const clone = svg.cloneNode(true) as SVGSVGElement;
+	clone.setAttribute('xmlns', SVG_NS);
+	clone.setAttribute('viewBox', `${box.x - pad} ${box.y - pad} ${width} ${height}`);
+	clone.setAttribute('width', String(width * SVG_SCALE));
+	clone.setAttribute('height', String(height * SVG_SCALE));
+	clone.setAttribute(
+		'style',
+		SVG_TOKENS.map((token) => `${token}:${theme.getPropertyValue(token)}`).join(';')
+	);
+	const style = document.createElementNS(SVG_NS, 'style');
+	style.textContent = visualCss;
+	const backdrop = document.createElementNS(SVG_NS, 'rect');
+	for (const [name, value] of Object.entries({ x: box.x - pad, y: box.y - pad, width, height })) {
+		backdrop.setAttribute(name, String(value));
+	}
+	backdrop.setAttribute('style', 'fill:var(--surface);stroke:none');
+	clone.prepend(style, backdrop);
+	// An image can't be paused: a still visual drops its travelling packets instead.
+	if (prefersReducedMotion())
+		for (const moving of clone.querySelectorAll('.packet')) moving.remove();
+	const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+	return {
+		src,
+		avif: null,
+		webp: null,
+		width: width * SVG_SCALE,
+		height: height * SVG_SCALE,
+		alt:
+			trigger.closest('figure')?.querySelector('figcaption')?.textContent?.trim() ||
+			(svg.getAttribute('aria-label') ?? ''),
+		placeholder: src
+	};
+}
+
 /**
  * Reads the image a `[data-zoom]` trigger wraps: a `<picture>` from the media pipeline (cover,
- * gallery, resolved body image) or a plain `<img>` (preview pane, unresolved body image).
+ * gallery, resolved body image), a plain `<img>` (preview pane, unresolved body image) or a
+ * case-study visual's `<svg>`.
  */
 export function readZoomImage(trigger: Element): LightboxImage | null {
 	const img = trigger.querySelector('img');
-	if (!img) return null;
+	if (!img) {
+		const svg = trigger.querySelector<SVGSVGElement>('svg.vz');
+		return svg ? readZoomSvg(trigger, svg) : null;
+	}
 	const width = Number(img.getAttribute('width')) || img.naturalWidth;
 	const height = Number(img.getAttribute('height')) || img.naturalHeight;
 	if (!width || !height) return null;

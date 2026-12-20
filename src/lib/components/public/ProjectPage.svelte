@@ -69,7 +69,7 @@
 			);
 			const index = entries.findIndex((entry) => entry.trigger === clicked);
 			if (index < 0) return;
-			const from = clickedImg?.getBoundingClientRect();
+			const from = (clickedImg ?? clicked.querySelector('svg'))?.getBoundingClientRect();
 			Viewer ??= (await load).default;
 			if (ticket !== latest) return;
 			viewer = {
@@ -253,8 +253,18 @@
 {/if}
 
 <style>
+	/* A `wide` visual spans the article, not the text column, wherever the article renders. */
+	.case-study {
+		container-type: inline-size;
+	}
+
+	.case-study :global(.prose .visual.wide) {
+		width: 100cqi;
+		margin-inline: calc((100% - 100cqi) / 2);
+	}
+
 	/* Body images (Markdown): the button only wraps the image, keeping its rounded edge. */
-	.case-study :global(.prose [data-zoom]) {
+	.case-study :global(.prose [data-zoom]:has(> img, > picture)) {
 		cursor: zoom-in;
 		display: inline-block;
 		max-width: 100%;

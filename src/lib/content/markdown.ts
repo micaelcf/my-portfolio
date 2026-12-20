@@ -27,6 +27,7 @@ import { unified } from 'unified';
 import { SKIP, visit } from 'unist-util-visit';
 import type { Locale } from '#lib/content/docs.ts';
 import remarkCallout, { type CalloutLabels } from '#lib/content/remark-callout.ts';
+import rehypeVisuals from '#lib/content/visuals.ts';
 
 type Labels = {
 	callouts: CalloutLabels;
@@ -112,6 +113,7 @@ function createProcessor(labels: Labels) {
 			.use(remarkCallout, { labels: labels.callouts })
 			.use(remarkRehype, { footnoteLabel: labels.footnotes, footnoteBackLabel: labels.back })
 			.use(rehypeSanitize, schema) // untrusted → safe; Shiki below runs on sanitized input
+			.use(rehypeVisuals) // ```diagram / ```chart → figures; sanitizes their SVG itself
 			.use(rehypeShikiFromHighlighter, highlighter, {
 				theme: 'tokens',
 				fallbackLanguage: 'text',

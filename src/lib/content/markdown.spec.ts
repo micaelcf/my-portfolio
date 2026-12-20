@@ -139,3 +139,87 @@ describe('renderMarkdown', () => {
 		expect(renderMarkdown(fixture, 'en')).toBe(expected);
 	});
 });
+
+const diagram = (svg: string, meta = '') =>
+	`\`\`\`diagram${meta ? ` ${meta}` : ''}\n${svg}\n\`\`\``;
+
+describe('visuals', () => {
+	it('a diagram keeps drawing markup only: no script, style, handler, link, foreign content or literal colour', () => {
+		const html = renderMarkdown(
+			diagram(
+				'<svg viewBox="0 0 100 50" onload="alert(1)" style="position:fixed" width="9999">' +
+					'<script>alert(2)</script><style>body{display:none}</style>' +
+					'<foreignObject><div>html</div></foreignObject>' +
+					'<a href="javascript:alert(3)"><rect x="1" y="1" width="10" height="10" fill="red" stroke="url(javascript:x)" class="accent fixed inset-0" onclick="alert(4)"/></a>' +
+					'<use href="https://evil.example/x.svg#a"/><image href="https://evil.example/x.png"/>' +
+					'<animate attributeName="href" to="javascript:alert(5)"/>' +
+					'<text x="5" y="5" class="mid">A &amp; B</text></svg>'
+			),
+			'en'
+		);
+
+		expect(html).toContain(
+			'<svg viewBox="0 0 100 50" class="vz" role="img" aria-label="Diagram"><rect x="1" y="1" width="10" height="10" class="accent"></rect><text x="5" y="5" class="mid">A &#x26; B</text></svg>'
+		);
+		expect(html).not.toMatch(/script|style|onload|onclick|foreignObject|href|animate|alert|red/i);
+	});
+
+	it('ids are prefixed per visual, so markers and gradients of two diagrams never collide', () => {
+		const svg =
+			'<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0"/></linearGradient></defs>' +
+			'<rect width="5" height="5" fill="url(#g)"/><path d="M0 0 L5 5" marker-end="url(#arrow-ok)"/>' +
+			'<path d="M0 5 L5 0" marker-end="url(#missing)"/></svg>';
+		const html = renderMarkdown(`${diagram(svg)}\n\n${diagram(svg)}`, 'en');
+
+		for (const n of [1, 2]) {
+			expect(html).toContain(`<linearGradient id="vz${n}-g">`);
+			expect(html).toContain(`fill="url(#vz${n}-g)"`);
+			expect(html).toContain(`<marker id="vz${n}-arrow-ok"`);
+			expect(html).toContain(`marker-end="url(#vz${n}-arrow-ok)"`);
+		}
+		expect(html.match(/<marker /g)).toHaveLength(2);
+		expect(html).toContain('marker-end="url(#missing)"');
+	});
+
+	it('figure: caption from the fence line, `wide` as a flag, the svg inside the viewer trigger', () => {
+		const html = renderMarkdown(
+			diagram('<svg viewBox="0 0 10 10"><title>Fan-out</title></svg>', 'wide Four lenders at once'),
+			'en'
+		);
+
+		expect(html).toBe(
+			'<figure class="visual wide"><button type="button" data-zoom aria-haspopup="dialog"><svg viewBox="0 0 10 10" class="vz" role="img" aria-label="Fan-out"><title>Fan-out</title></svg></button><figcaption>Four lenders at once</figcaption></figure>'
+		);
+	});
+
+	it('a block that cannot render stays visible as code', () => {
+		for (const md of [
+			diagram('<svg><rect width="1" height="1"/></svg>'), // no viewBox
+			diagram('<p>not svg</p>'),
+			'```chart\nLabel | not a number\n```',
+			'```chart\nLabel | 3 | pink\n```',
+			'```chart\ntitle: no rows\n```'
+		]) {
+			const html = renderMarkdown(md, 'en');
+			expect(html).toMatch(/^<pre/);
+			expect(html).not.toContain('<figure');
+		}
+	});
+
+	it('a chart draws one bar per row, scaled to the largest value or `max`', () => {
+		const html = renderMarkdown(
+			'```chart Lower is better\ntitle: p95 latency\nunit: ms\nmax: 1000\nBefore | 8,400\nAfter | 1.200 | accent\nCached | 0,5 | ok\n```',
+			'en'
+		);
+
+		expect(html).toContain('aria-label="p95 latency"');
+		expect(html).toContain('<figcaption>Lower is better</figcaption>');
+		const widths = [...html.matchAll(/<rect [^>]*width="([\d.]+)"[^>]*class="solid (\w+)"/g)];
+		expect(widths.map((m) => m[2])).toEqual(['muted', 'accent', 'ok']);
+		expect(Number(widths[0][1]) / Number(widths[1][1])).toBeCloseTo(7, 1);
+		expect(Number(widths[2][1])).toBe(2); // 0.5 of 8,400 is under the 2-unit floor
+		expect(html).toContain('8,400 ms');
+		expect(html).toContain('1.200 ms');
+		expect(html).toContain('0,5 ms');
+	});
+});
