@@ -53,4 +53,41 @@ describe('MarkdownField', () => {
 		expect(written.endsWith('```\n\nSegundo.')).toBe(true);
 		expect(value.en).toBe('Untouched');
 	});
+
+	it('swapping the heading level of an empty heading line keeps the next paragraph apart', async () => {
+		const value = $state({ en: 'Intro\n\n## \n\nParagraph', 'pt-BR': '' });
+		await render(MarkdownField, { props: { value, label: 'Body', path: 'body' } });
+
+		const en = page.getByLabelText('Body (EN)');
+		await userEvent.click(en);
+		(en.element() as HTMLTextAreaElement).setSelectionRange(10, 10);
+		await page.getByRole('button', { name: 'Subheading' }).click();
+
+		expect(value.en).toBe('Intro\n\n### \n\nParagraph');
+		await vi.waitFor(() => expect((en.element() as HTMLTextAreaElement).selectionStart).toBe(11));
+	});
+
+	it('a visual inserted before indented code keeps the indentation', async () => {
+		const value = $state({ en: 'Text\n\n    indented code', 'pt-BR': '' });
+		await render(MarkdownField, { props: { value, label: 'Body', path: 'body' } });
+
+		const en = page.getByLabelText('Body (EN)');
+		await userEvent.click(en);
+		(en.element() as HTMLTextAreaElement).setSelectionRange(6, 6);
+		await page.getByRole('button', { name: 'Visual' }).click();
+		await page.getByRole('button', { name: 'Bar chart' }).click();
+
+		expect(value.en.endsWith('```\n\n    indented code')).toBe(true);
+	});
+
+	it('Escape closes the Visual menu', async () => {
+		const value = $state({ en: '', 'pt-BR': '' });
+		await render(MarkdownField, { props: { value, label: 'Body', path: 'body' } });
+
+		await page.getByRole('button', { name: 'Visual' }).click();
+		await expect.element(page.getByRole('button', { name: 'Bar chart' })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(page.getByRole('button', { name: 'Bar chart' })).not.toBeInTheDocument();
+	});
 });

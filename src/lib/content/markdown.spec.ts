@@ -222,4 +222,15 @@ describe('visuals', () => {
 		expect(html).toContain('1.200 ms');
 		expect(html).toContain('0,5 ms');
 	});
+
+	it('a chart `max` above every row is the scale, so the bars shrink against it', () => {
+		const firstBar = (chart: string) =>
+			Number(/<rect [^>]*width="([\d.]+)"[^>]*class="solid/.exec(renderMarkdown(chart, 'en'))?.[1]);
+		const rows = 'A | 8,400\nB | 4,200\n```';
+
+		const fitted = firstBar(`\`\`\`chart\n${rows}`);
+		const scaled = firstBar(`\`\`\`chart\nmax: 16,800\n${rows}`);
+
+		expect(scaled).toBeCloseTo(fitted / 2, 1);
+	});
 });

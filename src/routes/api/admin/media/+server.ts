@@ -17,7 +17,7 @@ const IMAGE_TYPES: Record<string, true> = {
 	'image/gif': true
 };
 
-const STATUS_BY_CODE = { too_large: 413, not_pdf: 415, invalid_image: 415 } as const;
+const STATUS_BY_CODE = { too_large: 413, too_long: 413, not_pdf: 415, invalid_image: 415 } as const;
 
 /**
  * Multipart upload with one `file` field. Images become AVIF/WebP variants (animated ones,

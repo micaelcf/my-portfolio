@@ -18,7 +18,8 @@ const shared: Rule[] = [
 	{ name: 'em dash', pattern: /—/g },
 	{ name: 'spaced en dash used as a dash', pattern: / – /g },
 	{ name: 'bold-led bullet', pattern: /^[ \t]*(?:[-*]|\d+\.)[ \t]+\*\*[^*\n]+\*\*/gm },
-	{ name: 'emoji', pattern: /\p{Extended_Pictographic}/gu }
+	// Emoji_Presentation: ©, ® and ™ are pictographic too, but they are not emoji.
+	{ name: 'emoji', pattern: /\p{Emoji_Presentation}/gu }
 ];
 
 const en: Rule[] = [
@@ -81,27 +82,73 @@ const pt: Rule[] = [
 	}
 ];
 
-/** Blanks code so line numbers survive: fenced blocks (except visuals) and inline code. */
+const blank = (text: string) => text.replace(/[^\n]/g, ' ');
+
+/** In a visual's tag, only the published attribute values stay; the markup is blanked. */
+const tagText = (tag: string) =>
+	tag.replace(/(?<=\s(?:label|sub|aria-label|title)=")([^"]+)(?=")|[^\n]/g, (_, value?: string) =>
+		value === undefined ? ' ' : value
+	);
+
+/**
+ * Blanks code so line numbers survive: fenced blocks and inline code. In ```diagram and ```chart
+ * blocks the published text stays: the caption, text between tags and the label, sub, aria-label
+ * and title values.
+ */
 function prose(text: string): string {
 	return text
 		.replace(/^(```+)(\w*)[^\n]*\n[\s\S]*?^\1\s*$/gm, (block, _fence, lang: string) =>
-			lang === 'diagram' || lang === 'chart'
-				? block.replace(/<[^>]*>/g, (tag) => ' '.repeat(tag.length))
-				: block.replace(/[^\n]/g, ' ')
+			lang === 'diagram' || lang === 'chart' ? block.replace(/<[^>]*>/g, tagText) : blank(block)
 		)
-		.replace(/`[^`\n]+`/g, (code) => ' '.repeat(code.length));
+		.replace(/`[^`\n]+`/g, blank);
 }
 
-function lint(file: string): string[] {
-	const text = prose(readFileSync(file, 'utf8'));
-	const rules = [...shared, ...(basename(file).includes('.pt-BR.') ? pt : en)];
+/**
+ * A content `.ts` file holds both locales: its string literals are split into an EN text and a
+ * pt-BR text (a literal right after a `'pt-BR':` key), everything else is blanked.
+ */
+function metadataTexts(source: string): { en: string; pt: string } {
+	let en = '';
+	let pt = '';
+	let at = 0;
+	for (const match of source.matchAll(/(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+		const gap = blank(source.slice(at, match.index));
+		const isPt = /'pt-BR':\s*$/.test(source.slice(Math.max(0, match.index - 40), match.index));
+		const value = ` ${match[2]} `;
+		en += gap + (isPt ? blank(value) : value);
+		pt += gap + (isPt ? value : blank(value));
+		at = match.index + match[0].length;
+	}
+	return { en: en + blank(source.slice(at)), pt: pt + blank(source.slice(at)) };
+}
+
+function find(file: string, text: string, rules: Rule[]): string[] {
+	const lines = text.split('\n');
 	const found: string[] = [];
 	for (const { name, pattern } of rules) {
 		for (const match of text.matchAll(pattern)) {
 			const line = text.slice(0, match.index).split('\n').length;
-			const excerpt = text.split('\n')[line - 1].trim().slice(0, 100);
+			const excerpt = lines[line - 1].trim().slice(0, 100);
 			found.push(`${file}:${line}  ${name}: "${match[0].trim()}"  ${excerpt}`);
 		}
+	}
+	return found;
+}
+
+function lint(file: string): string[] {
+	const source = readFileSync(file, 'utf8');
+	let text: string;
+	const found: string[] = [];
+	if (file.endsWith('.ts')) {
+		const texts = metadataTexts(source);
+		found.push(
+			...find(file, texts.en, [...shared, ...en]),
+			...find(file, texts.pt, [...shared, ...pt])
+		);
+		text = `${texts.en}\n${texts.pt}`;
+	} else {
+		text = prose(source);
+		found.push(...find(file, text, [...shared, ...(basename(file).includes('.pt-BR.') ? pt : en)]));
 	}
 	const questions = text.match(/\b(?:Why|Por quê)\?\s+(?:Because|Porque)\b/gi)?.length ?? 0;
 	if (questions > 2) found.push(`${file}  self-asked question used ${questions} times (max 2)`);

@@ -51,9 +51,51 @@ const SVG_TOKENS = [
 	'--font-mono'
 ];
 
+/** The page's Latin font files (Portuguese included), which a zoomed visual embeds. */
+const ZOOM_FONTS = [
+	{ family: 'Geist', url: '/fonts/geist-latin-wght-normal.woff2' },
+	{ family: 'Geist Mono', url: '/fonts/geist-mono-latin-wght-normal.woff2' }
+];
+/** `@font-face` rules with the fonts inlined, once `primeZoomFonts` has read them. */
+let zoomFontCss = '';
+let zoomFontsLoading: Promise<void> | null = null;
+
+function woff2DataUrl(bytes: Uint8Array): string {
+	let binary = '';
+	// In chunks: spreading a whole font into fromCharCode overflows the argument limit.
+	for (let at = 0; at < bytes.length; at += 0x8000) {
+		binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+	}
+	return `data:font/woff2;base64,${btoa(binary)}`;
+}
+
 /**
- * A case-study visual (`svg.vz`) as a standalone SVG image: its stylesheet and the page's resolved
- * theme go inside, on a card-coloured backdrop with a margin around the drawing.
+ * Reads the page fonts (already in the HTTP cache) once, so a zoomed visual draws in Geist: an SVG
+ * shown as an `<img>` can't load external fonts, and a fallback font changes every text width. A
+ * failure leaves the fallback in place and allows a later retry.
+ */
+export function primeZoomFonts(): Promise<void> {
+	zoomFontsLoading ??= Promise.all(
+		ZOOM_FONTS.map(async ({ family, url }) => {
+			const response = await fetch(url);
+			if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+			const src = woff2DataUrl(new Uint8Array(await response.arrayBuffer()));
+			return `@font-face{font-family:'${family}';font-weight:100 900;src:url(${src}) format('woff2')}`;
+		})
+	)
+		.then((rules) => {
+			zoomFontCss = rules.join('');
+		})
+		.catch(() => {
+			zoomFontsLoading = null;
+		});
+	return zoomFontsLoading;
+}
+
+/**
+ * A case-study visual (`svg.vz`) as a standalone SVG image: its stylesheet, the page's fonts (once
+ * `primeZoomFonts` has read them) and the page's resolved theme go inside, on a card-coloured
+ * backdrop with a margin around the drawing.
  */
 function readZoomSvg(trigger: Element, svg: SVGSVGElement): LightboxImage | null {
 	const box = svg.viewBox.baseVal;
@@ -72,7 +114,7 @@ function readZoomSvg(trigger: Element, svg: SVGSVGElement): LightboxImage | null
 		SVG_TOKENS.map((token) => `${token}:${theme.getPropertyValue(token)}`).join(';')
 	);
 	const style = document.createElementNS(SVG_NS, 'style');
-	style.textContent = visualCss;
+	style.textContent = zoomFontCss + visualCss;
 	const backdrop = document.createElementNS(SVG_NS, 'rect');
 	for (const [name, value] of Object.entries({ x: box.x - pad, y: box.y - pad, width, height })) {
 		backdrop.setAttribute(name, String(value));

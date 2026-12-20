@@ -17,18 +17,24 @@ const created = v.object({ assetId: v.string() });
 const failure = v.object({ message: v.string() });
 
 /** EN message for a rejected upload, from the status and the `error(...)` message of the route. */
-function rejection(status: number, code: string | undefined, name: string): string {
+function rejection(status: number, code: string | undefined, file: File): string {
+	const name = file.name;
 	switch (status) {
 		case 400:
 			return 'No file was sent.';
 		case 401:
 			return 'Your session has expired. Sign in again.';
 		case 413:
+			if (code === 'too_long') {
+				return `“${name}” has too many frames. Record a shorter or smaller clip (about 8 s at 1280 px).`;
+			}
 			return `“${name}” is too large; the limit is ${LIMIT_MB} MB.`;
 		case 415:
 			if (code === 'not_pdf') return `“${name}” is not a valid PDF.`;
 			if (code === 'invalid_image') {
-				return `“${name}” could not be decoded as an image. Export it as JPEG and try again.`;
+				return file.type === 'image/gif'
+					? `“${name}” could not be decoded as a GIF. Export it again from the recorder and retry.`
+					: `“${name}” could not be decoded as an image. Export it as JPEG and try again.`;
 			}
 			return UNSUPPORTED;
 		default:
@@ -37,14 +43,34 @@ function rejection(status: number, code: string | undefined, name: string): stri
 }
 
 /**
- * Client side of `POST /api/admin/media`: images go through `downscale` first; PDFs and GIFs are
- * sent as they are (a canvas would keep one frame of a GIF). Anything over `MAX_FILE_BYTES` is
- * refused here, before any request is made. Never rejects: every failure, a dropped connection
- * included, comes back as `{ ok: false, message }`.
+ * True for an animated WebP: a RIFF/WEBP file whose extended header (`VP8X`) has the animation
+ * flag. Only the first 21 bytes are read.
+ */
+export async function isAnimatedWebp(file: Blob): Promise<boolean> {
+	const head = new Uint8Array(await file.slice(0, 21).arrayBuffer());
+	const tag = (at: number) => String.fromCharCode(...head.subarray(at, at + 4));
+	return (
+		head.length === 21 &&
+		tag(0) === 'RIFF' &&
+		tag(8) === 'WEBP' &&
+		tag(12) === 'VP8X' &&
+		(head[20] & 0x02) !== 0
+	);
+}
+
+/**
+ * Client side of `POST /api/admin/media`: images go through `downscale` first; PDFs, GIFs and
+ * animated WebPs are sent as they are (a canvas would keep one frame of an animation). Anything
+ * over `MAX_FILE_BYTES` is refused here, before any request is made. Never rejects: every
+ * failure, a dropped connection included, comes back as `{ ok: false, message }`.
  */
 export async function uploadMedia(file: File): Promise<UploadResult> {
 	let body: Blob;
-	if (file.type === 'application/pdf' || file.type === 'image/gif') {
+	const asIs =
+		file.type === 'application/pdf' ||
+		file.type === 'image/gif' ||
+		(file.type === 'image/webp' && (await isAnimatedWebp(file)));
+	if (asIs) {
 		body = file;
 	} else if (DOWNSCALE_TYPES.includes(file.type)) {
 		try {
@@ -83,11 +109,7 @@ export async function uploadMedia(file: File): Promise<UploadResult> {
 		const parsed = v.safeParse(failure, await response.json().catch(() => null));
 		return {
 			ok: false,
-			message: rejection(
-				response.status,
-				parsed.success ? parsed.output.message : undefined,
-				file.name
-			)
+			message: rejection(response.status, parsed.success ? parsed.output.message : undefined, file)
 		};
 	} catch {
 		return {

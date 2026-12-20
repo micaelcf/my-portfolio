@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '#lib/content/visual.css';
+	import { primeZoomFonts } from '#lib/components/ui/lightbox.ts';
 	import { reducedMotionQuery } from '#lib/motion/preferences.ts';
 
 	let { html, class: className }: { html: string; class?: string } = $props();
@@ -12,6 +13,8 @@
 			if (reducedMotionQuery.current) svg.pauseAnimations();
 			else svg.unpauseAnimations();
 		}
+		// A visual opens in the viewer as an image, which needs the fonts inlined.
+		if (svgs.length > 0) void primeZoomFonts();
 	}
 </script>
 

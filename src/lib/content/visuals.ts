@@ -301,7 +301,7 @@ export function chartSvg(source: string): string | null {
 			const key = setting[1].toLowerCase();
 			if (key === 'title') title = setting[2];
 			else if (key === 'unit') unit = setting[2];
-			else max = Number(setting[2]);
+			else max = parseValue(setting[2]);
 			continue;
 		}
 		const [label, shown, color = 'muted', ...rest] = line.split('|').map((cell) => cell.trim());

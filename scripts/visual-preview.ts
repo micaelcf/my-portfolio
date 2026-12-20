@@ -8,6 +8,7 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { renderMarkdown } from '#lib/content/markdown.ts';
 
 const file = process.argv[2];
@@ -25,6 +26,13 @@ const blocks = [...markdown.matchAll(/^```(?:diagram|chart)[^\n]*\n[\s\S]*?^```\
 	(m) => m[0]
 );
 const failed = blocks.filter((block) => !renderMarkdown(block, locale).startsWith('<figure'));
+
+// The light pane is a second copy: its ids and the references to them get their own prefix, or
+// its markers, gradients and footnote links would point into the dark pane.
+const lightHtml = html.replace(
+	/\b(id="|url\(#|href="#)([^")]+)/g,
+	(_, before: string, id: string) => `${before}light-${id}`
+);
 
 // Theme tokens: the `[data-theme]` blocks of the site stylesheet, so the page matches the site.
 const siteCss = readFileSync('src/routes/layout.css', 'utf8');
@@ -49,14 +57,14 @@ a { color: var(--accent); }
 ${visualCss}
 </style></head><body>
 <main data-theme="dark">${html}</main>
-<main data-theme="light">${html}</main>
+<main data-theme="light">${lightHtml}</main>
 </body></html>`;
 
 mkdirSync('.data/visual-preview', { recursive: true });
 const out = resolve('.data/visual-preview', basename(file).replace(/\.md$/, '.html'));
 writeFileSync(out, page);
 console.log(
-	`visual-preview: ${blocks.length - failed.length}/${blocks.length} visuals rendered → file:///${out.replaceAll('\\', '/')}`
+	`visual-preview: ${blocks.length - failed.length}/${blocks.length} visuals rendered → ${pathToFileURL(out).href}`
 );
 for (const block of failed) console.log(`  did not render, shows as code: ${block.split('\n')[0]}`);
 if (failed.length > 0) process.exitCode = 1;

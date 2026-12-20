@@ -187,11 +187,17 @@ describe('ingestImage', () => {
 			expect([asset.width, asset.height]).toEqual([800, 450]);
 			const blobs = await blobsOf(assetId);
 			expect(new Set(blobs.map((b) => b.format))).toEqual(new Set(['webp']));
-			for (const blob of blobs) {
-				const out = await sharp(blob.bytes, { animated: true }).metadata();
-				expect(out.pages).toBe(3);
-				expect(out.pageHeight).toBe(out.width === 640 ? 360 : 450);
-			}
+			// 1280 and 1920 would enlarge the 800 px source: they collapse onto the 800 px variant.
+			const frames = await Promise.all(
+				blobs.map(async (blob) => {
+					const out = await sharp(blob.bytes, { animated: true }).metadata();
+					return [out.width, out.pageHeight, out.pages] as const;
+				})
+			);
+			expect(frames.sort((a, b) => a[0] - b[0])).toEqual([
+				[640, 360, 3],
+				[800, 450, 3]
+			]);
 		}
 	);
 });

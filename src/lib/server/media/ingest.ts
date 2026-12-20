@@ -40,7 +40,8 @@ const ENCODINGS = [
 	}
 ] as const;
 
-export type MediaErrorCode = 'too_large' | 'not_pdf' | 'invalid_image';
+/** `too_long`: an animation with more frames × pixels than `ANIMATED_PIXEL_LIMIT`. */
+export type MediaErrorCode = 'too_large' | 'too_long' | 'not_pdf' | 'invalid_image';
 
 /** Rejected input. The upload route maps the code to a 4xx status. */
 export class MediaError extends Error {
@@ -133,8 +134,12 @@ async function store(asset: AssetInput, blobs: BlobInput[]): Promise<Ingested> {
 	});
 }
 
-/** Pixels across all frames an animated image may decode to (a still image gets 50 M). */
-const ANIMATED_PIXEL_LIMIT = 200_000_000;
+/**
+ * Pixels across all frames an animated image may decode to (a still image gets 50 M): an 8 s,
+ * 1280×800 screen recording at 10 fps is about 80 M. Decoded RGBA is 4 bytes a pixel, and the
+ * function has room for a few hundred MB, not more.
+ */
+const ANIMATED_PIXEL_LIMIT = 100_000_000;
 
 /**
  * Decodes once, then encodes AVIF + WebP at each of `IMAGE_WIDTHS`, each within
@@ -150,18 +155,29 @@ export async function ingestImage(bytes: Uint8Array, originalName: string): Prom
 	let width: number;
 	let height: number;
 	try {
-		const pages = (await sharp(bytes, { failOn: 'warning' }).metadata()).pages ?? 1;
+		const probe = await sharp(bytes, { failOn: 'warning' }).metadata();
+		const pages = probe.pages ?? 1;
 		const animated = pages > 1;
+		// Refused before decoding every frame, with its own code: "export a smaller JPEG" is no
+		// answer for a recording.
+		if (
+			animated &&
+			probe.width * (probe.pageHeight ?? probe.height) * pages > ANIMATED_PIXEL_LIMIT
+		) {
+			throw new MediaError('too_long');
+		}
+		// Animated formats carry no EXIF orientation, so their frames are never rotated.
 		const base = sharp(bytes, {
-			autoOrient: true,
+			autoOrient: !animated,
 			failOn: 'warning',
 			animated,
 			limitInputPixels: animated ? ANIMATED_PIXEL_LIMIT : 50_000_000
 		});
 		const meta = await base.metadata();
-		({ width, height } = meta.autoOrient);
-		// An animated image stacks its frames: its height is one frame's.
-		if (animated) height = meta.pageHeight ?? height / pages;
+		// An animated image stacks its frames: its size is one frame's.
+		({ width, height } = animated
+			? { width: meta.width, height: meta.pageHeight ?? meta.height / pages }
+			: meta.autoOrient);
 		const encodings = animated ? ENCODINGS.filter((e) => e.format === 'webp') : ENCODINGS;
 		blobs = [];
 		for (const w of IMAGE_WIDTHS) {

@@ -52,7 +52,8 @@ function colours(props: Properties): string[] {
 const textWidth = (value: string, size = 14) => value.length * size * 0.52;
 
 function icon(name: string, x: number, y: number, size: number, classes: string[]): Element {
-	const paths = VISUAL_ICONS[name];
+	// Own keys only: `constructor` or `toString` must draw the unknown-icon square, not throw.
+	const paths = Object.hasOwn(VISUAL_ICONS, name) ? VISUAL_ICONS[name] : undefined;
 	if (!paths) {
 		// Visible, so the author spots the typo in the preview.
 		return el('rect', { x, y, width: size, height: size, rx: 4, className: ['ghost', 'bad'] });

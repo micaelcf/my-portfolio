@@ -52,7 +52,53 @@
 	const areas: Partial<Record<Locale, HTMLTextAreaElement>> = {};
 	const focused: Partial<Record<Locale, boolean>> = {};
 
-	const words = $derived(value[active].split(/\s+/).filter(Boolean).length);
+	/** Reading words only: diagram and chart blocks are markup, and a reader looks at them instead. */
+	const words = $derived(
+		value[active]
+			.replace(/^```(?:diagram|chart)[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '')
+			.split(/\s+/)
+			.filter(Boolean).length
+	);
+
+	/** Arrow keys, Home and End move focus across the buttons of a tablist or toolbar. */
+	function arrowFocus(event: KeyboardEvent) {
+		const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+		if (!keys.includes(event.key) || !(event.currentTarget instanceof HTMLElement)) return;
+		const buttons = [
+			...event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button:not(:disabled)')
+		];
+		const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+		if (current < 0) return;
+		event.preventDefault();
+		const next =
+			event.key === 'Home'
+				? 0
+				: event.key === 'End'
+					? buttons.length - 1
+					: (current + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+		buttons[next].focus();
+		if (buttons[next].role === 'tab') buttons[next].click();
+	}
+
+	/** The Visual menu closes on Escape and on a click anywhere outside the toolbar. */
+	function visualsMenu(toolbar: HTMLElement) {
+		const close = (event: Event) => {
+			if (!visualsOpen) return;
+			if (
+				event instanceof KeyboardEvent
+					? event.key === 'Escape'
+					: !toolbar.contains(event.target as Node)
+			) {
+				visualsOpen = false;
+			}
+		};
+		document.addEventListener('pointerdown', close);
+		document.addEventListener('keydown', close);
+		return () => {
+			document.removeEventListener('pointerdown', close);
+			document.removeEventListener('keydown', close);
+		};
+	}
 
 	function selection(locale: Locale): [number, number] {
 		const area = areas[locale];
@@ -76,15 +122,17 @@
 		void select(locale, start + before.length, start + before.length + inner.length);
 	}
 
-	/** Starts the line the cursor is on with `prefix` (a heading marker). */
+	/** Starts the line the cursor is on with `prefix`, replacing a heading marker already there. */
 	function prefixLine(prefix: string) {
 		const locale = active;
 		const text = value[locale];
 		const [start] = selection(locale);
 		const lineStart = text.lastIndexOf('\n', start - 1) + 1;
-		const line = text.slice(lineStart).replace(/^#{1,6}\s+/, '');
-		value[locale] = text.slice(0, lineStart) + prefix + line;
-		const cursor = lineStart + prefix.length + (start - lineStart);
+		// Spaces and tabs only: `\s` would eat the line break into the next paragraph.
+		const marker = /^#{1,6}[ \t]+/.exec(text.slice(lineStart))?.[0] ?? '';
+		value[locale] = text.slice(0, lineStart) + prefix + text.slice(lineStart + marker.length);
+		const column = Math.max(0, start - lineStart - marker.length);
+		const cursor = lineStart + prefix.length + column;
 		void select(locale, cursor, cursor);
 	}
 
@@ -92,8 +140,9 @@
 	function insertBlock(block: string, locale: Locale = active) {
 		const text = value[locale];
 		const [, at] = selection(locale);
-		const head = text.slice(0, at).trimEnd();
-		const tail = text.slice(at).trimStart();
+		// Only blank lines go: the next line's indentation (code, a nested list) is content.
+		const head = text.slice(0, at).replace(/\n+$/, '');
+		const tail = text.slice(at).replace(/^\n+/, '');
 		const lead = head === '' ? '' : `${head}\n\n`;
 		value[locale] = `${lead}${block}\n${tail === '' ? '' : `\n${tail}`}`;
 		const cursor = lead.length + block.length;
@@ -160,8 +209,10 @@
 		{:else}
 			<div
 				role="tablist"
+				tabindex="-1"
 				aria-label={`${label} language`}
 				class="inline-flex rounded-lg border border-border p-0.5"
+				onkeydown={arrowFocus}
 			>
 				{#each LOCALES as { locale, short } (locale)}
 					<button
@@ -170,6 +221,7 @@
 						id={`tab-${path}-${locale}`}
 						aria-selected={active === locale}
 						aria-controls={`panel-${path}-${locale}`}
+						tabindex={active === locale ? 0 : -1}
 						class={[
 							'h-7 rounded-md px-3 font-mono text-xs transition-colors',
 							active === locale ? 'bg-surface-2 text-fg' : 'text-muted hover:text-fg'
@@ -208,8 +260,11 @@
 
 	<div
 		role="toolbar"
+		tabindex="-1"
 		aria-label={`Format ${label} (${SHORT[active]})`}
 		class="relative flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1"
+		onkeydown={arrowFocus}
+		{@attach visualsMenu}
 	>
 		<Button
 			variant="ghost"
@@ -268,23 +323,22 @@
 			onclick={() => (visualsOpen = !visualsOpen)}
 			><ChartIcon aria-hidden="true" /><span>Visual</span></Button
 		>
-		{#if visualsOpen}
-			<ul
-				id={`visuals-${path}`}
-				class="absolute top-full left-0 z-20 mt-1 grid min-w-48 gap-0.5 rounded-lg border border-border bg-surface p-1 shadow-lg"
-				aria-label="Insert a visual"
-			>
-				{#each VISUAL_TEMPLATES as template (template.id)}
-					<li>
-						<button
-							type="button"
-							class="w-full rounded-md px-3 py-1.5 text-left text-sm text-fg hover:bg-surface-2"
-							onclick={() => insertVisual(template.text)}>{template.label}</button
-						>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<ul
+			id={`visuals-${path}`}
+			hidden={!visualsOpen}
+			class="absolute top-full left-0 z-20 mt-1 grid min-w-48 gap-0.5 rounded-lg border border-border bg-surface p-1 shadow-lg"
+			aria-label="Insert a visual"
+		>
+			{#each VISUAL_TEMPLATES as template (template.id)}
+				<li>
+					<button
+						type="button"
+						class="w-full rounded-md px-3 py-1.5 text-left text-sm text-fg hover:bg-surface-2"
+						onclick={() => insertVisual(template.text)}>{template.label}</button
+					>
+				</li>
+			{/each}
+		</ul>
 	</div>
 
 	<div class={['grid gap-3', sideBySide && 'md:grid-cols-2']}>
