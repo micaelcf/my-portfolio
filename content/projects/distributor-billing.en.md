@@ -1,4 +1,4 @@
-Some of our MSP partners wanted to stop being only customers. They wanted to resell our DNS security product under their own brand, to their own clients, at their own prices, and the platform basically had no idea what a reseller was. Accounts were flat, the partner field was only a label, and billing knew a single unit. So anything beyond a normal MSP account turned into manual work through our support team.
+Distributor billing turned EdgeDNS, Starti's DNS-security SaaS for MSPs, into a reseller channel. Some MSP partners wanted to resell it under their own brand, to their own clients, at their own prices, and the platform basically had no idea what a reseller was: accounts were flat, billing knew a single unit, and anything beyond a normal MSP account turned into manual work through our support team. I added distributor accounts with two-level invoices, and every billing mode walks its price tiers through the engine that already billed production. v1 shipped 37 days after the first commit, against an estimate of 8 to 12 weeks with three developers, and the billing screens have had zero support tickets since launch.
 
 Why was a reseller so hard to fit? Because it's a business sitting between us and its customers. We bill the distributor, the distributor bills its accounts, and each side can only see the money it owns. I owned this one end to end, from the discovery with our head of product to the data model, the billing engine, the API and all of the UI. I also got a few things wrong along the way, and fixing them is half of this story.
 
@@ -35,7 +35,7 @@ A distributor sells in different billing modes, and a hybrid distributor mixes t
 
 The RFC estimated 8 to 12 weeks with three developers. v1 shipped on May 21, 37 days after the first commit.
 
-## Two levels of invoices
+## Two-level invoices for a reseller channel
 
 We send a distributor one consolidated invoice per period, with one group for its own usage and one group for each mode it resells. The distributor then sends each of its accounts an individual invoice, in that account's own mode, at the prices it set.
 
@@ -137,9 +137,11 @@ Synchronous shared cache | 55,500 | bad
 
 In a handler simulation, the in-process counter added about 0.1 µs to each request and the synchronous one about 20 µs. Against a production p95 of 150 µs, that's 0.07% and 13%, when the bar was 5%. Our CTO looked at the numbers and chose neither. We already collected usage every night for billing, so the nightly batch got one more job, flagging the clients over their limit, and the resolver didn't need a single change. I liked my counter, and the CTO was right anyway, since a limit checked once a day is enough for a product billed once a month.
 
-## Closed means frozen
+## A cascading close that freezes every invoice
 
 Real use found one more bug, a bad one for a billing product: an invoice from months ago showed today's consumption, because the details page recomputed it from the current state on every read. Since June 3, closing a distributor cascades. Its consolidated invoice and the invoice of every active account close together in one transaction, any failure rolls the whole cascade back, and a closed invoice renders from frozen data forever.
+
+The next day I started rebuilding the whole close as a background job that finance can preview, cancel and resume, and the [async invoice close](/projects/async-invoice-close) tells that part.
 
 ## How I worked with the agent
 

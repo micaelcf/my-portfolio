@@ -11,6 +11,15 @@ export default {
 		'pt-BR':
 			'A clínica preenche um cadastro só, e o paciente vê as ofertas de 4 financeiras simuladas chegarem ao vivo, com cada financeira respondendo ou sendo cortada em até 10 segundos.'
 	},
+	metaTitle: {
+		en: 'CliniPay: multi-lender pre-approval · Micael Lima',
+		'pt-BR': 'CliniPay: pré-aprovação com várias financeiras · Micael Lima'
+	},
+	metaDescription: {
+		en: 'A clinic fills in one form, and the patient watches offers from 4 simulated lenders arrive live, with every lender answering or cut off within 10 seconds.',
+		'pt-BR':
+			'A clínica preenche um cadastro só, e o paciente vê as ofertas de 4 financeiras simuladas chegarem ao vivo, cada uma respondendo ou cortada em até 10 s.'
+	},
 	role: {
 		en: 'Solo project, built with a coding agent I directed: product and architecture decisions, code review, hand testing and CI',
 		'pt-BR':

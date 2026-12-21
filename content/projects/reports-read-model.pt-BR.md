@@ -1,8 +1,10 @@
-Até esse projeto, os clientes do nosso produto de segurança DNS tinham um jeito só de tirar os próprios dados de lá. A plataforma registra cada query DNS que os dispositivos deles fazem, e a página de relatórios oferecia uma exportação manual desses logs em CSV, então um gestor de TI que quisesse mostrar as ameaças bloqueadas do mês para um executivo tinha que exportar e montar tudo sozinho. A gente queria relatórios agendados em CSV e PDF, entregues por e-mail, começando com três: ameaças em tempo real, resumo executivo e atividade por usuário.
+Os relatórios agendados do EdgeDNS, o SaaS de segurança DNS da Starti para MSPs, leem de views materializadas no ClickHouse por granularidade de tempo, em vez do log bruto de queries DNS, e saem por e-mail em CSV e PDF. Três semanas depois, coloquei o design num teste de carga com 1,5 bilhão de linhas. Com cache quente, as categorias mais bloqueadas saíram 85× mais rápido da view do que do log bruto, 30 dias de tráfego diário de um cliente com 637 milhões de linhas voltaram em 13 ms em vez de 1,10 s, e o teste achou a única listagem que estourava a memória.
+
+Até esse projeto, os clientes do EdgeDNS tinham um jeito só de tirar os próprios dados de lá. A plataforma registra cada query DNS que os dispositivos deles fazem, e a página de relatórios oferecia uma exportação manual desses logs em CSV, então um gestor de TI que quisesse mostrar as ameaças bloqueadas do mês para um executivo tinha que exportar e montar tudo sozinho. A gente queria relatórios agendados em CSV e PDF, entregues por e-mail, começando com três: ameaças em tempo real, resumo executivo e atividade por usuário.
 
 Eu fui o driver, da sessão de discovery ao modelo de dados, à API de relatórios, ao pipeline de PDF e às telas de relatório. Um colega construiu o serviço de renderização que transforma uma página em PDF, e outro construiu a tabela com cursor compartilhada que as telas usam. A maior parte deste artigo é sobre o que aconteceu três semanas depois, quando eu coloquei o que tinha construído num teste de carga de 1,5 bilhão de linhas e achei uma query que até hoje não teve a correção em produção.
 
-## Views por granularidade, decididas no primeiro dia
+## Views materializadas por granularidade de tempo, decididas no primeiro dia
 
 O log bruto tem uma linha por query DNS, então um relatório que lê direto dele faz um trabalho proporcional ao tráfego do cliente. Ler só o bruto era a opção mais simples, mas qualquer rollup adicionado depois começaria sem histórico, e uma materialized view por relatório viraria uma bagunça para manter. Fui de famílias organizadas por granularidade: poucos rollups compartilhados por cliente e dia, mais um conjunto pequeno de dimensões limitadas, que várias métricas de relatório leem. A primeira versão teve três: segurança e bloqueios, tráfego, e atividade por usuário e por dispositivo, que são duas views.
 
@@ -31,7 +33,7 @@ Uma família continua pequena se nunca tiver domínio, nome consultado ou IP na 
 
 Eu também desenhei uma retenção em dois níveis, 90 dias para o log bruto e 18 meses para os agregados, e coloquei isso nas migrations. Três dias depois eu tirei os TTLs, porque a retenção naquele cluster é do time de ops, que apaga linhas na mão, no tempo deles. Uma view só enxerga os inserts feitos depois que ela existe, então cada família também ganhou um script de backfill, rodado uma vez no deploy a partir de um runbook.
 
-## Três semanas depois, eu perguntei o que a produção faria com isso
+## Um teste de carga com 1,5 bilhão de linhas, três semanas depois
 
 Em meados de julho as views já estavam rodando em dev e os PDFs renderizavam, e ninguém tinha medido nada daquilo em escala. Então eu montei um teste de carga no pior caso que eu conseguia defender: 1,5 bilhão de linhas em 30 dias, em quatro clientes reais de uma mesma conta, com os IDs reais de usuários e dispositivos e tráfego sintético. O maior cliente tinha 637 milhões de linhas nesses 30 dias, mais do que qualquer conta real pode mandar num mês.
 

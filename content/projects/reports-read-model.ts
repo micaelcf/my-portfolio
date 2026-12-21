@@ -8,9 +8,18 @@ export default {
 			'Modelo de leitura de relatórios: o que um teste de carga de 1,5 bilhão de linhas achou'
 	},
 	pitch: {
-		en: 'Scheduled CSV and PDF reports for DNS security customers, read from pre-aggregated views that answered up to 85× faster than the raw log in a 1.5B-row load test.',
+		en: 'Scheduled CSV and PDF reports for EdgeDNS customers, read from pre-aggregated views that answered up to 85× faster than the raw log in a 1.5B-row load test.',
 		'pt-BR':
-			'Relatórios agendados em CSV e PDF para clientes de segurança DNS, lidos de views pré-agregadas que responderam até 85× mais rápido que o log bruto num teste de carga de 1,5 bilhão de linhas.'
+			'Relatórios agendados em CSV e PDF para clientes do EdgeDNS, lidos de views pré-agregadas que responderam até 85× mais rápido que o log bruto num teste de carga de 1,5 bilhão de linhas.'
+	},
+	metaTitle: {
+		en: 'EdgeDNS reports: a 1.5B-row load test · Micael Lima',
+		'pt-BR': 'Relatórios e um teste com 1,5 bilhão de linhas · Micael Lima'
+	},
+	metaDescription: {
+		en: 'Scheduled CSV and PDF reports for EdgeDNS customers, read from pre-aggregated views up to 85× faster than the raw log in a 1.5B-row load test.',
+		'pt-BR':
+			'Relatórios agendados em CSV e PDF para clientes do EdgeDNS, lidos de views pré-agregadas até 85× mais rápidas que o log bruto com 1,5 bilhão de linhas.'
 	},
 	role: {
 		en: 'Driver: discovery, read model, load test, report API, PDF pipeline and report UI (teammates built the PDF render service and the shared cursor table)',
@@ -67,8 +76,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian DNS-security SaaS for MSPs',
-		'pt-BR': 'Uma SaaS brasileira de segurança DNS para MSPs'
+		en: 'EdgeDNS by Starti',
+		'pt-BR': 'EdgeDNS, da Starti'
 	},
 	experience: 'starti',
 	featured: true,

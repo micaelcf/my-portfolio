@@ -3,13 +3,22 @@ import type { ProjectContent } from '../types.ts';
 export default {
 	slug: 'code-review-pipeline',
 	title: {
-		en: 'Code review pipeline: 11 stages, 6 verticals, findings worth reading',
+		en: 'Code review pipeline: 11 steps, 6 verticals, findings worth reading',
 		'pt-BR': 'Pipeline de code review: 11 etapas, 6 verticais e achados que valem a leitura'
 	},
 	pitch: {
-		en: 'An AI review pipeline that hands teammates only the findings that are real and worth their time, and caught report endpoints that ignored per-client access before they merged.',
+		en: 'An AI review pipeline that hands teammates only the findings that are real and worth their time, and caught EdgeDNS report endpoints that ignored per-client access before they merged.',
 		'pt-BR':
-			'Um pipeline de review com IA que entrega aos colegas só os achados reais e que valem o tempo deles, e barrou antes do merge endpoints de relatório que ignoravam o acesso por cliente.'
+			'Um pipeline de review com IA que entrega aos colegas só os achados reais e que valem o tempo deles, e barrou antes do merge endpoints de relatório do EdgeDNS que ignoravam o acesso por cliente.'
+	},
+	metaTitle: {
+		en: 'AI code review: 11 steps, 6 verticals · Micael Lima',
+		'pt-BR': 'Code review com IA: 11 etapas, 6 verticais · Micael Lima'
+	},
+	metaDescription: {
+		en: 'An AI code review pipeline that hands teammates only the real findings, and caught EdgeDNS report endpoints ignoring per-client access before merge.',
+		'pt-BR':
+			'Pipeline de code review com IA que entrega ao time só os achados reais e barrou endpoints de relatório do EdgeDNS que ignoravam o acesso por cliente.'
 	},
 	role: {
 		en: 'Own initiative, later picked up by teammates: requirements, pipeline design, the review runs and what gets posted',
@@ -61,16 +70,13 @@ export default {
 	],
 	visibility: 'confidential',
 	links: { live: null, repo: null },
-	anonymizedCompany: {
-		en: 'A Brazilian IT-security group with several products',
-		'pt-BR': 'Um grupo brasileiro de segurança de TI com vários produtos'
-	},
+	anonymizedCompany: null,
 	experience: 'starti',
 	featured: true,
 	cover: {
 		file: 'covers/code-review-pipeline.png',
 		alt: {
-			en: 'A funnel of 11 stages in 6 phases narrowing down, fed by 6 parallel verticals, over a confidence by severity grid',
+			en: 'A funnel of 11 steps in 6 phases narrowing down, fed by 6 parallel verticals, over a confidence by severity grid',
 			'pt-BR':
 				'Um funil de 11 etapas em 6 fases que vai se estreitando, alimentado por 6 verticais em paralelo, sobre uma grade de confiança por severidade'
 		}

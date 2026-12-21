@@ -1,4 +1,4 @@
-Alguns parceiros MSP queriam deixar de ser só clientes. Queriam revender nosso produto de segurança DNS com a marca deles, para os clientes deles, pelo preço que eles definissem, e a plataforma basicamente não fazia ideia do que era um revendedor. As contas eram planas, o campo de parceiro era só um rótulo e o billing conhecia uma única unidade. Então tudo que fugia de uma conta MSP normal virava trabalho manual passando pelo nosso suporte.
+O billing de distribuidores transformou o EdgeDNS, o SaaS de segurança DNS da Starti para MSPs, num canal de revenda. Alguns parceiros MSP queriam revender o produto com marca e preço próprios, e a plataforma não sabia o que era revendedor: as contas eram planas, o billing conhecia uma única unidade e o resto virava trabalho manual no suporte. Criei as contas de distribuidor com faturas em dois níveis, e cada modo de cobrança percorre as faixas de preço no motor que já faturava. A v1 saiu 37 dias depois do primeiro commit, contra uma estimativa de 8 a 12 semanas com três devs, e as telas de billing seguem com zero tickets de suporte desde o lançamento.
 
 Por que um revendedor era tão difícil de encaixar? Porque ele é uma empresa no meio do caminho entre a gente e os clientes dele. A gente cobra o distribuidor, o distribuidor cobra as contas dele, e cada lado só pode enxergar o dinheiro que é seu. Assumi essa feature de ponta a ponta, do discovery com o nosso head de produto até o modelo de dados, o motor de billing, a API e toda a UI. Também errei algumas coisas no caminho, e consertar essas coisas é metade desta história.
 
@@ -35,7 +35,7 @@ Um distribuidor vende em modos de cobrança diferentes, e um distribuidor híbri
 
 O RFC estimava de 8 a 12 semanas com três devs. A v1 saiu em 21 de maio, 37 dias depois do primeiro commit.
 
-## Faturas em dois níveis
+## Faturas em dois níveis para um canal de revenda
 
 A gente manda para o distribuidor uma fatura consolidada por período, com um grupo para o uso próprio dele e um grupo para cada modo que ele revende. O distribuidor, por sua vez, manda para cada conta dele uma fatura individual, no modo daquela conta, pelo preço que ele definiu.
 
@@ -137,9 +137,11 @@ Cache compartilhado síncrono | 55.500 | bad
 
 Numa simulação do handler, o contador no processo acrescentava cerca de 0,1 µs a cada requisição e o síncrono cerca de 20 µs. Contra um p95 de produção de 150 µs, isso dá 0,07% e 13%, sendo que o limite aceitável era 5%. O nosso CTO olhou os números e não escolheu nenhum dos dois. A gente já coletava o uso toda noite para o billing, então o batch noturno ganhou mais uma tarefa, marcar os clientes acima do limite, e o resolver não precisou de nenhuma mudança. Eu gostava do meu contador, e mesmo assim o CTO estava certo, já que um limite verificado uma vez por dia basta para um produto cobrado uma vez por mês.
 
-## Fechado é congelado
+## Um fechamento em cascata que congela cada fatura
 
 O uso real achou mais um bug, e dos ruins para um produto de billing: uma fatura de meses atrás mostrava o consumo de hoje, porque a página de detalhes recalculava tudo a partir do estado atual em toda leitura. Desde 3 de junho, fechar um distribuidor fecha em cascata. A fatura consolidada e a fatura de cada conta ativa fecham juntas numa transação só, qualquer falha desfaz a cascata inteira, e uma fatura fechada é montada a partir de dados congelados para sempre.
+
+No dia seguinte comecei a refazer o fechamento inteiro como um job em segundo plano que o financeiro pode ver antes, cancelar e retomar, e o [fechamento de faturas assíncrono](/pt/projects/async-invoice-close) conta essa parte.
 
 ## Como eu trabalhei com o agente
 

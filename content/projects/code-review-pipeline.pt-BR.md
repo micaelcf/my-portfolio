@@ -1,6 +1,8 @@
+Criei um pipeline de code review com IA para os produtos da Starti, entre eles o EdgeDNS e a Vituax, que entrega ao time só os achados que importam. Ele roda 11 etapas em seis fases: seis agentes leem o merge request em paralelo, um por vertical (corretude, segurança, design, convenções, aderência à issue do Jira e legibilidade), e um filtro só mantém um achado quando a confiança passa da barra da severidade dele, de 50 para um blocker a 85 para um nitpick. Em oito runs medidos ele manteve 67 dos 202 achados levantados, e num merge request de 254 arquivos barrou endpoints de relatório que deixavam um usuário restrito a poucos clientes ler os relatórios de todos.
+
 Um merge request que revisei em julho mexia em 254 arquivos, contando o código gerado. Lá no meio, um conjunto de endpoints de relatório ignorava quais clientes o usuário podia ver, então um usuário restrito a poucos clientes conseguia ler os relatórios de todos os clientes da conta. Um humano cansado passa batido por isso num diff desse tamanho, e uma leitura ingênua por IA até encontra, só que enterrado no meio de um monte de comentário que ninguém quer ler.
 
-Eu reviso merge requests de vários colegas em três produtos da empresa: o SaaS de segurança DNS, um produto de segurança de rede e a cloud white label. Ninguém me pediu um pipeline de review. Comecei por conta própria em maio de 2026, já rodei mais de 130 reviews com ele desde então (contando os re-reviews), e em julho mostrei para o time, que passou a usar também. Esta é principalmente a história da v4, a versão em que parei de pedir para uma nota só responder duas perguntas.
+Eu reviso merge requests de vários colegas em três produtos da Starti: o EdgeDNS, um produto de segurança de rede e a Vituax. Ninguém me pediu um pipeline de review. Comecei por conta própria em maio de 2026, já rodei mais de 130 reviews com ele desde então (contando os re-reviews), e em julho mostrei para o time, que passou a usar também. Esta é principalmente a história da v4, a versão em que parei de pedir para uma nota só responder duas perguntas.
 
 ## Uma nota fazendo dois trabalhos
 
@@ -8,13 +10,15 @@ Até a v3, o pipeline tinha cinco agentes divididos por onde eles olhavam: as co
 
 Esse número único respondia duas perguntas: o achado é real, e ele importa? A própria rubrica dava 50 para um achado real mas pequeno, então uma correção de legibilidade certa morria no corte junto com os falsos positivos. Segurança ficava fora do escopo a não ser que as regras do repo pedissem, ninguém olhava a issue do Jira, e a busca de bugs tinha ordem de ficar só no diff. O diff sozinho não diz se uma rota nova pula uma checagem de autorização que todas as rotas irmãs fazem. E ainda gravava os arquivos temporários em `/tmp`, que a minha máquina Windows não tem.
 
-## Dez requisitos, depois uma reescrita
+## Dez requisitos, depois seis verticais
 
 Em 24 de julho sentei para resolver isso. Escrevi dez requisitos para a próxima versão, de checagens explícitas do que fazer e do que não fazer até o código exato a mudar, e o que eu mais queria: um colega tem que ficar feliz de receber cada comentário. Pedi para o agente auditar a v3 contra essa lista, a gente passou pelas lacunas uma por uma, e três dias depois a v4 estava rodando.
 
-A maior mudança está em como o trabalho é dividido. A v4 tem seis agentes, um por preocupação de engenharia em vez de um por fonte, e eles leem a mudança em paralelo. O agente que lia comentários de merge requests anteriores saiu, porque quase nunca achava nada.
+A maior mudança está em como o trabalho é dividido. A v4 tem seis agentes de review, um por vertical em vez de um por fonte: corretude, segurança e exposição de dados, design e complexidade, as convenções do repo, aderência à issue do Jira e legibilidade. Cada vertical vem com uma lista do que apontar e do que ignorar, e os seis leem a mudança em paralelo. O agente que lia comentários de merge requests anteriores saiu, porque quase nunca achava nada.
 
-```diagram wide A v4 em seis fases: seis agentes leem a mudança em paralelo, e um único filtro decide o que sobrevive
+Contando de ponta a ponta, a skill roda 11 etapas em seis fases. A triagem para cedo quando o merge request está fechado, em draft, é trivial ou já foi revisado, e o contexto junta o diff, a issue do Jira, as regras do CLAUDE.md e os falsos positivos conhecidos. Depois os seis agentes leem em paralelo, e os achados deles são juntados e deduplicados. Um único agente pontua a lista inteira, o filtro corta, e cada sobrevivente é conferido contra o código de verdade antes de o pipeline confirmar que o merge request não mudou durante a execução. As duas últimas etapas escrevem o review e oferecem postar os comentários.
+
+```diagram wide A v4 em seis fases e 11 etapas: seis agentes, um por vertical, leem a mudança em paralelo, e um único filtro decide o que sobrevive
 <svg viewBox="0 0 720 340">
   <title>O pipeline de review da v4, da triagem à entrega</title>
   <edge d="M83 96 V146" class="c1" packet="1.6"/>
@@ -25,7 +29,7 @@ A maior mudança está em como o trabalho é dividido. A v4 tem seis agentes, um
   <edge d="M610 232 V248" class="accent" packet="1.6" delay="1.2"/>
   <node x="8" y="40" w="150" h="56" icon="filter" label="Triagem" sub="para cedo" class="c1"/>
   <node x="8" y="150" w="150" h="56" icon="search" label="Contexto" sub="diff, issue, regras" class="c1"/>
-  <group x="180" y="24" w="304" h="268" label="Seis agentes em paralelo" icon="robot" class="c2"/>
+  <group x="180" y="24" w="304" h="268" label="Seis verticais em paralelo" icon="robot" class="c2"/>
   <node x="192" y="56" w="134" h="56" icon="bug" label="Corretude" sub="lógica, erros" class="c2"/>
   <node x="338" y="56" w="134" h="56" icon="shield" label="Segurança" sub="exposição" class="c4"/>
   <node x="192" y="136" w="134" h="56" icon="layers" label="Design" sub="complexidade" class="c2"/>
@@ -42,13 +46,13 @@ A maior mudança está em como o trabalho é dividido. A v4 tem seis agentes, um
   <step n="4" x="522" y="100"/>
   <step n="5" x="522" y="176" class="ok"/>
   <step n="6" x="522" y="252" class="c5"/>
-  <text x="360" y="332" class="sm mid muted">Agentes rápidos fazem triagem e contexto; agentes mais fortes leem e pontuam. Todos só leem.</text>
+  <text x="360" y="332" class="sm mid muted">Agentes rápidos fazem triagem e contexto; agentes de review leem a mudança. Todos só leem.</text>
 </svg>
 ```
 
-Desde novembro cada agente recebe uma worktree destacada no head de cada branch que a tarefa toca, então um review acompanha uma tarefa do Jira por vários merge requests e repos. E um único agente pontua a lista inteira numa chamada só, enquanto a v3 subia um agente por achado.
+Desde novembro a skill roda com specs escritas e alguns scripts em Python em volta, e cada agente recebe uma worktree destacada no head de cada branch que a tarefa toca, então um review acompanha uma tarefa do Jira por vários merge requests e repos. E um único agente pontua a lista inteira numa chamada só, enquanto a v3 subia um agente por achado.
 
-## Real e importante são duas notas diferentes
+## Confiança e severidade, pontuadas separadas
 
 Agora quem pontua responde uma pergunta só, se o achado é real, de 0 a 100, depois de abrir o arquivo citado no head. O rótulo responde a outra. Um achado entra no relatório quando a confiança passa do corte do rótulo dele, e os cortes são assimétricos de propósito.
 
@@ -96,7 +100,7 @@ Deixar passar um blocker custa caro, então um blocker aparece com 50. Um nitpic
 
 ## O que o filtro faz em runs reais
 
-Contei oito runs de primeira rodada da v4, no produto de DNS e na cloud. Os seis agentes levantaram 202 achados, a deduplicação juntou em 162, o filtro de confiança deixou passar 69, e a verificação na fonte derrubou mais dois.
+Contei oito runs de primeira rodada da v4, no EdgeDNS e na Vituax. Os seis agentes levantaram 202 achados, a deduplicação juntou em 162, o filtro de confiança deixou passar 69, e a verificação na fonte derrubou mais dois.
 
 ```chart Dois em cada três achados nunca chegam a um colega, e quase todo o corte acontece no filtro
 title: Achados em cada etapa, 8 runs da v4
@@ -135,7 +139,7 @@ Voltando aos 254 arquivos. Aquele merge request estava no primeiro lote que a v4
 
 Postei só esse blocker. O pipeline tinha outros 14 achados naquele merge request, e eles ficaram no meu relatório, porque uma mudança de 254 arquivos com um buraco de segurança precisa do autor olhando para o buraco. O autor subiu a correção uma semana depois: o escopo vai junto com a requisição em campos que o cliente não consegue preencher, usuários restritos recebem só os clientes permitidos, e um cliente fora do escopo responde 404 em vez de 403, para ninguém descobrir que ele existe. O re-review no mesmo dia marcou o blocker como resolvido, e a correção saiu no release de setembro.
 
-Só que o re-review também aceitou uma coisa que não devia. A exportação em PDF ainda renderizava com acesso total fixo no código, e o re-review chamou isso de correto. Eu já tinha amarrado o acesso de quem pediu a exportação na minha própria branch, que reaproveitava o mesmo código de relatório, e o autor apertou isso duas semanas depois. Então o pipeline deixou passar um buraco, e eu tinha fechado na mão.
+Só que o re-review também aceitou uma coisa que não devia. A exportação em PDF ainda renderizava com acesso total fixo no código, e o re-review chamou isso de correto. Eu já tinha amarrado o acesso de quem pediu a exportação na minha própria branch, a dos [relatórios agendados](/pt/projects/reports-read-model), que reaproveitava o mesmo código de relatório, e o autor apertou isso duas semanas depois. Então o pipeline deixou passar um buraco, e eu tinha fechado na mão.
 
 ## Quem decide o que vai para o MR ainda sou eu
 

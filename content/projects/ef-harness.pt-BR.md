@@ -1,6 +1,8 @@
+O EF Harness é um plugin open source que eu criei para o Claude Code e o omp, e que impede um agente de código de construir bem a coisa errada. Ele passa uma feature por cinco etapas: as decisões fecham antes de qualquer código, cada check diz qual teste prova ele, e uma auditoria hostil lê a feature inteira antes de alguém dizer que acabou. No [CliniPay](/pt/projects/clinipay), a primeira feature que passou pelas cinco etapas, 247 checks ganharam uma prova nomeada, e duas de três rodadas de auditoria reprovaram em vazamentos reais antes da terceira aprovar. Um builder numa feature real de 10 fatias carrega uns 4 mil tokens, contra uns 15 mil estimados antes.
+
 Um agente de código que recebe um requisito que ninguém decidiu não para para perguntar. Ele escolhe algo plausível, implementa bem, escreve testes que concordam com a própria escolha e avisa que terminou. A suíte fica verde e a feature continua fazendo a coisa errada, porque ninguém decidiu qual era a certa, e você descobre no code review ou, pior, pela pessoa que está usando.
 
-O EF Harness é o plugin open source que eu criei para isso parar de acontecer nas minhas features. Ele roda no Claude Code e no omp, e transforma os erros previsíveis do agente em gates: as decisões fecham antes de qualquer código, cada check diz qual teste prova ele, e uma auditoria hostil lê a feature inteira antes de alguém dizer que acabou. Eu desenhei o método, tomei todas as decisões e mantenho o projeto, e construí tudo com um agente de código. EF quer dizer edge-feature, um nome ruim, que agora é o prefixo de todos os comandos.
+Eu criei o EF Harness para isso parar de acontecer nas minhas features: ele transforma os erros previsíveis do agente em gates. Eu desenhei o método, tomei todas as decisões e mantenho o projeto, e construí tudo com um agente de código. EF quer dizer edge-feature, um nome ruim, que agora é o prefixo de todos os comandos.
 
 ## Começou como quatro comandos privados
 
@@ -81,7 +83,7 @@ Eu calibrei ele num projeto meu, um repo com 76 ADRs. A primeira execução falh
 
 O que me surpreendeu foi um achado sobre as próprias ferramentas. Quando `CLAUDE.md` e `AGENTS.md` ficam lado a lado, tanto o Claude Code quanto o omp carregam só o `CLAUDE.md`, então o `AGENTS.md` de 491 linhas daquele repo nunca era carregado sozinho, e as duas ferramentas vinham ignorando o meu rulebook. Agora um `CLAUDE.md` ao lado de um `AGENTS.md` tem que importar ele.
 
-## Dez builders, um checklist de 560 linhas
+## Fatias em paralelo: dez builders, um checklist de 560 linhas
 
 Com um arquivo de checklist por feature, cada builder paralelo carregava os checks de todas as outras fatias, o contrato inteiro e o histórico. Eu reclamei que esses arquivos estavam indo para 1.200 linhas e queria dividir por fase. O agente mediu em tokens numa feature real com 10 fatias e 60 checks: o arquivo de 560 linhas custava uns 15 mil tokens por builder, e os checks do próprio builder eram entre 160 e 580 desses. Dividir por fase não resolvia, então ele propôs dividir por leitor, e eu fiquei com essa ideia em vez da minha.
 

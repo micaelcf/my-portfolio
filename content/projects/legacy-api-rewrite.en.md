@@ -1,4 +1,6 @@
-A Brazilian white-label cloud sells virtual machines through MSPs (managed service providers, the IT companies that run infrastructure for their clients), each one under its own brand. Almost everything in its panel, from creating a VM to closing the monthly invoice, went through one Node.js API that had been growing for two years, plus a small e-mail service. That API could only run as a single instance, because its 17 scheduled jobs lived inside the HTTP process with no lock, and a second replica would have sent every MSP its day-1 invoice twice.
+Vituax, Starti's white-label cloud, sells virtual machines through MSPs, and almost everything in its panel ran through one two-year-old Node.js API of 374 routes that could only run as a single instance. I rebuilt it as a new API running beside the legacy one on the same MySQL database, with a test that fails on any legacy route left unmapped and exactly one owner for each of the 17 scheduled jobs. It went to production with MSPs 36 days after its first commit, and in a single-machine benchmark, public reads with a warm cache went from 845 to 4,322 requests per second, about 5× faster.
+
+Each MSP (a managed service provider, the IT company that runs infrastructure for its clients) sells those VMs under its own brand. Almost everything in the panel, from creating a VM to closing the monthly invoice, went through one Node.js API that had been growing for two years, plus a small e-mail service. That API could only run as a single instance, because its 17 scheduled jobs lived inside the HTTP process with no lock, and a second replica would have sent every MSP its day-1 invoice twice.
 
 The team kept asking whether this backend was old and chaotic, and whether a rewrite was worth it. I owned the answer and everything after it: the audit, the migration plan, the architecture and the new API, which went to production with MSPs in the November 2026 release, 36 days after its first commit. A teammate did QA and code review and put the release together. Our commercial team has closed deals because of it since then, and for a backend rewrite that is the result I care about the most.
 
@@ -23,7 +25,7 @@ My verdict was "partly", and I wrote down that almost all of it could be fixed i
 
 A was the safest, and it kept the god classes (one service mixed accounting, CSV export and PDF drawing) and the duplicated auth. B could fix everything if it ever finished, and a billing engine full of subtle rules is exactly where big rewrites stall. I decided on C, and the CTO and the CPO signed off. I also recommended cheap hardening on the legacy side, since it would keep serving traffic for months. Honestly, only the channel the hypervisor workers use got some of it, from a teammate, and the rest is still on the list.
 
-## Two APIs on one database
+## Strangler fig: two APIs on one database
 
 The new API went live beside the legacy one, on the same MySQL. The edge proxy sends the new path prefix to the new API and everything else to the legacy one. The new panel talks only to the new API, while the old front and the hypervisor workers (the agents on each host that pick up VM tasks) stay on the legacy API. The new side is three processes from the same code: the API, a worker that runs jobs and a scheduler that only enqueues them.
 
@@ -57,7 +59,7 @@ The audit proposed Valkey for the queues and sessions. I picked Dragonfly, a Red
 
 Two ORMs on one database need a rule for who changes the schema, and that rule changed twice. Prisma, on the legacy side, owned all of it at first, then ownership was split table by table, and on November 3 I moved the whole database to the new side, with expand-only migrations while the legacy API runs. Identity went into one table, with a kind and a role for staff, MSP and end-company users. The new API verifies the existing password hashes as they are, so nobody had to reset a password.
 
-## A test that refuses to forget a route
+## Route parity: a test that refuses to forget a route
 
 My audit proposed moving one domain at a time, with billing last. That's not what happened. With coding agents working in parallel, one per domain, every domain was ported in waves within days, the billing engine on the first day as pure modules with no HTTP and no database, and the new panel moved to the new API as a whole.
 
@@ -141,7 +143,7 @@ The audit ran as three agent audits in parallel, and the port ran in waves, one 
 
 ## Where it is now
 
-The new API has been in production with MSPs since the November 25, 2026 release, and the new panel runs entirely on it. Bun also charged its fee: in the first hotfix release a teammate found that Bun's DNS resolver returns each piece of a TXT record as a record of its own, so a 2048-bit DKIM key never matched.
+The new API has been in production with MSPs since the November 25, 2026 release, and the new panel runs entirely on it. The [public API and MCP server](/projects/public-api-mcp) went out in the same release, built on top of it. Bun also charged its fee: in the first hotfix release a teammate found that Bun's DNS resolver returns each piece of a TXT record as a record of its own, so a 2048-bit DKIM key never matched.
 
 Some things are still open:
 

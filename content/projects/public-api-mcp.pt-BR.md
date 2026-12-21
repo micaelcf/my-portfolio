@@ -1,6 +1,8 @@
-Cada MSP da nossa cloud white-label atende as próprias empresas clientes no próprio domínio, com a própria marca, e até novembro de 2026 o único jeito de entrar na plataforma era o painel. O MSP que queria criar VMs pelas ferramentas dele, ou puxar faturas para o próprio financeiro, tinha uma única forma de automatizar isso: entregar o login de uma pessoa para um script. Agente de IA não tinha como entrar.
+A Vituax, a cloud white-label da Starti, ganhou uma API REST pública e um servidor MCP gerados de um único registro de rotas. As rotas do próprio painel entram uma a uma, então MSPs, os clientes deles e agentes de IA chamam 186 operações pelos mesmos handlers que o painel usa, no domínio do próprio MSP. Quatro tools MCP genéricas alcançam todas essas operações, em vez de 186 tools separadas. Mapear as rotas primeiro achou 13 defeitos, todos corrigidos antes de qualquer rota ficar pública, e tudo saiu 16 dias depois da primeira pergunta de design.
 
-Hoje MSPs, os clientes deles e agentes de IA agindo por qualquer um dos dois chamam 186 operações por REST e por MCP, no domínio do próprio MSP e com a marca dele. Está em produção com MSPs, e o time comercial fechou negócios por causa disso. Assumi a feature de ponta a ponta: o design, a API, o servidor MCP, o OAuth, o roteamento na borda e as telas de configuração no painel. A parte difícil era tudo que uma porta nova multiplica. Um defeito que uma pessoa encontra uma vez, um script encontra na velocidade da máquina, e um agente de IA lê texto escrito pelo cliente, então esse texto pode guiar o agente.
+Cada MSP da Vituax atende as próprias empresas clientes no próprio domínio, com a própria marca, e até novembro de 2026 o único jeito de entrar na plataforma era o painel. O MSP que queria criar VMs pelas ferramentas dele, ou puxar faturas para o próprio financeiro, tinha uma única forma de automatizar isso: entregar o login de uma pessoa para um script. Agente de IA não tinha como entrar.
+
+Está em produção com MSPs, e o time comercial fechou negócios por causa disso. Assumi a feature de ponta a ponta: o design, a API, o servidor MCP, o OAuth, o roteamento na borda e as telas de configuração no painel. A parte difícil era tudo que uma porta nova multiplica. Um defeito que uma pessoa encontra uma vez, um script encontra na velocidade da máquina, e um agente de IA lê texto escrito pelo cliente, então esse texto pode guiar o agente.
 
 ## Pedi o mapa antes do design
 
@@ -18,7 +20,7 @@ Foi no mapa que apareceram as coisas assustadoras. Ele achou 14 defeitos que, co
 
 Dois precisaram de redesign, porque páginas sem login dependiam deles: os links de pagamento que a gente manda por e-mail para os clientes e os logos da tela de login. Assinar os links quebraria todo link sem assinatura que já estava na caixa de entrada de alguém no dia do release. O corte entre os dois é uma data, e eu não queria um bloqueio de deploy esperando alguém configurar ela, então o padrão ficou 1º de dezembro, o fim do mês em que o release saiu. Uma fatura em aberto emitida antes disso ainda abre pelo link antigo sem assinatura.
 
-## As rotas do painel são a API
+## Um registro de rotas: as rotas do painel são a API
 
 A primeira recomendação na mesa era um contrato público separado sobre os mesmos services. Comparei três formatos:
 
@@ -57,7 +59,7 @@ O opt-in acrescenta checagens e restringe. Ele prende a requisição ao escopo d
 </svg>
 ```
 
-## Quatro tools em vez de 186
+## Quatro tools MCP genéricas em vez de 186
 
 Uma tool MCP por operação colocaria mais de 180 tools no contexto do agente antes dele fazer qualquer coisa. Fui de quatro tools genéricas, a mesma ideia que a Stripe e a Cloudflare usam nos servidores MCP delas: `search_operations`, `describe_operation`, `call_operation` e `get_operation`. A busca e a descrição só devolvem o que a credencial pode chamar, a chamada valida a entrada e despacha dentro do processo para a mesma rota que o painel usa, e a última acompanha tarefas longas, como criar uma VM. O custo de contexto fica estável, não importa quantas rotas a gente exponha depois.
 
@@ -135,11 +137,11 @@ Depois disso eu pulei a última etapa do meu próprio fluxo, uma auditoria adver
 
 ## Como eu trabalhei com os agentes
 
-Construí isso com o EF Harness, o fluxo que eu uso com agentes de código. Um agente me entrevistou sobre o design uma pergunta por vez, scouts só de leitura conferiram a documentação contra o código, e agentes construtores escreveram as fatias a partir de um contrato que eu aprovei. Eu tomei as decisões e revisei todas as telas, e foi nessa revisão que a documentação pública, a página de referência e o fluxo de aprovação mudaram.
+Construí isso com o [EF Harness](/pt/projects/ef-harness), o fluxo que eu uso com agentes de código. Um agente me entrevistou sobre o design uma pergunta por vez, scouts só de leitura conferiram a documentação contra o código, e agentes construtores escreveram as fatias a partir de um contrato que eu aprovei. Eu tomei as decisões e revisei todas as telas, e foi nessa revisão que a documentação pública, a página de referência e o fluxo de aprovação mudaram.
 
 ## Onde está hoje
 
-Saiu no release de 25 de novembro, ao lado da API antiga, que continua rodando até ser desligada. Está em produção com MSPs, e o time comercial fechou negócios por causa disso. Algumas coisas continuam em aberto:
+Saiu no release de 25 de novembro com a [API nova](/pt/projects/legacy-api-rewrite) em que ela foi construída, ao lado da API antiga, que continua rodando até ser desligada. Está em produção com MSPs, e o time comercial fechou negócios por causa disso. Algumas coisas continuam em aberto:
 
 - Os valores de rate limit por plano ficaram com o comercial, então todo plano roda um perfil provisório, com um mais restrito para contas de teste.
 - Não existe sandbox, então os testes acontecem em contas de teste, e o uso da API ainda não é cobrado.

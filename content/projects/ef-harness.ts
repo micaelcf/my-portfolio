@@ -11,6 +11,15 @@ export default {
 		'pt-BR':
 			'Um plugin open source para Claude Code e omp que faz o agente de código fechar as decisões antes de escrever código, dizer qual teste prova cada check e passar por uma auditoria hostil antes de a feature ser dada como pronta.'
 	},
+	metaTitle: {
+		en: 'EF Harness: a plugin for AI coding agents · Micael Lima',
+		'pt-BR': 'EF Harness: plugin para agentes de código · Micael Lima'
+	},
+	metaDescription: {
+		en: 'An open-source plugin for Claude Code and omp: the agent closes the decisions before coding, names the test behind each check and passes a hostile audit.',
+		'pt-BR':
+			'Plugin open source para Claude Code e omp: o agente fecha as decisões antes do código, diz qual teste prova cada check e passa por uma auditoria hostil.'
+	},
 	role: {
 		en: 'Author and maintainer: designed the method and made every call, built with a coding agent',
 		'pt-BR':

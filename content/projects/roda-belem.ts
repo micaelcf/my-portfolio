@@ -11,6 +11,15 @@ export default {
 		'pt-BR':
 			'Um mapa de acessibilidade para Belém, pensado para as pessoas marcarem um lugar com 12 critérios concretos, como rampa, banheiro adaptado ou Libras; o mapa e a descoberta de lugares funcionam, e a parte de avaliações não foi terminada.'
 	},
+	metaTitle: {
+		en: 'Roda Belém: an accessibility map · Micael Lima',
+		'pt-BR': 'Roda Belém: um mapa de acessibilidade · Micael Lima'
+	},
+	metaDescription: {
+		en: 'An accessibility map for Belém where people tag a place against 12 criteria, like a ramp or Libras. The map works, and the review side was never finished.',
+		'pt-BR':
+			'Um mapa de acessibilidade de Belém onde as pessoas marcam lugares com 12 critérios, como rampa ou Libras. O mapa funciona, e as avaliações não foram terminadas.'
+	},
 	role: {
 		en: 'University team project: all of the code, the research and the product calls; teammates made the presentation and talked to people about the app',
 		'pt-BR':

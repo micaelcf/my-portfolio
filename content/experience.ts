@@ -49,9 +49,9 @@ export default [
 					'Refiz o fechamento de faturas antes de chegar na escala-alvo de 5.000 contas, em que uma única requisição daria timeout, como um job em segundo plano que retoma de onde parou e mostra uma prévia antes de qualquer passo irreversível.'
 			},
 			{
-				en: 'Built an AI code-review pipeline on my own initiative that teammates picked up; across 130+ reviews in three products, it caught a report endpoint that ignored per-client access scope before merge.',
+				en: 'Built an AI code-review pipeline on my own initiative that teammates picked up; across 130+ reviews in three products, it caught EdgeDNS report endpoints that ignored per-client access scope before merge.',
 				'pt-BR':
-					'Por iniciativa própria, criei um pipeline de code review com IA que o time adotou; em mais de 130 revisões em três produtos, ele barrou antes do merge um endpoint de relatório que ignorava o escopo de acesso por cliente.'
+					'Por iniciativa própria, criei um pipeline de code review com IA que o time adotou; em mais de 130 revisões em três produtos, ele barrou antes do merge endpoints de relatório do EdgeDNS que ignoravam o escopo de acesso por cliente.'
 			}
 		],
 		stack: [

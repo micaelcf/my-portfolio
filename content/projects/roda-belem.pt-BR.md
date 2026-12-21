@@ -1,6 +1,6 @@
-O Roda Belém é um mapa de acessibilidade para Belém, minha cidade, e só uma parte dele funciona. Você abre, ele te localiza e coloca um pin em cada lugar em volta, perguntando primeiro ao próprio banco e indo ao Google só quando ele conhece menos de 16 lugares em volta. A parte que era o motivo do projeto, as pessoas contando umas para as outras se dá para entrar num lugar, nunca passou das telas.
+O Roda Belém é um mapa de acessibilidade para Belém, minha cidade, feito como projeto de equipe na UFPA em 2023, e só uma parte dele funciona. Você abre, ele te localiza e coloca um pin em cada lugar em volta, perguntando primeiro ao próprio banco e indo ao Google só quando ele conhece menos de 16 lugares em volta. Um cuckoo filter de 32 MiB lembra 10 milhões de IDs de lugares do Google, onde o Bloom filter que ele substituiu ocupava uns 114 MiB, dimensionado para 100 milhões. A parte que era o motivo do projeto, as pessoas marcando um lugar com 12 critérios de acessibilidade para os outros saberem se dá para entrar, nunca passou das telas.
 
-Foi um projeto de equipe na UFPA, em 2023. Eu escrevi todo o código (uma API em Go, um app em SvelteKit com uma casca Android e uma landing page pequena), fiz a pesquisa e tomei as decisões de produto, e o pessoal da equipe montou a apresentação e foi conversar com as pessoas sobre o app. Então todo bug deste texto é meu, o que facilita na hora de escrever sobre eles.
+Eu escrevi todo o código (uma API em Go, um app em SvelteKit com uma casca Android e uma landing page pequena), fiz a pesquisa e tomei as decisões de produto, e o pessoal da equipe montou a apresentação e foi conversar com as pessoas sobre o app. Então todo bug deste texto é meu, o que facilita na hora de escrever sobre eles.
 
 ## Estrela não diz nada sobre o banheiro
 
@@ -49,7 +49,7 @@ A API pergunta primeiro ao MySQL, com uma query de distância. Se voltam 16 luga
 
 Por que perguntar primeiro ao nosso banco? Porque cada chamada ao Google custa dinheiro e tempo, e uma cidade não muda tanto assim: as lojas em volta do Ver-o-Peso são as mesmas amanhã. Depois que uma busca preenche um bairro, a próxima ali é respondida só pelo MySQL.
 
-## Um filtro do tamanho do planeta
+## Um Bloom filter do tamanho do planeta
 
 O Google devolve lugares que o banco já tem, e conferir cada um com uma query custa uma ida ao banco por resultado. Então o caso de uso de busca mantém em memória um filtro com todo ID de lugar do Google que já foi salvo. Ele responde "com certeza é novo" ou "provavelmente já vi", e só os novos são gravados.
 

@@ -1,6 +1,6 @@
-Roda Belém is an accessibility map for Belém, my city in the north of Brazil, and only part of it works. You open it, it finds you, and it drops a pin on every place around you, asking its own database first and going to Google only when it knows fewer than 16 places around you. The part that was the whole point, people telling each other whether they can get into a place, never got past the screens.
+Roda Belém is an accessibility map for Belém, my city in the north of Brazil, built as a university team project at UFPA in 2023, and only part of it works. You open it, it finds you, and it drops a pin on every place around you, asking its own database first and going to Google only when it knows fewer than 16 places around you. A 32 MiB cuckoo filter remembers 10 million Google place IDs, where the Bloom filter it replaced took about 114 MiB, sized for 100 million. The part that was the whole point, people tagging a place against 12 accessibility criteria so others know whether they can get in, never got past the screens.
 
-It was a university team project at UFPA in 2023. I wrote all of the code (a Go API, a SvelteKit app with an Android shell, and a small landing page), did the research and made the product calls, and my teammates built the presentation and went out to talk with people about the app. So every bug in this article is mine, which makes it easier to write about.
+I wrote all of the code (a Go API, a SvelteKit app with an Android shell, and a small landing page), did the research and made the product calls, and my teammates built the presentation and went out to talk with people about the app. So every bug in this article is mine, which makes it easier to write about.
 
 ## A star can't tell you about the bathroom
 
@@ -49,7 +49,7 @@ The API asks MySQL first, with a distance query. If 16 or more places come back,
 
 Why ask our own database first? Because every Google call costs money and time, and a city doesn't move much: the shops around the Ver-o-Peso market are the same ones tomorrow. After one search fills a neighbourhood, the next one there is answered by MySQL alone.
 
-## A filter sized for the planet
+## A Bloom filter sized for the planet
 
 Google sends back places the database already has, and checking each one with a query costs a round trip per result. So the nearby use case keeps a filter in memory with every Google place ID it has saved. It answers "definitely new" or "probably seen", and only the new ones get written.
 

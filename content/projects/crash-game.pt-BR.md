@@ -1,6 +1,8 @@
-Crash é um jogo de cassino multiplayer. Todo mundo aposta numa janela curta, um multiplicador começa a subir a partir de 1,00x, e cada jogador faz o cash-out quando quiser. Em algum momento a rodada estoura, e quem ainda está dentro perde a aposta. Então o jogador precisa confiar em duas coisas: o ponto de crash não foi escolhido depois que as apostas entraram, e o saldo está certo depois de cada aposta e de cada ganho.
+O Crash Game é um jogo de cassino multiplayer que construí sozinho em cinco dias com agentes de código, em que o jogador precisa confiar que o ponto de crash não foi escolhido depois das apostas e que o saldo fecha a cada aposta e ganho. O servidor publica o hash SHA-256 da seed de cada rodada antes das apostas abrirem, e qualquer jogador recalcula no navegador o ponto de crash de uma rodada passada depois do reveal. A carteira recebe apostas e ganhos por um outbox transacional e um inbox indexado pelo id da mensagem, então uma mensagem repetida mexe no dinheiro uma vez só. Roda local com um comando, não está publicado e tem 197 testes unitários.
 
-Construí o jogo sozinho em cinco dias, em maio de 2026, com agentes de código fazendo a maior parte da digitação, e voltei dois dias depois para refatorar o client da API. O motor do jogo, a carteira, o frontend, a infra e todas as decisões sobre como essas partes conversam são meus. Ele roda local com um comando e não está publicado em lugar nenhum. Revisando o código para escrever esta página, achei falhas que tinham passado por mim, então o fim dela é a lista do que eu corrigiria agora.
+Em cada rodada, todo mundo aposta numa janela curta, um multiplicador começa a subir a partir de 1,00x, e cada jogador faz o cash-out quando quiser. Em algum momento a rodada estoura, e quem ainda está dentro perde a aposta.
+
+Construí o jogo sozinho em cinco dias, em maio de 2026, com agentes de código fazendo a maior parte da digitação, e voltei dois dias depois para refatorar o client da API. O motor do jogo, a carteira, o frontend, a infra e todas as decisões sobre como essas partes conversam são meus. Revisando o código para escrever esta página, achei falhas que tinham passado por mim, então o fim dela é a lista do que eu corrigiria agora.
 
 ## Como uma rodada funciona
 
@@ -30,7 +32,7 @@ Uma rodada tem três fases. As apostas duram 10 segundos, o multiplicador voa at
 </svg>
 ```
 
-## O ponto de crash existe antes da primeira aposta
+## Commit-reveal: o ponto de crash existe antes da primeira aposta
 
 Antes de abrir as apostas, o serviço de games sorteia uma server seed aleatória de 32 bytes e publica só o hash SHA-256 dela, o commitment. Os jogadores apostam com o commitment na tela, então o servidor não consegue trocar a seed depois sem o hash denunciar. Depois do crash ele revela a seed, e o ponto de crash sai de um HMAC dela:
 
@@ -53,7 +55,7 @@ unit: %
 
 O meu desenho ia um passo além do que foi para o código. Eu queria que as seeds viessem de uma cadeia SHA-256 consumida de trás para frente, para o jogador conseguir checar que todas as seeds futuras estavam fixadas desde o começo, e o gerador está lá, com os testes passando. Só que a produção nunca foi ligada nele. Cada rodada ainda usa uma seed aleatória independente, e o servidor guarda essa seed só em memória até a revelação, então um restart no meio da rodada perde ela.
 
-## O dinheiro atravessa a rede duas vezes
+## Um outbox transacional, porque o dinheiro atravessa a rede duas vezes
 
 Toda aposta debita uma carteira que mora no outro serviço, e todo ganho credita nela. O jeito óbvio é atualizar a linha e depois publicar o evento. Por que isso não segura? Porque se o processo morre entre as duas coisas, a linha mudou e o evento nunca saiu. Dar ack no recebimento tem o problema espelhado: uma mensagem entregue duas vezes é aplicada duas vezes, e numa carteira isso é débito em dobro.
 

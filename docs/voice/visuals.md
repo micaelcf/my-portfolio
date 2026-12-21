@@ -117,7 +117,8 @@ code.
 - Flows read left to right, sequences top to bottom, time left to right.
 - At most about 12 cards. Past that, split it into two visuals.
 - The same names as the prose: if the text says "finalizer", the card says "finalizer".
-- Confidential projects: generic labels ("shared cache", "mode A"), never internal names.
+- Confidential projects: generic labels ("shared cache", "mode A"), never internal names or
+  pricing units. The product name (EdgeDNS, Vituax) is fine.
 
 On a phone a 720-wide visual shrinks to the screen. That is what the viewer is for (tap, then pinch
 to zoom), but keep labels short.

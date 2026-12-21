@@ -1,6 +1,8 @@
-An MSP (a company that runs IT for other companies) resells VMs from our white-label cloud to its own clients, so every number on its bill has to survive two conversations: one with us and one with its client. When I started on this, the new panel had no billing area at all, the backend computed "this month" in two different ways, and a closed invoice still read part of its content live, so an old invoice could change under the MSP's feet.
+Cloud billing on Vituax, Starti's white-label cloud for MSPs, now freezes a closed invoice's amounts and computes every number on the server, so the browser only formats decimal strings. MSPs (companies that run IT for other companies) resell its VMs to their own clients, and every number on their bill has to survive a conversation with us and another with their client. I built the billing backend and screens, added resource pools at a fixed monthly price, and left one billing engine where there were two. Billing and pools shipped 20 days after the first design session, and a fix run against a production backup changed zero closed invoices.
 
-This was my first task on the cloud product, and I drove it from discovery to the October release: the API contract, the billing backend, the billing screens and a backoffice. It started as a few screens and grew into the billing model itself, with resource pools, versioned price tables and one engine behind every invoice.
+When I started on this, the new panel had no billing area at all, the backend computed "this month" in two different ways, and a closed invoice still read part of its content live, so an old invoice could change under the MSP's feet.
+
+This was my first task on Vituax, and I drove it from discovery to the October release: the API contract, the billing backend, the billing screens and a backoffice. It started as a few screens and grew into the billing model itself, with resource pools, versioned price tables and one engine behind every invoice.
 
 ## I read the code before drawing a screen
 
@@ -8,7 +10,7 @@ There was a prototype already, and the easy path was to wire it up. On August 28
 
 The next day I re-checked my own plan from inside the backend, and 6 of its 24 backend claims were false. A unique index I had planned would block nothing, because MySQL treats NULLs as distinct and half of those columns are always NULL. Putting auth on the payment link would have broken the link customers click in their billing email. And the admin's corrected value had to reach seven places at once, the fiscal note included, or the payment would charge one number while the fiscal note and the PDF stated another.
 
-## The browser never does math
+## Server-side money as decimal strings
 
 The decision everything else hangs on is that the server computes every number and money travels as decimal strings, so the browser only formats. A billing number needs one source, and the moment a component starts adding things up, there are two of them.
 
@@ -50,7 +52,7 @@ Three queries, shipped | 0 | ok
 
 The shipped query unpacks the JSON and filters on the disk size itself. I wrote the lesson into the docs: any billing rule rewritten in SQL gets checked against the original code on the edge case.
 
-## Pools, designed twice
+## Resource pools, designed twice
 
 Pools came from the way the commercial team sells: an MSP commits to a block of CPU, memory and disk at a negotiated monthly price, and its VMs run inside it.
 

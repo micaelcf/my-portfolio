@@ -155,9 +155,13 @@ from it.
 
 ## Confidential work
 
-Projects marked confidential (`anonymizedCompany` in their metadata) are told at the level of the
-product and the engineering idea, never the company's internals:
+Projects marked confidential (`visibility: 'confidential'` in their metadata) are told at the level
+of the product and the engineering idea, never the company's internals:
 
+- Product and company names are fine, and they stay the same everywhere: Starti is the company,
+  EdgeDNS is its DNS-security SaaS for MSPs, Vituax is its white-label cloud. The bio, the
+  experience entry, the case study bodies and `anonymizedCompany` (the label the project page
+  shows instead of the plain company name, like "EdgeDNS by Starti") use those exact names.
 - No internal identifiers: table and column names, endpoints, flags, service names, ticket ids,
   branch names.
 - No business details a competitor would want: how the company prices (per device, per client
@@ -170,7 +174,7 @@ product and the engineering idea, never the company's internals:
   credential handling.
 - Keep what shows Micael's judgment: the problem, the constraints, the options, the trade-off,
   the mistake, the measured result. "Three billing modes" is fine; naming each pricing unit is
-  not.
+  not, and that includes alt text and diagram labels.
 
 ## Facts
 
@@ -182,7 +186,7 @@ Micael flagged that some published facts were off or overstated. So:
 - Attribution is exact. If he built all of the UI and the billing, say so; if a teammate built a
   part, say that. (Example: in distributor billing he wrote all of the UI and the billing, and the
   old text said "most of the UI".)
-- Confidential work stays anonymized the way the project's metadata says. No customer names, no
-  internal URLs.
+- Confidential work names the product and the company, and nothing below that: no customer
+  names, no internal URLs (see Confidential work).
 - What is simulated, unfinished or not deployed gets said plainly, in his voice: "The lenders are
   simulated behind an adapter, so a real integration swaps the adapter."

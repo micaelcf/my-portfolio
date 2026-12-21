@@ -1,6 +1,8 @@
-Every MSP on our white-label cloud serves its own client companies on its own branded domain, and until November 2026 the only way into the platform was the panel. An MSP that wanted to create VMs from its own tooling, or pull invoices into its own finance system, had one way to automate it: hand a script a person's login. AI agents had no way in at all.
+Vituax, Starti's white-label cloud, now has a public REST API and an MCP server generated from one route registry. The panel's own routes opt in one by one, so MSPs, their clients and AI agents call 186 operations through the same handlers the panel uses, on the MSP's own domain. Four generic MCP tools reach every one of those operations instead of 186 separate tools. Mapping the routes first found 13 defects, all fixed before any route went public, and the whole thing shipped 16 days after the first design question.
 
-Now MSPs, their clients and AI agents acting for either of them call 186 operations over REST and MCP, on the MSP's own domain and under its brand. It's live in production with MSPs, and our commercial team has closed deals because of it. I owned it end to end: the design, the API, the MCP server, OAuth, the edge routing and the settings screens in the panel. The hard part was everything a new door multiplies. A defect a person stumbles on once, a script hits at machine speed, and an AI agent reads text a client wrote, so that text can steer it.
+Every MSP on Vituax serves its own client companies on its own branded domain, and until November 2026 the only way into the platform was the panel. An MSP that wanted to create VMs from its own tooling, or pull invoices into its own finance system, had one way to automate it: hand a script a person's login. AI agents had no way in at all.
+
+It's live in production with MSPs, and our commercial team has closed deals because of it. I owned it end to end: the design, the API, the MCP server, OAuth, the edge routing and the settings screens in the panel. The hard part was everything a new door multiplies. A defect a person stumbles on once, a script hits at machine speed, and an AI agent reads text a client wrote, so that text can steer it.
 
 ## I asked for the map before the design
 
@@ -18,7 +20,7 @@ The map is where the scary stuff showed up. It found 14 defects that going publi
 
 Two of them needed a redesign, because signed-out pages leaned on them: the payment links we e-mail to clients, and the logos on the sign-in page. Signing the links would have broken every unsigned one already in someone's inbox on release day. The cutover between the two is a date, and I didn't want a deploy blocker waiting on someone to set it, so it defaults to December 1, the end of the month the release shipped in. An unpaid invoice issued before that still opens from its old unsigned link.
 
-## The panel's routes are the API
+## One route registry: the panel's routes are the API
 
 The first recommendation on the table was a separate public contract over the same services. I compared three shapes:
 
@@ -57,7 +59,7 @@ The opt-in adds checks and it narrows. It pins a request to the credential's sco
 </svg>
 ```
 
-## Four tools instead of 186
+## Four generic MCP tools instead of 186
 
 One MCP tool per operation would have put more than 180 tools into an agent's context before it did anything. I went with four generic tools, the same idea Stripe and Cloudflare use in their MCP servers: `search_operations`, `describe_operation`, `call_operation` and `get_operation`. Search and describe only return what the credential can call, the call validates the input and dispatches in-process to the same route the panel hits, and the last one polls long tasks like creating a VM. The context cost stays flat no matter how many routes we expose later.
 
@@ -135,11 +137,11 @@ After that I skipped the last stage of my own workflow, an adversarial audit, an
 
 ## How I worked with the agents
 
-I built this with EF Harness, the workflow I use with coding agents. An agent interviewed me through the design one question at a time, read-only scouts checked the docs against the code, and builder agents wrote the slices from a contract I approved. I made the calls and reviewed every screen, and that review is where the public docs, the reference page and the approval flow changed.
+I built this with [EF Harness](/projects/ef-harness), the workflow I use with coding agents. An agent interviewed me through the design one question at a time, read-only scouts checked the docs against the code, and builder agents wrote the slices from a contract I approved. I made the calls and reviewed every screen, and that review is where the public docs, the reference page and the approval flow changed.
 
 ## Where it is now
 
-It went out in the November 25 release, next to the old API, which keeps running until it's shut down. It's in production with MSPs, and the commercial team has closed deals because of it. Some things are still open:
+It went out in the November 25 release with the [new API](/projects/legacy-api-rewrite) it's built on, next to the old API, which keeps running until it's shut down. It's in production with MSPs, and the commercial team has closed deals because of it. Some things are still open:
 
 - Per-tier rate limits were left to the commercial side, so every tier runs one provisional profile, with a stricter one for trial accounts.
 - There is no sandbox, so testing happens in trial accounts, and API usage isn't billed yet.

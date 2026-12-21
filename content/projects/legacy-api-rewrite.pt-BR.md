@@ -1,4 +1,6 @@
-Uma cloud white label brasileira vende máquinas virtuais através de MSPs (managed service providers, as empresas de TI que cuidam da infraestrutura dos clientes delas), cada um com a própria marca. Quase tudo no painel, de criar uma VM a fechar a fatura do mês, passava por uma API Node.js que vinha crescendo havia dois anos, mais um pequeno serviço de e-mail. Essa API só podia rodar em uma instância, porque os 17 jobs agendados viviam dentro do processo HTTP sem lock nenhum, e uma segunda réplica mandaria para cada MSP a fatura do dia 1 duas vezes.
+A Vituax, a cloud white-label da Starti, vende máquinas virtuais através de MSPs, e quase tudo no painel passava por uma API Node.js de 374 rotas, com dois anos de crescimento, que só podia rodar em uma instância. Refiz como uma API nova rodando ao lado da legada, no mesmo banco MySQL, com um teste que falha em qualquer rota legada sem mapeamento e exatamente um dono para cada um dos 17 jobs agendados. Ela foi para produção com os MSPs 36 dias depois do primeiro commit, e num benchmark em uma única máquina a leitura pública com cache quente foi de 845 para 4.322 requisições por segundo, umas 5× mais rápida.
+
+Cada MSP (managed service provider, a empresa de TI que cuida da infraestrutura dos clientes dela) revende essas VMs com a própria marca. Quase tudo no painel, de criar uma VM a fechar a fatura do mês, passava por uma API Node.js que vinha crescendo havia dois anos, mais um pequeno serviço de e-mail. Essa API só podia rodar em uma instância, porque os 17 jobs agendados viviam dentro do processo HTTP sem lock nenhum, e uma segunda réplica mandaria para cada MSP a fatura do dia 1 duas vezes.
 
 O time vivia perguntando se esse backend era velho e caótico, e se valia a pena reescrever. A resposta ficou comigo, e tudo que veio depois também: a auditoria, o plano de migração, a arquitetura e a API nova, que foi para produção com os MSPs na release de novembro de 2026, 36 dias depois do primeiro commit. Um colega fez o QA e o code review e montou a release. Desde então o time comercial fechou negócios por causa dela, e para uma reescrita de backend esse é o resultado que mais me importa.
 
@@ -23,7 +25,7 @@ Meu veredito foi "em parte", e deixei escrito que quase tudo dava para corrigir 
 
 O A era o mais seguro, e mantinha as god classes (um service misturava contabilidade, exportação de CSV e desenho de PDF) e a auth duplicada. O B resolveria tudo se um dia terminasse, e um motor de billing cheio de regras sutis é justamente onde reescritas grandes empacam. Decidi pelo C, e o CTO e o CPO aprovaram. Também recomendei um hardening barato no legado, já que ele ia continuar recebendo tráfego por meses. Sendo sincero, só o canal que os workers do hypervisor usam recebeu parte dele, de um colega, e o resto continua na lista.
 
-## Duas APIs no mesmo banco
+## Strangler fig: duas APIs no mesmo banco
 
 A API nova entrou no ar ao lado da legada, no mesmo MySQL. O proxy de borda manda o prefixo novo para a API nova e todo o resto para a legada. O painel novo só fala com a API nova, enquanto o front antigo e os workers do hypervisor (os agentes em cada host que pegam as tarefas de VM) continuam na legada. O lado novo são três processos do mesmo código: a API, um worker que roda os jobs e um scheduler que só enfileira.
 
@@ -57,7 +59,7 @@ A auditoria propunha Valkey para as filas e as sessões. Eu fui de Dragonfly, um
 
 Dois ORMs no mesmo banco precisam de uma regra para quem muda o schema, e essa regra mudou duas vezes. No começo o Prisma, do lado legado, era dono de tudo, depois a posse foi dividida tabela por tabela, e em 3 de novembro eu passei o banco inteiro para o lado novo, com migrations só de expansão enquanto a API legada estiver rodando. A identidade foi para uma tabela só, com um tipo e um papel para usuários de staff, de MSP e de empresa final. A API nova verifica os hashes de senha existentes do jeito que estão, então ninguém precisou trocar de senha.
 
-## Um teste que não deixa esquecer nenhuma rota
+## Paridade de rotas: um teste que não deixa esquecer nenhuma rota
 
 Minha auditoria propunha migrar um domínio por vez, com o billing por último. Não foi o que aconteceu. Com agentes de código trabalhando em paralelo, um por domínio, todos os domínios foram portados em ondas em poucos dias, o motor de billing logo no primeiro dia como módulos puros, sem HTTP e sem banco, e o painel novo passou para a API nova de uma vez.
 
@@ -141,7 +143,7 @@ A auditoria rodou como três auditorias de agentes em paralelo, e a migração d
 
 ## Onde está hoje
 
-A API nova está em produção com os MSPs desde a release de 25 de novembro de 2026, e o painel novo roda inteiro nela. O Bun também cobrou a parte dele: na primeira release de hotfix, um colega descobriu que o resolver de DNS do Bun devolve cada pedaço de um registro TXT como um registro separado, então uma chave DKIM de 2048 bits nunca batia.
+A API nova está em produção com os MSPs desde a release de 25 de novembro de 2026, e o painel novo roda inteiro nela. A [API pública e o servidor MCP](/pt/projects/public-api-mcp) saíram na mesma release, construídos em cima dela. O Bun também cobrou a parte dele: na primeira release de hotfix, um colega descobriu que o resolver de DNS do Bun devolve cada pedaço de um registro TXT como um registro separado, então uma chave DKIM de 2048 bits nunca batia.
 
 Algumas coisas continuam abertas:
 

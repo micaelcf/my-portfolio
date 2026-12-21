@@ -1,6 +1,8 @@
-Em cada dia de ciclo de cobrança, alguém do financeiro abre o nosso admin e fecha, com um botão só, as faturas de todas as contas faturáveis daquele dia. Fechar é a única ação do billing que a gente não consegue desfazer, porque uma fatura fechada vira um snapshot congelado. E esse botão era uma única requisição HTTP síncrona: o navegador ficava segurando a chamada enquanto o servidor passava por cada conta e gravava uma fatura por vez. Na escala que a gente está planejando, 5.000 contas num mesmo dia de ciclo, essa requisição passaria do timeout de 60 segundos do proxy, e o financeiro receberia um 504 enquanto o servidor continuava fechando faturas por trás, sem job id e sem uma lista do que já tinha fechado.
+No EdgeDNS, o SaaS de segurança DNS da Starti para MSPs, o financeiro fecha as faturas de cada dia de cobrança com um botão só, e esse botão era uma única requisição HTTP síncrona. Na escala-alvo de 5.000 contas num mesmo dia de ciclo, ela daria timeout no meio da única ação do billing que ninguém consegue desfazer. Refiz o fechamento como um job em segundo plano com o estado numa tabela do MySQL: o financeiro vê um preview da execução, acompanha, pode cancelar, e uma queda retoma de onde parou. A checagem de duplicidade das contas de nível superior passou de uma query por conta para uma por execução, e 74 specs novas cobrem o fluxo.
 
-Ninguém tinha batido nesse 504 ainda, e eu preferi resolver antes do primeiro dia de ciclo em que ele aparecesse. Transformei o fechamento num job: o financeiro vê um preview do que a execução vai tocar, dispara, acompanha o progresso, pode cancelar, e uma queda ou um reload retomam de onde parou. Assumi isso de ponta a ponta, da sessão de design e do RFC até a API, o worker e o fluxo do frontend. Eu também tinha escrito o fechamento síncrono original e o motor de billing por baixo dele, entre dezembro e fevereiro, então de certa forma eu estava consertando o meu próprio código.
+Fechar é a única ação do billing que a gente não consegue desfazer, porque uma fatura fechada vira um snapshot congelado. O botão antigo deixava o navegador segurando a chamada enquanto o servidor passava por cada conta e gravava uma fatura por vez. Com 5.000 contas, essa requisição passaria do timeout de 60 segundos do proxy, e o financeiro receberia um 504 enquanto o servidor continuava fechando faturas por trás, sem job id e sem uma lista do que já tinha fechado.
+
+Ninguém tinha batido nesse 504 ainda, e eu preferi resolver antes do primeiro dia de ciclo em que ele aparecesse. Assumi isso de ponta a ponta, da sessão de design e do RFC até a API, o worker e o fluxo do frontend. Eu também tinha escrito o fechamento síncrono original e o motor de billing por baixo dele, entre dezembro e fevereiro, então de certa forma eu estava consertando o meu próprio código.
 
 ```diagram wide Uma requisição aberta durante o fechamento inteiro vira um job que o navegador acompanha
 <svg viewBox="0 0 720 340">
@@ -38,7 +40,7 @@ O timeout é o problema óbvio e o pior deles, porque ele cai no meio de commits
 
 Comecei pela tela. Com um agente de código trabalhando no repositório do frontend, refiz a página como um fluxo assíncrono: escolher o escopo, ver o preview, disparar, acompanhar e depois ler um relatório paginado. O agente também escreveu o contrato da API que a página esperava. Subir a página antes da API não tinha risco nenhum para os dados, porque nada fecha sem um disparo bem-sucedido, e até a API chegar as chamadas novas só falhavam.
 
-Aí eu sentei para desenhar a API, e o contrato tinha uma premissa errada, num código que eu conhecia muito bem. Ele assumia que uma conta fecha uma fatura. No dia anterior eu tinha entregado o fechamento em cascata dos distribuidores, os nossos revendedores: um distribuidor fecha a fatura consolidada dele mais a fatura de cada subconta ativa, tudo numa transação só. O contrato não sabia que a cascata existia, e para ser justo ela tinha um dia de vida.
+Aí eu sentei para desenhar a API, e o contrato tinha uma premissa errada, num código que eu conhecia muito bem. Ele assumia que uma conta fecha uma fatura. No dia anterior eu tinha entregado o [fechamento em cascata dos distribuidores](/pt/projects/distributor-billing), os nossos revendedores: um distribuidor fecha a fatura consolidada dele mais a fatura de cada subconta ativa, tudo numa transação só. O contrato não sabia que a cascata existia, e para ser justo ela tinha um dia de vida.
 
 Por que isso importa para uma barra de progresso? Porque a unidade que você conta decide o dinheiro. Se eu achatasse as subcontas na contagem, o total contaria o dinheiro delas duas vezes, já que a fatura consolidada já inclui as subcontas, e o progresso pularia N de uma vez num único commit. Aninhar as subcontas embaixo do distribuidor exigia uma mudança de contrato que a página não tinha. Então uma unidade é uma conta de nível superior: o distribuidor conta uma vez, e a cascata dele vive dentro dessa unidade. Aceitei uma mudança de comportamento por isso, uma subconta pulada dentro de uma cascata não aparece mais como uma linha própria no relatório.
 
@@ -63,7 +65,7 @@ Por que isso importa para uma barra de progresso? Porque a unidade que você con
 </svg>
 ```
 
-## O estado do job mora no banco
+## O estado do job mora numa tabela do MySQL
 
 Desenhei a API numa sessão longa em que uma skill de grilling me entrevistou uma pergunta por vez, e antes de cada resposta a gente lia o código que a pergunta tocava. Foi nessa auditoria que a cascata apareceu. Estas foram as decisões que deram forma ao job:
 
@@ -118,7 +120,7 @@ O cancelamento funciona entre uma conta e outra, sem rollback. Uma cascata em an
 
 O preview conta as contas elegíveis por plano e as puladas por motivo, e as duas contagens são exatas e baratas. O dinheiro é uma estimativa, montada a partir da fatura fechada mais recente de cada conta e marcada como aproximada. Um total exato significa rodar a conta do billing para cada conta, que é justamente a parte lenta que eu estava levando para um worker, então um preview exato daria timeout com 5.000 igual ao fechamento antigo. O valor exato vai se acumulando no job enquanto ele roda.
 
-## Matando um N+1 que eu mesmo escrevi
+## Cache read-through para um N+1 que eu mesmo escrevi
 
 Fechar uma conta roda o motor de billing, e o motor buscava o mesmo plano três vezes por conta e as tabelas de preço até três vezes, mais uma checagem de duplicidade e uma busca de distribuidor por conta. Em 5.000 contas ele buscava o mesmo punhado de planos de novo e de novo. O motor era meu, então esse N+1 também era.
 

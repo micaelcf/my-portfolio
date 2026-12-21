@@ -17,7 +17,8 @@ cost, and what happened after.
 
 ## Where things live
 
-- `content/projects/<slug>.ts`: title, pitch, role, period, stack, metrics, cover, gallery.
+- `content/projects/<slug>.ts`: title, pitch, role, period, stack, metrics, cover, gallery, and
+  the search snippet (`metaTitle`, `metaDescription`).
 - `content/projects/<slug>.en.md` and `<slug>.pt-BR.md`: the body. English is written first.
 - The backoffice edits the same fields (`/admin/projects/<id>`), with the Markdown editor's
   toolbar for visuals. `scripts/content-import.ts` loads `content/` into an empty database.
@@ -32,6 +33,10 @@ cost, and what happened after.
   (tickets, latency, throughput, load tests, money, time, tests), labeled in plain words. Never
   process trivia like commits or question counts (see "Numbers a human would measure" in
   `voice.md`).
+- **Meta title and description:** what a search result shows. The title fits in 60 characters
+  and ends in " · Micael Lima"; the description runs 120 to 160 characters, says what the
+  product does for whom, and carries a number when the page has one. Both locales, same voice
+  rules.
 
 ## Shape: free, per article
 
@@ -47,7 +52,9 @@ There is no fixed skeleton. Pick the shape the story has:
 
 Headings are written for this article and say something: "The deadline is a job too", "Redis was
 the obvious pick", "Forty questions later I reversed it". Never the generic set (Context, The
-problem, Key decisions, Result, What I'd keep) as a template.
+problem, Key decisions, Result, What I'd keep) as a template. One or two headings name the
+technique itself ("Materialized views by time grain", "A job table with leases"), so a reader
+scanning for it finds it; never a question just to look like a search query.
 
 ### Opening
 
@@ -58,8 +65,11 @@ Vary it. Three good ways in:
 - a strong claim he can back up ("Redis was the obvious pick. I didn't take it.");
 - the result first, then how he got there.
 
-Whatever the way in, the first paragraph says in product terms who had the problem and what it cost
-them, and the second says what Micael owned.
+Whatever the way in, the first paragraph answers the whole page on its own in 60 to 120 words: the
+problem, the technique, the measured result, and the product or company it was for. Search engines
+and AI answers quote that paragraph alone, so it can't lean on the title. The second says what
+Micael owned. When the text names another case study, link it (`/projects/<slug>`, and
+`/pt/projects/<slug>` in pt-BR).
 
 ### Middle
 
@@ -74,8 +84,9 @@ them, and the second says what Micael owned.
   the design with the agent, what he decided, how he reviewed its work and sent it back, where he
   overruled it. No commit counts, no co-author lines; the agent is a tool and he is the author
   (see "Working with AI agents" in `voice.md`).
-- Confidential projects stay at the product and engineering level, with no internal names or
-  business details (see "Confidential work" in `voice.md`).
+- Confidential projects name the product (EdgeDNS, Vituax) and stay at the product and
+  engineering level, with no internal names or business details (see "Confidential work" in
+  `voice.md`).
 
 ### Ending
 
