@@ -11,6 +11,38 @@ export const init: ServerInit = async () => {
 	await loadLocales(main.key, main.loadCount, main.loadCatalog, [...LOCALES]);
 };
 
+const LOCALE_ALIAS = /^\/(en|pt-br)(\/.*)?$/i;
+
+/**
+ * The hreflang codes the site publishes, guessed as URL prefixes: `/en/*` → the unprefixed path,
+ * `/pt-BR/*` (any case) → `/pt/*`, path and query kept. Everything else is untouched.
+ */
+export const handleLocaleAliases: Handle = ({ event, resolve }) => {
+	const match = LOCALE_ALIAS.exec(event.url.pathname);
+	if (!match) return resolve(event);
+	const rest = match[2] === '/' ? '' : (match[2] ?? '');
+	const path = match[1].toLowerCase() === 'en' ? rest || '/' : `/pt${rest}`;
+	return new Response(null, { status: 308, headers: { location: path + event.url.search } });
+};
+
+/**
+ * Hardening headers, set on the response here so ISR stores them with the page. Framing and
+ * feature policy only matter to documents; nothing in the app is framed (no iframes, admin
+ * included). No CSP yet: ISR freezes the HTML, so per-request nonces can't work, and hash mode
+ * (`kit.csp`) needs the inline theme script, analytics and the cursor checked under it first.
+ */
+export const handleSecurityHeaders: Handle = async ({ event, resolve }) => {
+	const response = await resolve(event);
+	const headers = response.headers;
+	if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff');
+	headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	if (headers.get('content-type')?.startsWith('text/html')) {
+		headers.set('x-frame-options', 'DENY');
+		headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
+	}
+	return response;
+};
+
 /** Locale from the URL prefix; backoffice and API are English. Sets `<html lang>`. */
 export const handleI18n: Handle = async ({ event, resolve }) => {
 	const p = event.url.pathname;
@@ -56,4 +88,10 @@ export const guardAdmin: Handle = ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handle: Handle = sequence(handleI18n, handleAuth, guardAdmin);
+export const handle: Handle = sequence(
+	handleSecurityHeaders,
+	handleLocaleAliases,
+	handleI18n,
+	handleAuth,
+	guardAdmin
+);

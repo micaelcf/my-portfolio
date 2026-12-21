@@ -8,7 +8,7 @@ import { db } from '#lib/server/db/index.ts';
 import { mediaAsset, mediaBlob, resumeFile } from '#lib/server/db/schema.ts';
 import { deleteAsset } from '#lib/server/media/delete.ts';
 import { resumeStaleness } from '#lib/server/media/resume.ts';
-import { localizedPages, revalidate } from '#lib/server/revalidate.ts';
+import { RESUME_LINK_PATHS, revalidate } from '#lib/server/revalidate.ts';
 
 export type MediaListItem = {
 	assetId: string;
@@ -29,12 +29,6 @@ export type ResumeSlot = {
 
 const assetId = v.pipe(v.string(), v.uuid());
 const locale = v.picklist(LOCALES);
-
-/**
- * Pages whose résumé links depend on which locales have a PDF (`HomeVM.resumeLocales`), in both
- * locales and with their `__data.json` twins (client navigation reads those, F-02).
- */
-const RESUME_LINK_PATHS = localizedPages(['/', '/resume']);
 
 /** Newest first. Images carry their smallest WebP variant as a thumbnail. */
 export const listMedia = query(

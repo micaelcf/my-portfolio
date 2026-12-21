@@ -20,6 +20,7 @@ import {
 	gonePathsFor,
 	localizedPages,
 	pathsFor,
+	PROJECT_ORDER_PATHS,
 	revalidate,
 	revalidateAll,
 	type Change
@@ -303,7 +304,7 @@ export async function reorder(kind: EntryKind, orderedIds: string[]): Promise<Re
 		}
 	});
 	return {
-		failed: await revalidateSafely(kind === 'project' ? PROJECT_LIST_PATHS : pathsFor({ kind }))
+		failed: await revalidateSafely(kind === 'project' ? PROJECT_ORDER_PATHS : pathsFor({ kind }))
 	};
 }
 

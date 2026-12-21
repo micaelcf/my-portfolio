@@ -326,7 +326,13 @@ describe('content service', () => {
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
 			expect(paths).toEqual(pathsFor({ kind: 'project', slug: 'edge-dns-console' }));
-			expect([...(options?.gone ?? [])].sort()).toEqual(page('/projects/edge-dns-console').sort());
+			expect([...(options?.gone ?? [])].sort()).toEqual(
+				[
+					...page('/projects/edge-dns-console'),
+					'/projects/edge-dns-console.md',
+					'/pt/projects/edge-dns-console.md'
+				].sort()
+			);
 		});
 
 		it('includes the previous slug when a published project changes slug', async () => {
@@ -346,7 +352,13 @@ describe('content service', () => {
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
 			expect(paths).toEqual(expected);
-			expect([...(options?.gone ?? [])].sort()).toEqual(page('/projects/edge-dns-console').sort());
+			expect([...(options?.gone ?? [])].sort()).toEqual(
+				[
+					...page('/projects/edge-dns-console'),
+					'/projects/edge-dns-console.md',
+					'/pt/projects/edge-dns-console.md'
+				].sort()
+			);
 		});
 
 		it('includes the pages of published projects linked to an experience', async () => {
