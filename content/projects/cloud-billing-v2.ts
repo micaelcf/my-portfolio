@@ -11,6 +11,15 @@ export default {
 		'pt-BR':
 			'Os MSPs veem quanto a cloud já custou no mês e para onde o valor está indo, podem contratar pools de recursos a preço fixo e recebem faturas fechadas cujos valores não mudam mais.'
 	},
+	metaTitle: {
+		en: 'Vituax cloud billing with frozen invoices · Micael Lima',
+		'pt-BR': 'Faturamento da Vituax com faturas congeladas · Micael Lima'
+	},
+	metaDescription: {
+		en: "MSPs on Vituax see what their cloud costs this month and where it's heading, buy resource pools at a fixed price, and get closed invoices with frozen amounts.",
+		'pt-BR':
+			'Na Vituax, os MSPs veem quanto a cloud já custou no mês e para onde vai, contratam pools a preço fixo e recebem faturas fechadas com valores congelados.'
+	},
 	role: {
 		en: 'Driver: discovery, API contract, billing backend, billing UI and backoffice',
 		'pt-BR':
@@ -63,8 +72,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian white-label cloud for MSPs',
-		'pt-BR': 'Uma cloud white-label brasileira para MSPs'
+		en: 'Vituax by Starti',
+		'pt-BR': 'Vituax, da Starti'
 	},
 	experience: 'starti',
 	featured: false,

@@ -7,7 +7,7 @@
 	portrait blob) and flows behind them. While it shows, `<html>` carries
 	`data-blob-cursor`, so hover styles can be designed for the liquid. Renders nothing on touch,
 	under reduced motion, when `localStorage.cursor === 'off'`, or on `/admin`. Load it after idle
-	so three.js stays out of the first-load JS.
+	and a pointer move (`CursorLoader`), so three.js stays out of the first-load JS.
 -->
 <script lang="ts">
 	import { createSubscriber } from 'svelte/reactivity';

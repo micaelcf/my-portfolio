@@ -1,8 +1,10 @@
 <!--
-	Mounts the site blob cursor. Its three.js chunk is fetched (after idle) only once the cursor can
-	show: fine pointer, no reduced motion, preference on. Turning it on later (the header toggle, a
-	media change) loads it then; once loaded it stays, and SiteBlobCursor hides itself. Used by the
-	public layout and by the root error page, which renders outside that layout.
+	Mounts the site blob cursor. Its three.js chunk is fetched only once the cursor can show (fine
+	pointer, no reduced motion, preference on), the page is idle, and then the pointer moves: the
+	cursor only appears on a move anyway, and its WebGL setup then never lands under a click on a
+	page the visitor has not touched yet. Turning it on later (the header toggle, a media change)
+	waits for the next move the same way; once loaded it stays, and SiteBlobCursor hides itself.
+	Used by the public layout and by the root error page, which renders outside that layout.
 -->
 <script lang="ts">
 	import type { Component } from 'svelte';
@@ -24,14 +26,18 @@
 			return;
 		}
 		let cancelled = false;
-		const cancel = whenIdle(() => {
+		const load = () => {
 			void import('#lib/motion/SiteBlobCursor.svelte').then((module) => {
 				if (!cancelled) Cursor = module.default;
 			});
+		};
+		const cancelIdle = whenIdle(() => {
+			window.addEventListener('pointermove', load, { once: true, passive: true });
 		});
 		return () => {
 			cancelled = true;
-			cancel();
+			cancelIdle();
+			window.removeEventListener('pointermove', load);
 		};
 	});
 </script>

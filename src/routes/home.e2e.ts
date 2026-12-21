@@ -122,13 +122,27 @@ async function scrollTo(page: Page, top: number) {
 test('hero: greeting, seeded headline and CTAs in EN; pt-BR greeting and headline on /pt', async ({
 	page
 }) => {
+	// The server HTML carries the greeting once, as plain text (no letter spans).
+	const html = await (await page.request.get('/')).text();
+	const ssrH1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '';
+	expect(ssrH1).not.toContain('class="letter"');
+	expect(
+		ssrH1
+			.replace(/<[^>]+>/g, '')
+			.replace(/\s+/g, ' ')
+			.trim()
+	).toBe(`Hi, I'm ${profile.name}.`);
+
 	await page.goto('/');
 	const h1 = page.locator('h1');
 	await expect(h1).toHaveCount(1);
-	await expect(h1).toHaveAttribute('aria-label', `Hi, I'm ${profile.name}.`);
+	// Once mounted the name splits into letters: the h1 keeps the greeting as its accessible name.
+	await expect(h1.locator('.letter').first()).toBeAttached();
+	await expect(h1).toHaveAccessibleName(`Hi, I'm ${profile.name}.`);
 	await expect(h1).toHaveText(`Hi, I'm ${profile.name}.`);
-	// RF-054: only the name is split into spring letters.
-	expect((await h1.locator('.letter').allTextContents()).join('')).toBe(
+	// RF-054: only the name is split into spring letters (the spring also boxes the full stop that
+	// ends its last word; the dock never flies it).
+	expect((await h1.locator('.letter').allTextContents()).join('').replace(/\.$/, '')).toBe(
 		profile.name.replace(/\s+/g, '')
 	);
 	const hero = page.locator('[data-hero]');
@@ -138,7 +152,7 @@ test('hero: greeting, seeded headline and CTAs in EN; pt-BR greeting and headlin
 	await expect(hero.locator('a[href="#contact"]')).toHaveCount(1);
 
 	await page.goto('/pt');
-	await expect(page.locator('h1')).toHaveAttribute('aria-label', `Olá, eu sou ${profile.name}.`);
+	await expect(page.locator('h1')).toHaveAccessibleName(`Olá, eu sou ${profile.name}.`);
 	await expect(page.locator('h1')).toHaveText(`Olá, eu sou ${profile.name}.`);
 	await expect(page.locator('[data-hero]')).toContainText(profile.headline['pt-BR']);
 	await expect(page.locator('[data-hero]')).not.toContainText(profile.headline.en);

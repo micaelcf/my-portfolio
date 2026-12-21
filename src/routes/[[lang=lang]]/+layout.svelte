@@ -102,7 +102,7 @@
 	<footer
 		class="mx-auto flex w-full max-w-310 flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-xs text-faint sm:px-8"
 	>
-		<span>Made with ❤️ by Micael</span>
+		<span>Made with ❤️ by Micael Lima</span>
 	</footer>
 </div>
 

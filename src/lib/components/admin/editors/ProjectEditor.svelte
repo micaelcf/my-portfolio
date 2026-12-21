@@ -12,6 +12,7 @@
 	import LocalizedField from '../LocalizedField.svelte';
 	import MarkdownField from '../MarkdownField.svelte';
 	import MediaField from '../MediaField.svelte';
+	import MetaFields from '../MetaFields.svelte';
 	import OptionalLocalizedField from '../OptionalLocalizedField.svelte';
 	import PeriodField from '../PeriodField.svelte';
 	import PreviewPane from '../PreviewPane.svelte';
@@ -182,6 +183,12 @@
 		<h2 id="project-body" class={heading}>Case study</h2>
 		<MarkdownField bind:value={doc.body} label="Body" path="body" />
 	</section>
+
+	<MetaFields
+		bind:title={() => doc.metaTitle ?? null, (next) => (doc.metaTitle = next)}
+		bind:description={() => doc.metaDescription ?? null, (next) => (doc.metaDescription = next)}
+		fallback="the title and the pitch"
+	/>
 
 	{#snippet preview()}
 		<PreviewPane

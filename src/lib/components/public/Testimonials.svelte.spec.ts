@@ -55,7 +55,7 @@ describe('Testimonials', () => {
 			props: { items: [vm('Ana', 20), vm('Bruno', 60), vm('Carla', 30)] }
 		});
 
-		await expect.element(page.getByRole('region', { name: 'Carousel' })).toBeInTheDocument();
+		await expect.element(page.getByRole('region', { name: 'What people say' })).toBeInTheDocument();
 		expect(
 			cardsIn(host).map((card) => card.querySelector('figcaption .font-medium')?.textContent)
 		).toEqual(['Ana', 'Bruno', 'Carla']);

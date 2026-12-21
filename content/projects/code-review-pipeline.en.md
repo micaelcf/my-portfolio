@@ -1,6 +1,8 @@
+I built an AI code review pipeline for Starti's products, EdgeDNS and Vituax among them, that hands teammates only the findings worth their time. It runs 11 steps in six phases: six agents read a merge request in parallel, one per vertical (correctness, security, design, conventions, fit with the Jira issue and readability), and a gate keeps a finding only when its confidence clears the bar for its severity, from 50 for a blocker to 85 for a nitpick. Over eight measured runs it kept 67 of 202 raised findings, and on a 254-file merge request it caught report endpoints that let a user restricted to a few clients read every client's reports.
+
 One merge request I reviewed in July touched 254 files, generated code included. Somewhere in the middle, a set of report endpoints ignored which clients a user was allowed to see, so a user restricted to a few clients could read the reports of every client in the account. A tired human skims past that in a diff that size, and a naive AI pass finds it too, buried under a pile of comments nobody wants to read.
 
-I review merge requests from several teammates across three of the company's products: the DNS-security SaaS, a network-security product and the white-label cloud. Nobody asked me to build a review pipeline. I started it on my own in May 2026, I've run it on more than 130 reviews since then (re-reviews included), and in July I showed it to my teammates, who picked it up. This is mostly the story of v4, the version where I stopped asking one score to answer two questions.
+I review merge requests from several teammates across three of Starti's products: EdgeDNS, a network-security product and Vituax. Nobody asked me to build a review pipeline. I started it on my own in May 2026, I've run it on more than 130 reviews since then (re-reviews included), and in July I showed it to my teammates, who picked it up. This is mostly the story of v4, the version where I stopped asking one score to answer two questions.
 
 ## One score was doing two jobs
 
@@ -8,13 +10,15 @@ Up to v3, the pipeline had five agents split by where they looked: the repo's CL
 
 That one number was answering two questions: is this finding real, and does it matter? The rubric itself scored a real but minor finding at 50, so a correct readability fix died at the cutoff together with the false positives. Security was out of scope unless the repo's rules asked for it, nothing looked at the Jira issue, and the bug scan was told to stay on the diff. A diff alone can't tell you whether a new route skips an authorization check that every sibling route performs. It also wrote its scratch files to `/tmp`, which my Windows machine doesn't have.
 
-## Ten requirements, then a rewrite
+## Ten requirements, then six verticals
 
 On July 24 I sat down to fix it. I wrote ten requirements for the next version, from explicit do and don't checks to the exact code to change, and the one I cared about most: a teammate should be glad to receive every comment. I had the agent audit v3 against that list, we went through the gaps one by one, and v4 was running three days later.
 
-The biggest change is how the work is split. v4 has six agents, one per engineering concern instead of one per source, and they read the change in parallel. The agent that read comments on earlier merge requests went away, because it almost never found anything.
+The biggest change is how the work is split. v4 has six review agents, one per vertical instead of one per source: correctness, security and data exposure, design and complexity, the repo's conventions, fit with the Jira issue, and readability. Each vertical comes with a list of what to flag and what to ignore, and the six read the change in parallel. The agent that read comments on earlier merge requests went away, because it almost never found anything.
 
-```diagram wide v4 in six phases: six agents read the change in parallel, and one gate decides what survives
+Counted end to end, the skill runs 11 steps in six phases. Triage stops early when the merge request is closed, a draft, trivial or already reviewed, and context gathers the diff, the Jira issue, the CLAUDE.md rules and the known false positives. Then the six agents read in parallel, and their findings get merged and deduplicated. One scorer grades the whole list, the gate filters it, and every survivor gets checked against the real source before the pipeline confirms the merge request didn't change during the run. The last two steps write the review and offer to post it.
+
+```diagram wide v4 in six phases and 11 steps: six vertical agents read the change in parallel, and one gate decides what survives
 <svg viewBox="0 0 720 340">
   <title>The v4 review pipeline, from triage to delivery</title>
   <edge d="M83 96 V146" class="c1" packet="1.6"/>
@@ -25,7 +29,7 @@ The biggest change is how the work is split. v4 has six agents, one per engineer
   <edge d="M610 232 V248" class="accent" packet="1.6" delay="1.2"/>
   <node x="8" y="40" w="150" h="56" icon="filter" label="Triage" sub="stop if not ready" class="c1"/>
   <node x="8" y="150" w="150" h="56" icon="search" label="Context" sub="diff, issue, rules" class="c1"/>
-  <group x="180" y="24" w="304" h="268" label="Six agents in parallel" icon="robot" class="c2"/>
+  <group x="180" y="24" w="304" h="268" label="Six verticals in parallel" icon="robot" class="c2"/>
   <node x="192" y="56" w="134" h="56" icon="bug" label="Correctness" sub="logic, errors" class="c2"/>
   <node x="338" y="56" w="134" h="56" icon="shield" label="Security" sub="data exposure" class="c4"/>
   <node x="192" y="136" w="134" h="56" icon="layers" label="Design" sub="complexity" class="c2"/>
@@ -42,13 +46,13 @@ The biggest change is how the work is split. v4 has six agents, one per engineer
   <step n="4" x="522" y="100"/>
   <step n="5" x="522" y="176" class="ok"/>
   <step n="6" x="522" y="252" class="c5"/>
-  <text x="360" y="332" class="sm mid muted">Fast agents run triage and context; stronger agents read and score. Every agent is read-only.</text>
+  <text x="360" y="332" class="sm mid muted">Fast agents run triage and context; review agents read the change. Every agent is read-only.</text>
 </svg>
 ```
 
-Since November each agent gets a detached worktree at the head of every branch the task touches, so one review follows one Jira task across several merge requests and repos. And one scorer gets the whole list in a single call, where v3 spawned an agent per finding.
+Since November the skill runs with written specs and a few Python scripts around it, and each agent gets a detached worktree at the head of every branch the task touches, so one review follows one Jira task across several merge requests and repos. And one scorer gets the whole list in a single call, where v3 spawned an agent per finding.
 
-## Real and important are two different numbers
+## Confidence and severity, scored apart
 
 The scorer now answers only one question, is this real, from 0 to 100, after opening the cited file at head. The label answers the other one. A finding reaches the report when its confidence clears the bar for its label, and the bars are asymmetric on purpose.
 
@@ -96,7 +100,7 @@ Missing a blocker is expensive, so a blocker surfaces at 50. A wrong nitpick cos
 
 ## What the gate does on real runs
 
-I counted eight round-one runs of v4, on the DNS product and the cloud. The six agents raised 202 findings, deduplication merged them into 162, the confidence gate let 69 through, and verification at the source dropped two more.
+I counted eight round-one runs of v4, on EdgeDNS and Vituax. The six agents raised 202 findings, deduplication merged them into 162, the confidence gate let 69 through, and verification at the source dropped two more.
 
 ```chart Two out of three findings never reach a teammate, and almost all of the cutting happens at the gate
 title: Findings at each stage, 8 runs of v4
@@ -135,7 +139,7 @@ Back to the 254 files. That merge request was in the first batch v4 reviewed, on
 
 I posted only that blocker. The pipeline had 14 other findings on that merge request, and they stayed in my report, because a 254-file change with one security hole needs the author looking at the hole. The author pushed the fix a week later: the scope travels with the request in fields a client can't set, restricted users get only their allowed clients, and a client outside the scope answers 404 instead of 403, so nobody learns it exists. The re-review that same day marked the blocker resolved, and the fix shipped in the September release.
 
-The re-review also accepted something it shouldn't have. The PDF export still rendered with full access hardcoded, and the re-review called that correct. I had already pinned the requester's access on exports in my own branch, which reused the same report code, and the author tightened it two weeks later. So the pipeline missed one hole, and I had closed it by hand.
+The re-review also accepted something it shouldn't have. The PDF export still rendered with full access hardcoded, and the re-review called that correct. I had already pinned the requester's access on exports in my own branch, the [scheduled reports](/projects/reports-read-model), which reused the same report code, and the author tightened it two weeks later. So the pipeline missed one hole, and I had closed it by hand.
 
 ## I still decide what gets posted
 

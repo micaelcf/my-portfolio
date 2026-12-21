@@ -19,9 +19,9 @@ export default [
 		},
 		highlights: [
 			{
-				en: 'On Vituax, replaced the 374-route legacy API with a new one running beside it on the same database, with a test that fails on any unmapped route; it went to production in the November 2026 release, MSPs run on it, and public reads got 5× faster in a single-machine benchmark.',
+				en: 'On Vituax, replaced the 374-route legacy API with a new one running beside it on the same database, with a test that fails on any unmapped route; it went to production in the November 2026 release, MSPs run on it, and public reads with a warm cache got 5× faster in a single-machine benchmark.',
 				'pt-BR':
-					'Na Vituax, substituí a API legada de 374 rotas por uma nova rodando ao lado dela no mesmo banco, com um teste que falha em qualquer rota sem mapeamento; ela entrou em produção no release de novembro de 2026, os MSPs já rodam nela, e as leituras públicas ficaram 5× mais rápidas num benchmark em uma única máquina.'
+					'Na Vituax, substituí a API legada de 374 rotas por uma nova rodando ao lado dela no mesmo banco, com um teste que falha em qualquer rota sem mapeamento; ela entrou em produção no release de novembro de 2026, os MSPs já rodam nela, e as leituras públicas com cache quente ficaram 5× mais rápidas num benchmark em uma única máquina.'
 			},
 			{
 				en: "Reorganized Vituax's APIs and infrastructure for a multi-tenant, white-label cloud: one platform serving every partner under its own brand.",
@@ -49,9 +49,9 @@ export default [
 					'Refiz o fechamento de faturas antes de chegar na escala-alvo de 5.000 contas, em que uma única requisição daria timeout, como um job em segundo plano que retoma de onde parou e mostra uma prévia antes de qualquer passo irreversível.'
 			},
 			{
-				en: 'Built an AI code-review pipeline on my own initiative that teammates picked up; across 130+ reviews in three products, it caught a report endpoint that ignored per-client access scope before merge.',
+				en: 'Built an AI code-review pipeline on my own initiative that teammates picked up; across 130+ reviews in three products, it caught EdgeDNS report endpoints that ignored per-client access scope before merge.',
 				'pt-BR':
-					'Por iniciativa própria, criei um pipeline de code review com IA que o time adotou; em mais de 130 revisões em três produtos, ele barrou antes do merge um endpoint de relatório que ignorava o escopo de acesso por cliente.'
+					'Por iniciativa própria, criei um pipeline de code review com IA que o time adotou; em mais de 130 revisões em três produtos, ele barrou antes do merge endpoints de relatório do EdgeDNS que ignoravam o escopo de acesso por cliente.'
 			}
 		],
 		stack: [

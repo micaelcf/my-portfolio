@@ -1,6 +1,8 @@
-On each billing cycle day, someone in finance opens our admin and closes the invoices of every billable account due that day, with one button. Closing is the one billing action we can't undo, because a closed invoice becomes a frozen snapshot. And that button was a single synchronous HTTP request: the browser held it open while the server walked every account and wrote one invoice each. At the scale we're planning for, 5,000 accounts on one cycle day, that request would outlive the proxy's 60-second timeout, and finance would get a 504 while the server kept closing invoices behind it, with no job id and no list of what had closed.
+On EdgeDNS, Starti's DNS-security SaaS for MSPs, finance closes each billing day's invoices with one button, and that button was a single synchronous HTTP request. At the target scale of 5,000 accounts on one cycle day, it would time out halfway through the one billing action nobody can undo. I rebuilt the close as a background job with its state in a MySQL table: finance previews the run, follows it, can cancel it, and a crash picks it up where it stopped. The duplicate check for top-level accounts went from one query per account to one per run, and 74 new specs cover it, from a 5,000-account fixture to a real-MySQL suite.
 
-Nobody had hit that 504 yet, and I preferred to fix it before the first cycle day that did. I turned the close into a job: finance previews what a run will touch, starts it, follows the progress, can cancel it, and a crash or a reload picks it up where it stopped. I owned it end to end, from the design session and the RFC to the API, the worker and the frontend flow. I had also written the original synchronous close and the billing engine under it, between December and February, so in a way I was fixing my own code.
+Closing is the one billing action we can't undo, because a closed invoice becomes a frozen snapshot. The old button held the request open in the browser while the server walked every account and wrote one invoice each. At 5,000 accounts that request would outlive the proxy's 60-second timeout, and finance would get a 504 while the server kept closing invoices behind it, with no job id and no list of what had closed.
+
+Nobody had hit that 504 yet, and I preferred to fix it before the first cycle day that did. I owned it end to end, from the design session and the RFC to the API, the worker and the frontend flow. I had also written the original synchronous close and the billing engine under it, between December and February, so in a way I was fixing my own code.
 
 ```diagram wide One request held open for the whole close becomes a job the browser follows
 <svg viewBox="0 0 720 340">
@@ -38,7 +40,7 @@ The timeout is the obvious problem and the worst one, because it lands in the mi
 
 I started from the screen. With a coding agent working in the frontend repository, I rebuilt the page as an async flow: pick the scope, preview, start, poll, then read a paginated report. The agent also wrote down the API contract the page expected. Shipping the page before the API carried no risk to data, because nothing closes without a successful start, and until the API landed the new calls only failed.
 
-Then I sat down to design the API, and the contract had one wrong assumption, in code I knew very well. It assumed one account closes one invoice. The day before, I had shipped the cascade close for distributors, our resellers: a distributor closes its consolidated invoice plus the invoice of every active sub-account, all in one transaction. The contract didn't know the cascade existed, and to be fair it was one day old.
+Then I sat down to design the API, and the contract had one wrong assumption, in code I knew very well. It assumed one account closes one invoice. The day before, I had shipped the [cascade close for distributors](/projects/distributor-billing), our resellers: a distributor closes its consolidated invoice plus the invoice of every active sub-account, all in one transaction. The contract didn't know the cascade existed, and to be fair it was one day old.
 
 Why does that matter for a progress bar? Because the unit you count decides the money. If I flattened sub-accounts into the count, the total would count their money twice, since the consolidated invoice already includes them, and progress would jump by N on a single commit. Nesting them under the distributor needed a contract change the page didn't have. So one unit is one top-level account: a distributor counts once, and its cascade lives inside that unit. I accepted one behavior change for it, a sub-account skipped inside a cascade no longer shows up as its own row in the report.
 
@@ -63,7 +65,7 @@ Why does that matter for a progress bar? Because the unit you count decides the 
 </svg>
 ```
 
-## The job lives in the database
+## The job state lives in a MySQL table
 
 I designed the API in one long session where a grilling skill interviewed me one question at a time, and before I answered each one we read the code it touched. That audit is where the cascade showed up. These were the calls that shaped the job:
 
@@ -118,7 +120,7 @@ Cancel works at account boundaries, with no rollback. A cascade in flight finish
 
 The preview counts eligible accounts by plan and skipped ones by reason, and both counts are exact and cheap. The money is an estimate, built from each account's most recent closed invoice and flagged as approximate. An exact total means running the billing math for every account, which is the slow part I was moving into a worker, so an exact preview would time out at 5,000 just like the old close. The exact amount builds up on the job as it runs.
 
-## Killing an N+1 I wrote myself
+## Read-through caches for an N+1 I wrote myself
 
 Closing one account runs the billing engine, and the engine fetched the same plan three times per account and the price tables up to three times, plus one duplicate check and one distributor lookup per account. Across 5,000 accounts it fetched the same handful of plans over and over. That engine was mine, so this N+1 was mine too.
 

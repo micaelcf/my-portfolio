@@ -7,9 +7,18 @@ export default {
 		'pt-BR': 'API pública e servidor MCP gerados de um único registro de rotas'
 	},
 	pitch: {
-		en: "MSPs, their clients and AI agents automate the white-label cloud over REST and MCP, on the MSP's own domain, through the same routes the panel uses.",
+		en: "MSPs, their clients and AI agents automate Vituax, a white-label cloud, over REST and MCP, on the MSP's own domain, through the same routes the panel uses.",
 		'pt-BR':
-			'MSPs, os clientes deles e agentes de IA automatizam a cloud white-label por REST e MCP, no domínio do próprio MSP, pelas mesmas rotas que o painel usa.'
+			'MSPs, os clientes deles e agentes de IA automatizam a Vituax, uma cloud white-label, por REST e MCP, no domínio do próprio MSP, pelas mesmas rotas que o painel usa.'
+	},
+	metaTitle: {
+		en: 'Public API and MCP server from one registry · Micael Lima',
+		'pt-BR': 'API pública e servidor MCP de um só registro · Micael Lima'
+	},
+	metaDescription: {
+		en: "MSPs, their clients and AI agents automate Vituax over REST and MCP: 186 operations on the MSP's own domain, through the same routes the panel uses.",
+		'pt-BR':
+			'MSPs, os clientes deles e agentes de IA automatizam a Vituax por REST e MCP: 186 operações no domínio do MSP, pelas mesmas rotas que o painel usa.'
 	},
 	role: {
 		en: "Owned it end to end: design, API, MCP server, OAuth, edge routing and the panel's settings screens",
@@ -63,8 +72,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian white-label cloud for MSPs',
-		'pt-BR': 'Uma cloud white-label brasileira para MSPs'
+		en: 'Vituax by Starti',
+		'pt-BR': 'Vituax, da Starti'
 	},
 	experience: 'starti',
 	featured: false,

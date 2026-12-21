@@ -1,6 +1,8 @@
-Um MSP (uma empresa que cuida da TI de outras empresas) revende VMs da nossa cloud white-label para os clientes dele, então cada número da fatura precisa sobreviver a duas conversas: uma com a gente e outra com o cliente dele. Quando eu comecei, o painel novo não tinha nenhuma área de faturamento, o backend calculava "este mês" de dois jeitos diferentes, e uma fatura fechada ainda lia parte do conteúdo ao vivo, então uma fatura antiga podia mudar sem o MSP saber.
+O faturamento da Vituax, a cloud white-label da Starti para MSPs, congela os totais de cada mês no fechamento, e o servidor calcula todo número: o navegador só formata as strings decimais do mês aberto. Os MSPs (empresas que cuidam da TI de outras empresas) revendem as VMs para os clientes deles, e cada número da fatura precisa sobreviver a uma conversa com a gente e outra com o cliente. Construí o backend e as telas de faturamento, criei pools de recursos a preço mensal fixo e deixei um motor de cobrança onde havia dois. Faturamento e pools saíram 20 dias depois da primeira sessão de design, e um fix rodado num backup de produção não mudou nenhuma fatura fechada.
 
-Essa foi minha primeira tarefa no produto de cloud, e eu conduzi do discovery até o release de outubro: o contrato da API, o backend de faturamento, as telas de faturamento e um backoffice. Começou como algumas telas e virou o próprio modelo de cobrança, com pools de recursos, tabelas de preço versionadas e um único motor por trás de toda fatura.
+Quando eu comecei, o painel novo não tinha nenhuma área de faturamento, o backend calculava "este mês" de dois jeitos diferentes, e uma fatura fechada ainda lia parte do conteúdo ao vivo, então uma fatura antiga podia mudar sem o MSP saber.
+
+Essa foi minha primeira tarefa na Vituax, e eu conduzi do discovery até o release de outubro: o contrato da API, o backend de faturamento, as telas de faturamento e um backoffice. Começou como algumas telas e virou o próprio modelo de cobrança, com pools de recursos, tabelas de preço versionadas e um único motor por trás de toda fatura.
 
 ## Li o código antes de desenhar qualquer tela
 
@@ -8,7 +10,7 @@ Já existia um protótipo, e o caminho fácil era só ligar ele na API. Em 28 de
 
 No dia seguinte eu conferi meu próprio plano de dentro do backend, e 6 das 24 afirmações sobre o backend estavam erradas. Um índice único que eu tinha planejado não bloquearia nada, porque o MySQL trata NULLs como distintos e metade daquelas colunas é sempre NULL. Colocar autenticação no link de pagamento teria quebrado o link que o cliente clica no e-mail de cobrança. E o valor corrigido pelo admin precisava chegar em sete lugares ao mesmo tempo, nota fiscal incluída, senão o pagamento cobraria um número enquanto a nota fiscal e o PDF mostrariam outro.
 
-## O navegador não faz conta
+## Dinheiro calculado no servidor, em strings decimais
 
 A decisão em que todo o resto se apoia é que o servidor calcula todo número e o dinheiro trafega como string decimal, então o navegador só formata. Um número de cobrança precisa de uma fonte só, e no momento em que um componente começa a somar coisas, passam a existir duas.
 
@@ -50,7 +52,7 @@ Três queries, a que foi | 0 | ok
 
 A query que foi para produção abre o JSON e filtra pelo tamanho do disco. Deixei a lição escrita na documentação: toda regra de cobrança reescrita em SQL é conferida contra o código original no caso de borda.
 
-## Pools, desenhados duas vezes
+## Pools de recursos, desenhados duas vezes
 
 Os pools vieram do jeito que o time comercial vende: o MSP contrata um bloco de CPU, memória e disco por um preço mensal negociado, e as VMs dele rodam dentro desse bloco.
 

@@ -1,6 +1,8 @@
-A patient at the clinic's front desk wants to finance a treatment, and four lenders could say yes. CliniPay asks all of them at once. The clinic fills in the patient's signup one time, each lender's answer lands on the screen as it arrives, and within 10 seconds the patient has offers to compare, sorted by lowest installment or lowest total cost, and picks one. Behind it, an ops backoffice watches the health of each lender and can switch one off.
+CliniPay is a pre-approval system I built alone with a coding agent: a clinic fills in a patient's signup once, four simulated lenders get asked in parallel, and each answer appears on screen as it arrives, so within 10 seconds the patient compares offers by lowest installment or lowest total cost. The queues run inside Postgres with pg-boss, so one transaction creates the consultation and every job it needs, and the 10-second deadline is a job too, which survives a restart. It has 274 unit and integration tests, 93 of them against a real Postgres, and 81 browser E2E tests.
 
-I built it alone with a coding agent, from the first design question to the CI: I made the product and architecture calls, reviewed what the agent wrote, tested the product by hand and sent it back until it was right. It took about 33 hours on the clock from the first prompt to the finished build, a night's sleep and two PC restarts included. The lenders are simulated behind an adapter, and I'll say more about that at the end.
+A patient at the clinic's front desk wants to finance a treatment, and four lenders could say yes. CliniPay asks all of them at once, and behind it an ops backoffice watches the health of each lender and can switch one off.
+
+From the first design question to the CI, I made the product and architecture calls, reviewed what the agent wrote, tested the product by hand and sent it back until it was right. It took about 33 hours on the clock from the first prompt to the finished build, a night's sleep and two PC restarts included. The lenders are simulated behind an adapter, and I'll say more about that at the end.
 
 ## Duna doesn't fit in ten seconds
 
@@ -36,7 +38,7 @@ The rules are simple to state: four lenders, each with its own speed and its own
 
 Fanning out four HTTP calls takes a few lines of code, and the rest of the project lives around them. A slow lender can't hold the other three back. The deadline has to survive a restart of the API. A double click or a network retry can't create a second consultation, and a page reload has to rebuild the screen exactly. And this is money and personal data, so rounding has to be exact and the patient's CPF (the Brazilian tax ID) can never show up in a public response or a URL.
 
-## The queue lives in the same database
+## Queues in Postgres with pg-boss
 
 I didn't want a second datastore only for queues, so I went with pg-boss, which runs the queues inside Postgres. My note at the time was basically a link to [youjustneedpostgres.com](https://youjustneedpostgres.com/).
 
@@ -69,7 +71,7 @@ A `setTimeout` in the API dies with the process. So the deadline is the finalize
 
 The race between the finalizer and a late worker is the kind of bug that ships unnoticed, so the worker's update only applies while the attempt is still pending, and an integration test on a real Postgres pins that case. Parallel load found a different bug: locking the consultation row with `FOR UPDATE` deadlocked against the offer inserts, and `FOR NO KEY UPDATE` fixed it. On the local stack, a consultation where all four lenders approved settled in 5.2 seconds, so the deadline only matters when a lender goes quiet.
 
-## No retries, and a breaker I got wrong
+## No retries, and a circuit breaker I got wrong
 
 Why no retries inside the 10 seconds? Because a retry spends the whole flow's budget on one lender, and a retried pre-approval is a second credit inquiry that can show up twice against the patient's name. A one-off failure shows as "unavailable", and I accepted that.
 
@@ -141,7 +143,7 @@ The consultation URL is a random id with nothing personal in it. Review agents a
 
 The first full build passed every test, and when I opened it in the browser the UI was half-baked. The loop of testing by hand, judging and sending feedback took the rest of that day, and it was the longest part of the project. The phone field accepted `00000000000`, Enter did nothing on the form, a reload on step 2 left step 1 empty, the money mask didn't apply while typing, and the calendar dropdowns closed by themselves. I even reversed one of my own design answers there: I had said a reload starts from an empty form, and the signup now keeps a draft per tab for 30 minutes, never with the idempotency key.
 
-I ran the whole build through [EF Harness](https://github.com/micaelcf/ef-harness), my own plugin for spec-driven work with agents. The agent interviewed me on the design, I made the calls, it wrote, and I reviewed and sent it back. Some of its recommendations I took, like the jobs in the same transaction, no retries and the stream that listens before it sends the snapshot. Others I overruled: TypeBox everywhere instead of zod, the manual switch next to the breaker, and offset pagination instead of keyset, because at this volume keyset was solving a problem nobody had.
+I ran the whole build through [EF Harness](/projects/ef-harness), my own plugin for spec-driven work with agents. The agent interviewed me on the design, I made the calls, it wrote, and I reviewed and sent it back. Some of its recommendations I took, like the jobs in the same transaction, no retries and the stream that listens before it sends the snapshot. Others I overruled: TypeBox everywhere instead of zod, the manual switch next to the breaker, and offset pagination instead of keyset, because at this volume keyset was solving a problem nobody had.
 
 ## Where it stands
 

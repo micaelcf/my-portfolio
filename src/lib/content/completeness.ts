@@ -5,6 +5,7 @@ import {
 	type Locale,
 	type Localized,
 	type MediaRef,
+	type MetaFields,
 	type Period
 } from '#lib/content/docs.ts';
 
@@ -92,6 +93,34 @@ class Collector {
 			seen.add(key);
 		});
 	}
+}
+
+/** Search result limits: longer titles get cut; descriptions outside this range get rewritten. */
+export const META_TITLE_MAX = 60;
+export const META_DESCRIPTION_RANGE = [120, 160] as const;
+
+export type MetaWarning = {
+	path: 'metaTitle' | 'metaDescription';
+	locale: Locale;
+	length: number;
+};
+
+/**
+ * Advisory only, never a publish blocker: a filled meta title over 60 characters, or a filled
+ * meta description outside 120-160. Blank values fall back to the page's own copy and pass.
+ */
+export function metaWarnings(doc: MetaFields): MetaWarning[] {
+	const warnings: MetaWarning[] = [];
+	const [min, max] = META_DESCRIPTION_RANGE;
+	for (const locale of LOCALES) {
+		const title = doc.metaTitle?.[locale].trim() ?? '';
+		if (title.length > META_TITLE_MAX)
+			warnings.push({ path: 'metaTitle', locale, length: title.length });
+		const description = doc.metaDescription?.[locale].trim() ?? '';
+		if (description !== '' && (description.length < min || description.length > max))
+			warnings.push({ path: 'metaDescription', locale, length: description.length });
+	}
+	return warnings;
 }
 
 /**

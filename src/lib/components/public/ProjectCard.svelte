@@ -18,9 +18,11 @@
 		locale: Locale;
 		/** Title heading level: 3 under a section `h2` (home), 2 directly under the page `h1`. */
 		headingLevel?: 2 | 3;
+		/** Above-the-fold card (the first on /projects, its LCP): cover loads eagerly, high priority. */
+		eager?: boolean;
 	}
 
-	let { vm, locale, headingLevel = 3 }: Props = $props();
+	let { vm, locale, headingLevel = 3, eager = false }: Props = $props();
 
 	function nameForMorph(event: MouseEvent & { currentTarget: HTMLAnchorElement }) {
 		if (event.defaultPrevented || event.button !== 0) return;
@@ -40,6 +42,8 @@
 	data-goo="ring"
 	onclick={nameForMorph}
 >
+	<!-- Single column below `sm`: the cover spans the card, inside the pages' 1.25rem side padding
+	     and the card's 0.75rem padding (+1px border): 100vw - 4rem. -->
 	<div
 		data-morph="cover"
 		class={[
@@ -50,7 +54,8 @@
 		{#if vm.cover}
 			<Picture
 				image={vm.cover}
-				sizes="(min-width: 40rem) 11rem, 100vw"
+				sizes="(min-width: 40rem) 11rem, calc(100vw - 4rem)"
+				{eager}
 				class="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
 			/>
 		{/if}

@@ -11,7 +11,8 @@ export type Change = {
 	previousSlug?: string | null;
 	/**
 	 * Published project pages that also render this change: the projects linked to an
-	 * experience, or every published project for the profile. The caller reads them from the DB.
+	 * experience, or every published project for the profile and for a project (each case study
+	 * shows related ones). The caller reads them from the DB.
 	 */
 	projectSlugs?: string[];
 	/** The entry was unpublished: its own page is expected to answer 404 from now on. */
@@ -40,20 +41,38 @@ function dataPath(page: string): string {
 	return page === '/' ? '/__data.json' : `${page}/__data.json`;
 }
 
+/** A case study's page in both locales with its data twins, plus its `.md` twins (no data twin). */
+function projectPaths(slug: string): string[] {
+	return [
+		...localizedPages([`/projects/${slug}`]),
+		`/projects/${slug}.md`,
+		`/pt/projects/${slug}.md`
+	];
+}
+
+/** Machine-readable listings of the case studies (`llms-full.txt` concatenates their twins). */
+const LLMS = ['/llms.txt', '/llms-full.txt'];
+
 /** ISR paths a change invalidates, in both locales (contract/boundaries.md `pathsFor`). */
 export function pathsFor(change: Change): string[] {
-	const projectPages = (change.projectSlugs ?? []).map((slug) => `/projects/${slug}`);
+	const projects = (change.projectSlugs ?? []).flatMap(projectPaths);
 	const base = ['/'];
+	// Every kind feeds a sitemap `lastmod` (the latest publish among what a page renders).
+	const extra = ['/sitemap.xml'];
 	switch (change.kind) {
 		case 'project':
-			base.push('/projects');
-			if (change.slug) base.push(`/projects/${change.slug}`);
+			// `/resume` lists the case studies under their experience; every case study shows
+			// "Related case studies" picked by experience and display order.
+			base.push('/projects', '/resume');
+			if (change.slug) extra.push(...projectPaths(change.slug));
 			if (change.previousSlug && change.previousSlug !== change.slug)
-				base.push(`/projects/${change.previousSlug}`);
+				extra.push(...projectPaths(change.previousSlug));
+			extra.push(...projects, ...LLMS);
 			break;
 		case 'experience':
-			// `/projects` cards show the linked company.
-			base.push('/projects', '/resume', ...projectPages);
+			// `/projects` cards, case studies, their twins and llms.txt show the linked company.
+			base.push('/projects', '/resume');
+			extra.push(...projects, ...LLMS);
 			break;
 		case 'education':
 		case 'certification':
@@ -61,25 +80,44 @@ export function pathsFor(change: Change): string[] {
 			base.push('/resume');
 			break;
 		case 'profile':
-			base.push('/projects', '/resume', ...projectPages);
+			// The twins name the author; llms.txt opens with the name and headline.
+			base.push('/projects', '/resume');
+			extra.push(...projects, ...LLMS);
 			break;
 		case 'testimonial':
 			// Only the home page shows testimonials.
 			break;
 	}
-	const paths = localizedPages(base);
-	if (change.kind === 'project' || change.kind === 'profile') paths.push('/sitemap.xml');
-	return [...new Set(paths)];
+	return [...new Set([...localizedPages(base), ...extra])];
 }
 
 /** The subset of `pathsFor(change)` expected to answer 404: the project page that went away. */
 export function gonePathsFor(change: Change): string[] {
 	if (change.kind !== 'project') return [];
-	if (change.unpublished) return change.slug ? localizedPages([`/projects/${change.slug}`]) : [];
+	if (change.unpublished) return change.slug ? projectPaths(change.slug) : [];
 	if (change.previousSlug && change.previousSlug !== change.slug)
-		return localizedPages([`/projects/${change.previousSlug}`]);
+		return projectPaths(change.previousSlug);
 	return [];
 }
+
+/**
+ * After a project reorder: everything that shows the display order (home, the list, `/resume`,
+ * every case study's related ones, the sitemap and the llms files), given the published slugs.
+ */
+export function projectOrderPaths(slugs: string[]): string[] {
+	return [
+		...localizedPages(['/', '/projects', '/resume']),
+		...slugs.flatMap(projectPaths),
+		'/sitemap.xml',
+		...LLMS
+	];
+}
+
+/**
+ * After a résumé upload: what links the résumé PDFs, which depend on the locales that have one
+ * (`HomeVM.resumeLocales`, llms.txt).
+ */
+export const RESUME_LINK_PATHS = [...localizedPages(['/', '/resume']), '/llms.txt'];
 
 /**
  * `HEAD {ORIGIN}{path}` with the ISR bypass token, in parallel, 10 s each. Returns the paths that

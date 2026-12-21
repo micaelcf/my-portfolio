@@ -32,12 +32,27 @@ async function settled(page: Page) {
 
 const layer = (page: Page) => page.locator('[data-blob-cursor-layer]');
 
-test('cursor: a fine pointer without reduced motion loads three.js after idle and shows the cursor @chromium', async ({
+/** The loader listens for a move once the page is idle: keep moving, as a visitor would. */
+async function moveUntilShown(page: Page) {
+	let step = 0;
+	await expect(async () => {
+		step++;
+		await page.mouse.move(200 + (step % 2) * 40, 200);
+		await expect(layer(page)).toHaveCount(1, { timeout: 500 });
+	}).toPass();
+}
+
+test('cursor: a fine pointer without reduced motion loads three.js after idle and a move, then shows the cursor @chromium', async ({
 	page
 }) => {
 	const threeFetched = watchThree(page);
 	await page.goto('/');
-	await expect(layer(page)).toHaveCount(1);
+	await settled(page);
+	// A still pointer never pays for the WebGL setup: it waits for the first move.
+	expect(await threeFetched()).toBe(false);
+	await expect(layer(page)).toHaveCount(0);
+
+	await moveUntilShown(page);
 	expect(await threeFetched()).toBe(true);
 });
 
@@ -55,7 +70,7 @@ test('cursor: switched off, three.js is never fetched until the header toggle tu
 	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 	await toggle.click();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-	await expect(layer(page)).toHaveCount(1);
+	await moveUntilShown(page);
 	expect(await threeFetched()).toBe(true);
 });
 

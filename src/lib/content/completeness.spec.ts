@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { completeness } from '#lib/content/completeness.ts';
+import { completeness, metaWarnings } from '#lib/content/completeness.ts';
 import { emptyDoc, type DocByKind, type EntryKind, type MediaRef } from '#lib/content/docs.ts';
 
 const l = (en: string, pt: string) => ({ en, 'pt-BR': pt });
@@ -329,5 +329,30 @@ describe('completeness', () => {
 				{ path: 'avatar.alt', locale: 'en' }
 			]);
 		});
+	});
+});
+
+describe('meta length warnings', () => {
+	it('flag a title over 60 and a description outside 120-160, per locale, never blocking publish', () => {
+		const project = {
+			...filled.project(),
+			metaTitle: l('T'.repeat(61), 'T'.repeat(60)),
+			metaDescription: l('D'.repeat(119), 'D'.repeat(161))
+		};
+		expect(metaWarnings(project)).toEqual([
+			{ path: 'metaTitle', locale: 'en', length: 61 },
+			{ path: 'metaDescription', locale: 'en', length: 119 },
+			{ path: 'metaDescription', locale: 'pt-BR', length: 161 }
+		]);
+		expect(completeness('project', project)).toEqual({ ok: true, missing: [] });
+	});
+
+	it('pass at the limits and when blank or absent (the page falls back)', () => {
+		expect(
+			metaWarnings({ metaTitle: l('T'.repeat(60), ''), metaDescription: l('D'.repeat(120), '  ') })
+		).toEqual([]);
+		expect(metaWarnings({ metaDescription: l('D'.repeat(160), 'D'.repeat(140)) })).toEqual([]);
+		expect(metaWarnings({ metaTitle: null, metaDescription: null })).toEqual([]);
+		expect(metaWarnings({})).toEqual([]);
 	});
 });

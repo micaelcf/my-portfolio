@@ -5,16 +5,18 @@
 -->
 <script lang="ts">
 	import type { ExperienceVM } from '#lib/content/view-models.ts';
+	import type { Locale } from '#lib/i18n/locale.ts';
 	import DownIcon from '~icons/mingcute/down-line';
 	import ExperienceItem from './ExperienceItem.svelte';
 
 	interface Props {
 		experiences: ExperienceVM[];
+		locale: Locale;
 		/** Roles shown before the disclosure. */
 		visible?: number;
 	}
 
-	let { experiences, visible = 5 }: Props = $props();
+	let { experiences, locale, visible = 5 }: Props = $props();
 
 	const recent = $derived(experiences.slice(0, visible));
 	const earlier = $derived(experiences.slice(visible));
@@ -22,7 +24,7 @@
 
 <div class="-mx-4 grid gap-2 sm:-mx-5">
 	{#each recent as experience, i (i)}
-		<ExperienceItem vm={experience} />
+		<ExperienceItem vm={experience} {locale} />
 	{/each}
 </div>
 {#if earlier.length > 0}
@@ -36,7 +38,7 @@
 		</summary>
 		<div class="mt-2 grid gap-2">
 			{#each earlier as experience, i (i)}
-				<ExperienceItem vm={experience} />
+				<ExperienceItem vm={experience} {locale} />
 			{/each}
 		</div>
 	</details>

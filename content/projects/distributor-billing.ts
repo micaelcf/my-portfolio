@@ -7,9 +7,18 @@ export default {
 		'pt-BR': 'Billing de distribuidores: um canal de revenda com faturas em dois níveis'
 	},
 	pitch: {
-		en: 'MSP partners resell our DNS security under their own brand and prices, and the platform bills both sides: us to them, them to their customers.',
+		en: 'MSP partners resell EdgeDNS under their own brand and prices, and the platform bills both sides: us to them, them to their customers.',
 		'pt-BR':
-			'Parceiros MSP revendem nossa segurança DNS com a marca e o preço deles, e a plataforma fatura os dois lados: a gente cobra o distribuidor, o distribuidor cobra os clientes.'
+			'Parceiros MSP revendem o EdgeDNS com a marca e o preço deles, e a plataforma fatura os dois lados: a gente cobra o distribuidor, o distribuidor cobra os clientes.'
+	},
+	metaTitle: {
+		en: 'Distributor billing with two-level invoices · Micael Lima',
+		'pt-BR': 'Faturas em dois níveis para distribuidores · Micael Lima'
+	},
+	metaDescription: {
+		en: 'MSP partners resell EdgeDNS under their own brand and prices, with two-level invoices: we bill the distributor, and the distributor bills its accounts.',
+		'pt-BR':
+			'Parceiros MSP revendem o EdgeDNS com marca e preço próprios, com faturas em dois níveis: a gente cobra o distribuidor, e ele cobra as contas dele.'
 	},
 	role: {
 		en: 'Driver: discovery, RFC and PRD, data model, billing engine, API and all of the UI',
@@ -63,8 +72,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian DNS-security SaaS for MSPs',
-		'pt-BR': 'Uma SaaS brasileira de segurança DNS para MSPs'
+		en: 'EdgeDNS by Starti',
+		'pt-BR': 'EdgeDNS, da Starti'
 	},
 	experience: 'starti',
 	featured: true,
@@ -80,9 +89,9 @@ export default {
 		{
 			file: 'gallery/distributor-billing-modes.png',
 			alt: {
-				en: 'The three billing modes side by side, device, client and access point, each walking its own price tiers',
+				en: 'The three billing modes side by side, mode A, B and C, each walking its own price tiers',
 				'pt-BR':
-					'Os três modos de cobrança lado a lado, dispositivo, cliente e ponto de acesso, cada um percorrendo as próprias faixas de preço'
+					'Os três modos de cobrança lado a lado, modo A, B e C, cada um percorrendo as próprias faixas de preço'
 			}
 		}
 	]

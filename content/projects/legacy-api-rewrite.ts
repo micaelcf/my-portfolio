@@ -7,9 +7,18 @@ export default {
 		'pt-BR': 'Reescrevendo uma API legada de 374 rotas ao lado da antiga, no mesmo banco'
 	},
 	pitch: {
-		en: 'The backend of a white-label cloud for MSPs, rebuilt beside the old one on the same database, so MSPs moved to a new panel while the old front kept running.',
+		en: 'The backend of Vituax, a white-label cloud for MSPs, rebuilt beside the old one on the same database, so MSPs moved to a new panel while the old front kept running.',
 		'pt-BR':
-			'O backend de uma cloud white label para MSPs, refeito ao lado do antigo no mesmo banco, para os MSPs passarem para um painel novo com o front antigo ainda no ar.'
+			'O backend da Vituax, uma cloud white label para MSPs, refeito ao lado do antigo no mesmo banco, para os MSPs passarem para um painel novo com o front antigo ainda no ar.'
+	},
+	metaTitle: {
+		en: 'A 374-route API rewrite on a shared database · Micael Lima',
+		'pt-BR': 'Reescrita de uma API legada de 374 rotas · Micael Lima'
+	},
+	metaDescription: {
+		en: "Vituax's backend, rebuilt beside the legacy API on one database: MSPs moved to a new panel while the old one ran, and a warm cache made public reads 5× faster.",
+		'pt-BR':
+			'A API nova da Vituax roda ao lado da legada no mesmo banco, com o painel antigo no ar, e o cache quente deixou a leitura pública 5× mais rápida num benchmark.'
 	},
 	role: {
 		en: 'Driver: audit, migration plan, architecture and the new API, with a teammate on QA, code review and the release',
@@ -63,8 +72,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian white-label cloud for MSPs',
-		'pt-BR': 'Uma cloud white-label brasileira para MSPs'
+		en: 'Vituax by Starti',
+		'pt-BR': 'Vituax, da Starti'
 	},
 	experience: 'starti',
 	featured: true,

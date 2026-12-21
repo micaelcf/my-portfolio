@@ -1,6 +1,8 @@
-Crash is a multiplayer casino game. Everyone bets during a short window, a multiplier starts climbing from 1.00x, and each player cashes out whenever they want. At some point the round crashes, and whoever is still in loses the bet. So a player has to trust two things: the crash point wasn't picked after the bets came in, and the balance is right after every bet and every win.
+Crash Game is a multiplayer casino game I built alone in five days with coding agents, where players have to trust two things: the crash point wasn't picked after the bets came in, and the balance is right after every bet and every win. The server commits to each round's seed with a SHA-256 hash before betting opens, and any player can recompute a past round's crash point in the browser after the reveal. The wallet takes bets and wins through a transactional outbox and an inbox keyed by message id, so a message delivered twice moves money once. It runs locally with one command, isn't deployed, and has 197 unit tests.
 
-I built it alone in five days in May 2026, with coding agents doing most of the typing, and came back two days later to refactor the API client. The game engine, the wallet, the frontend, the infra and every decision about how they talk are mine. It runs locally with one command and isn't deployed anywhere. Going back through the code to write this page, I found gaps I had missed, so the end of it is the list of what I'd fix next.
+I built it alone in five days in May 2026, with coding agents doing most of the typing, and came back two days later to refactor the API client. The game engine, the wallet, the frontend, the infra and every decision about how they talk are mine. Going back through the code to write this page, I found gaps I had missed, so the end of it is the list of what I'd fix next.
+
+In each round, everyone bets during a short window, a multiplier starts climbing from 1.00x, and each player cashes out whenever they want. At some point the round crashes, and whoever is still in loses the bet.
 
 ## How a round runs
 
@@ -30,7 +32,7 @@ A round has three phases. Betting lasts 10 seconds, the multiplier flies until t
 </svg>
 ```
 
-## The crash point exists before the first bet
+## Commit-reveal: the crash point exists before the first bet
 
 Before betting opens, the games service draws a random 32-byte server seed and publishes only its SHA-256 hash, the commitment. Players bet with the commitment on screen, so the server can't swap the seed later without the hash giving it away. After the crash it reveals the seed, and the crash point comes out of an HMAC of it:
 
@@ -53,7 +55,7 @@ unit: %
 
 My design went one step further than what shipped. I wanted the seeds to come from a SHA-256 chain consumed backwards, so a player could check that every future seed was fixed from the start, and the generator is there with its tests passing. Production never got wired to it. Each round still uses an independent random seed, and the server keeps that seed only in memory until the reveal, so a restart in the middle of a round loses it.
 
-## Money crosses the network twice
+## A transactional outbox, because money crosses the network twice
 
 Every bet debits a wallet that lives in the other service, and every win credits it. The obvious way is to update the row and then publish the event. Why doesn't that hold? Because if the process dies between the two, the row changed and the event never left. Acknowledging on receipt has the mirror problem: a message delivered twice gets applied twice, and on a wallet that's a double debit.
 

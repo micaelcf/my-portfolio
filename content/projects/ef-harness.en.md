@@ -1,6 +1,8 @@
+EF Harness is an open-source plugin I built for Claude Code and omp that stops a coding agent from building the wrong thing well. It runs a feature through five stages: the decisions close before any code, every check names the test that proves it, and one hostile audit reads the whole feature before anyone calls it done. On [CliniPay](/projects/clinipay), the first feature run through all five stages, 247 checks got a named proof, and two of three audit rounds failed on real leaks before the third passed. A builder on a real 10-slice feature loads an estimated 4k tokens, down from about 15k.
+
 A coding agent that gets an undecided requirement doesn't stop to ask. It picks something plausible, builds it well, writes tests that agree with its own choice and tells you it's done. The suite is green and the feature still does the wrong thing, because nobody decided what the right thing was, and you find out in review or, worse, from the person using it.
 
-EF Harness is the open-source plugin I built so this stops happening on my features. It runs in Claude Code and in omp, and it turns the agent's predictable mistakes into gates: the decisions close before any code, every check names the test that proves it, and one hostile audit reads the whole feature before anyone calls it done. I designed the method, made every call and maintain it, and I built it with a coding agent. EF stands for edge-feature, which is a bad name, and now it's the prefix of every command.
+I built EF Harness so this stops happening on my features: it turns the agent's predictable mistakes into gates. I designed the method, made every call and maintain it, and I built it with a coding agent. EF stands for edge-feature, which is a bad name, and now it's the prefix of every command.
 
 ## It started as four private commands
 
@@ -81,7 +83,7 @@ I calibrated it on one of my own projects, a repo with 76 ADRs. The first run fa
 
 The one that surprised me was about the tools themselves. When `CLAUDE.md` and `AGENTS.md` sit side by side, both Claude Code and omp load only `CLAUDE.md`, so that repo's 491-line `AGENTS.md` was never loaded on its own, and both tools had been ignoring my rulebook. Now a `CLAUDE.md` next to an `AGENTS.md` has to import it.
 
-## Ten builders, one 560-line checklist
+## Parallel slices: ten builders, one 560-line checklist
 
 With one checklist file per feature, every parallel builder loaded every other slice's checks, the whole contract and the history. I complained that these files were heading to 1,200 lines and wanted to split them by phase. The agent measured it in tokens on a real feature with 10 slices and 60 checks: the 560-line file cost about 15k tokens per builder, and the builder's own checks were between 160 and 580 of those. A split by phase wouldn't fix that, so it proposed a split by reader, and I took it over my own idea.
 

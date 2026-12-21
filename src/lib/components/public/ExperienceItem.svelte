@@ -1,16 +1,22 @@
 <!--
-	One experience: period, title · company, location · work mode, summary, highlights, stack. Its
-	outline is a goo target (`data-goo="ring"`): the blob cursor's liquid bridges to its border.
+	One experience: period, title · company, location · work mode, summary, highlights, stack and
+	the case studies built in the role. Its outline is a goo target (`data-goo="ring"`): the blob
+	cursor's liquid bridges to its border.
 -->
 <script lang="ts">
 	import type { ExperienceVM } from '#lib/content/view-models.ts';
+	import type { Locale } from '#lib/i18n/locale.ts';
 	import Chip from '#lib/components/ui/Chip.svelte';
+	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
 	import LocationIcon from '~icons/mingcute/location-line';
 	import Picture from './Picture.svelte';
 	import Period from './Period.svelte';
 	import { workModeLabel } from './labels.svelte.ts';
+	import { pageHref } from './links.ts';
 
-	let { vm }: { vm: ExperienceVM } = $props();
+	let { vm, locale }: { vm: ExperienceVM; locale: Locale } = $props();
+
+	const uid = $props.id();
 </script>
 
 <article
@@ -52,6 +58,22 @@
 				{#each vm.stack as tech, i (i)}
 					<Chip>{tech}</Chip>
 				{/each}
+			</div>
+		{/if}
+		{#if vm.caseStudies.length > 0}
+			<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1 text-sm" data-case-studies>
+				<span id={`${uid}-case-studies`} class="text-faint">Case studies</span>
+				<ul aria-labelledby={`${uid}-case-studies`} class="flex flex-wrap gap-x-4 gap-y-1">
+					{#each vm.caseStudies as study (study.slug)}
+						<li>
+							<a
+								href={pageHref({ route: 'project', slug: study.slug }, locale)}
+								class="inline-flex items-center gap-1 font-medium text-accent underline-offset-4 hover:underline"
+								><span>{study.title}</span><ArrowRightIcon aria-hidden="true" /></a
+							>
+						</li>
+					{/each}
+				</ul>
 			</div>
 		{/if}
 	</div>

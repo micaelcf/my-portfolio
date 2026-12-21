@@ -14,7 +14,8 @@ function role(company: string): ExperienceVM {
 		workMode: 'remote',
 		summary: `Summary at ${company}.`,
 		highlights: [],
-		stack: []
+		stack: [],
+		caseStudies: []
 	};
 }
 
@@ -22,7 +23,7 @@ const roles = (n: number) => Array.from({ length: n }, (_, i) => role(`Company $
 
 describe('ExperienceList', () => {
 	it('shows the 5 most recent roles and folds the rest behind a closed disclosure', async () => {
-		await render(ExperienceList, { experiences: roles(8) });
+		await render(ExperienceList, { experiences: roles(8), locale: 'en' });
 
 		await expect.element(page.getByText('Company 5')).toBeVisible();
 		await expect.element(page.getByText('Company 6')).not.toBeVisible();
@@ -31,7 +32,7 @@ describe('ExperienceList', () => {
 	});
 
 	it('opens to reveal every earlier role, then closes again', async () => {
-		await render(ExperienceList, { experiences: roles(7) });
+		await render(ExperienceList, { experiences: roles(7), locale: 'en' });
 		const toggle = page.getByText('Show 2 earlier roles');
 
 		await toggle.click();
@@ -45,14 +46,14 @@ describe('ExperienceList', () => {
 	});
 
 	it('renders no disclosure when every role fits', async () => {
-		const { container } = await render(ExperienceList, { experiences: roles(5) });
+		const { container } = await render(ExperienceList, { experiences: roles(5), locale: 'en' });
 
 		await expect.element(page.getByText('Company 5')).toBeVisible();
 		expect(container.querySelector('[data-earlier-roles]')).toBeNull();
 	});
 
 	it('keeps folded roles in the DOM (no-JS and crawlers)', async () => {
-		const { container } = await render(ExperienceList, { experiences: roles(6) });
+		const { container } = await render(ExperienceList, { experiences: roles(6), locale: 'en' });
 
 		expect(container.querySelector('details')?.textContent).toContain('Company 6');
 	});

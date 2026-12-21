@@ -12,6 +12,15 @@ export default {
 		'pt-BR':
 			'O financeiro vê o que o fechamento de um dia de cobrança vai tocar antes de disparar, e depois acompanha tudo como um job que pode ser cancelado e retoma de onde parou depois de uma queda.'
 	},
+	metaTitle: {
+		en: 'Async invoice close with preview and resume · Micael Lima',
+		'pt-BR': 'Fechamento de faturas com preview e retomada · Micael Lima'
+	},
+	metaDescription: {
+		en: 'The EdgeDNS invoice close as a background job: finance previews the run, can cancel it, and a crash resumes it, built ahead of 5,000 accounts on one day.',
+		'pt-BR':
+			'O fechamento de faturas do EdgeDNS virou um job: o financeiro vê a prévia, pode cancelar, e uma queda retoma de onde parou, pensado para 5.000 contas num dia.'
+	},
 	role: {
 		en: 'Driver: design session, RFC, API, worker and the frontend flow',
 		'pt-BR': 'Driver: sessão de design, RFC, API, worker e o fluxo do frontend'
@@ -54,8 +63,8 @@ export default {
 	visibility: 'confidential',
 	links: { live: null, repo: null },
 	anonymizedCompany: {
-		en: 'A Brazilian DNS-security SaaS for MSPs',
-		'pt-BR': 'Uma SaaS brasileira de segurança DNS para MSPs'
+		en: 'EdgeDNS by Starti',
+		'pt-BR': 'EdgeDNS, da Starti'
 	},
 	experience: 'starti',
 	featured: false,

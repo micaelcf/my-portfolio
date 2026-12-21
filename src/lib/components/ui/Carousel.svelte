@@ -21,6 +21,8 @@
 	tallest card's natural content height at the current card width instead of `width / aspectRatio`,
 	so variable-length content never clips. The slides then share one CSS grid cell, so the browser
 	measures them (also on the server-rendered page, before hydration).
+	One additive prop: `label` (default "Carousel"), the region's accessible name.
+	One sizing deviation: dot and bar buttons are 24 px targets (WCAG 2.5.8), not 20 px.
 	One styling deviation: the keyboard focus ring is drawn on the focusable root, not its stage.
 	Props, themes, constants and the pose maths live in `carousel.ts`.
 -->
@@ -68,6 +70,7 @@
 		initialIndex = 0,
 		theme = 'dark',
 		fit = false,
+		label = 'Carousel',
 		onChange,
 		class: className = '',
 		style = ''
@@ -657,7 +660,7 @@
 	style={rootStyle}
 	role="region"
 	aria-roledescription="carousel"
-	aria-label="Carousel"
+	aria-label={label}
 	tabindex="0"
 >
 	<div bind:this={stage} class="carousel-stage">
@@ -1031,8 +1034,8 @@
 	.carousel-dot {
 		display: grid;
 		place-items: center;
-		width: 20px;
-		height: 20px;
+		width: 24px;
+		height: 24px;
 		padding: 0;
 		border: none;
 		border-radius: 50%;
@@ -1066,7 +1069,7 @@
 		display: flex;
 		align-items: center;
 		flex: 1;
-		height: 20px;
+		height: 24px;
 		padding: 0;
 		border: none;
 		background: none;

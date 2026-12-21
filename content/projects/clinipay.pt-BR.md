@@ -1,6 +1,8 @@
-Um paciente na recepção da clínica quer financiar um tratamento, e quatro financeiras poderiam aprovar. O CliniPay pergunta para todas ao mesmo tempo. A clínica preenche o cadastro do paciente uma vez só, a resposta de cada financeira aparece na tela assim que chega, e em até 10 segundos o paciente tem ofertas para comparar, ordenadas pela menor parcela ou pelo menor custo total, e escolhe uma. Por trás, um backoffice de operação acompanha a saúde de cada financeira e consegue desligar uma delas.
+O CliniPay é um sistema de pré-aprovação que eu construí sozinho com um agente de código: a clínica preenche o cadastro do paciente uma vez, quatro financeiras simuladas são consultadas em paralelo, e cada resposta aparece na tela assim que chega, então em até 10 segundos o paciente compara as ofertas pela menor parcela ou pelo menor custo total. As filas rodam dentro do Postgres com pg-boss, então uma transação só cria a consulta e todos os jobs de que ela precisa, e o prazo de 10 segundos também é um job, que sobrevive a um restart. São 274 testes unitários e de integração, 93 deles contra um Postgres real, e 81 testes E2E no navegador.
 
-Construí sozinho com um agente de código, da primeira pergunta de design até o CI: tomei as decisões de produto e de arquitetura, revisei o que o agente escreveu, testei o produto na mão e devolvi até ficar certo. Foram cerca de 33 horas no relógio, do primeiro prompt ao build pronto, contando uma noite de sono e dois reinícios do PC. As financeiras são simuladas atrás de um adapter, e eu falo mais disso no final.
+Um paciente na recepção da clínica quer financiar um tratamento, e quatro financeiras poderiam aprovar. O CliniPay pergunta para todas ao mesmo tempo, e por trás um backoffice de operação acompanha a saúde de cada financeira e consegue desligar uma delas.
+
+Da primeira pergunta de design até o CI, tomei as decisões de produto e de arquitetura, revisei o que o agente escreveu, testei o produto na mão e devolvi até ficar certo. Foram cerca de 33 horas no relógio, do primeiro prompt ao build pronto, contando uma noite de sono e dois reinícios do PC. As financeiras são simuladas atrás de um adapter, e eu falo mais disso no final.
 
 ## A Duna não cabe em dez segundos
 
@@ -36,7 +38,7 @@ As regras cabem numa frase: quatro financeiras, cada uma com a própria velocida
 
 Disparar quatro chamadas HTTP leva poucas linhas de código, e o resto do projeto mora em volta delas. Uma financeira lenta não pode segurar as outras três. O prazo precisa sobreviver a um restart da API. Um clique duplo ou um retry de rede não pode criar uma segunda consulta, e recarregar a página tem que reconstruir a tela exatamente igual. E isso é dinheiro e dado pessoal, então o arredondamento tem que ser exato e o CPF do paciente nunca pode aparecer numa resposta pública ou numa URL.
 
-## A fila mora no mesmo banco
+## Filas no Postgres com pg-boss
 
 Eu não queria um segundo datastore só para fila, então fui de pg-boss, que roda as filas dentro do Postgres. A minha anotação na época era basicamente um link para o [youjustneedpostgres.com](https://youjustneedpostgres.com/).
 
@@ -69,7 +71,7 @@ Um `setTimeout` na API morre junto com o processo. Então o prazo é o job final
 
 A disputa entre o finalizador e um worker atrasado é o tipo de bug que vai para produção sem ninguém ver, então o update do worker só vale enquanto a tentativa ainda está pendente, e um teste de integração num Postgres real fixa esse caso. A carga em paralelo achou outro bug: travar a linha da consulta com `FOR UPDATE` dava deadlock contra os inserts de oferta, e `FOR NO KEY UPDATE` resolveu. Na stack local, uma consulta em que as quatro financeiras aprovaram fechou em 5,2 segundos, então o prazo só importa quando uma financeira fica muda.
 
-## Sem retry, e um breaker que eu calculei errado
+## Sem retry, e um circuit breaker que eu calculei errado
 
 Por que não tem retry dentro dos 10 segundos? Porque um retry gasta o orçamento do fluxo inteiro numa financeira só, e uma pré-aprovação repetida é uma segunda consulta de crédito, que pode aparecer duas vezes no nome do paciente. Uma falha pontual aparece como "indisponível", e eu aceitei isso.
 
@@ -141,7 +143,7 @@ A URL da consulta é um id aleatório sem nada pessoal nela. Agentes de revisão
 
 O primeiro build completo passou em todos os testes, e quando eu abri no navegador a UI estava meia-boca. O loop de testar na mão, avaliar e mandar o feedback tomou o resto daquele dia, e foi a parte mais demorada do projeto. O campo de telefone aceitava `00000000000`, o Enter não fazia nada no formulário, um reload no passo 2 deixava o passo 1 vazio, a máscara de dinheiro não aplicava enquanto a pessoa digitava, e os dropdowns do calendário fechavam sozinhos. Eu ainda reverti uma resposta minha do design ali: eu tinha dito que um reload começa com o formulário vazio, e hoje o cadastro guarda um rascunho por aba por 30 minutos, nunca com o idempotency key.
 
-Rodei o build inteiro pelo [EF Harness](https://github.com/micaelcf/ef-harness), o meu plugin para desenvolvimento guiado por spec com agentes. O agente me entrevistou sobre o design, eu tomei as decisões, ele escreveu, e eu revisei e devolvi. Algumas recomendações dele eu aceitei, como os jobs na mesma transação, o sem retry e o stream que escuta antes de mandar o snapshot. Outras eu derrubei: TypeBox em tudo em vez de zod, o liga/desliga manual ao lado do breaker, e paginação por offset em vez de keyset, porque nesse volume o keyset resolvia um problema que ninguém tinha.
+Rodei o build inteiro pelo [EF Harness](/pt/projects/ef-harness), o meu plugin para desenvolvimento guiado por spec com agentes. O agente me entrevistou sobre o design, eu tomei as decisões, ele escreveu, e eu revisei e devolvi. Algumas recomendações dele eu aceitei, como os jobs na mesma transação, o sem retry e o stream que escuta antes de mandar o snapshot. Outras eu derrubei: TypeBox em tudo em vez de zod, o liga/desliga manual ao lado do breaker, e paginação por offset em vez de keyset, porque nesse volume o keyset resolvia um problema que ninguém tinha.
 
 ## Onde está hoje
 

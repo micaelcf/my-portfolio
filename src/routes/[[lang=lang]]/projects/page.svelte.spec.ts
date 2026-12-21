@@ -9,14 +9,16 @@ import Page from './+page.svelte';
 
 const EN = {
 	heading: 'Projects',
+	title: 'Case studies · Alex Rivera',
 	description:
-		'Case studies of products I designed and built, with the problem, my role and the outcome.',
+		'Case studies of products I designed and built, from billing and reports to an AI review pipeline, each with the problem, my role and the outcome.',
 	empty: 'No projects published yet.'
 };
 const PT = {
 	heading: 'Projetos',
+	title: 'Estudos de caso · Alex Rivera',
 	description:
-		'Estudos de caso de produtos que projetei e construí, com o problema, meu papel e o resultado.',
+		'Estudos de caso de produtos que projetei e construí, de faturamento e relatórios a um pipeline de review com IA, com o problema, meu papel e o resultado.',
 	empty: 'Nenhum projeto publicado ainda.'
 };
 
@@ -34,7 +36,13 @@ describe('/projects', () => {
 			await loadLocale(locale);
 			const { container } = await render(Page, {
 				props: {
-					data: { locale, projects: [], ogImage: null, origin: 'https://example.com' },
+					data: {
+						locale,
+						projects: [],
+						authorName: 'Alex Rivera',
+						ogImage: null,
+						origin: 'https://example.com'
+					},
 					params: { lang: localeParam(locale) },
 					form: undefined
 				}
@@ -43,10 +51,14 @@ describe('/projects', () => {
 			expect(container.querySelector('h1')?.textContent?.trim()).toBe(copy.heading);
 			expect(container.querySelector('header p')?.textContent?.trim()).toBe(copy.description);
 			expect(container.querySelector('header + p')?.textContent?.trim()).toBe(copy.empty);
-			expect(document.title).toBe(copy.heading);
-			expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
-				copy.description
-			);
+			expect(document.title).toBe(copy.title);
+			const description = document.head
+				.querySelector('meta[name="description"]')
+				?.getAttribute('content');
+			expect(description).toBe(copy.description);
+			// Search results show 120-160 characters of a description.
+			expect(description?.length).toBeGreaterThanOrEqual(120);
+			expect(description?.length).toBeLessThanOrEqual(160);
 		});
 	}
 });

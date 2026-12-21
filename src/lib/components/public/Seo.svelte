@@ -19,6 +19,8 @@
 		image?: string | null;
 		type?: 'website' | 'article' | 'profile';
 		jsonLd?: JsonLd;
+		/** Root-relative path of the page's Markdown twin (`/projects/<slug>.md`), if it has one. */
+		markdownPath?: string;
 	}
 
 	let {
@@ -29,7 +31,8 @@
 		description,
 		image = null,
 		type = 'website',
-		jsonLd
+		jsonLd,
+		markdownPath
 	}: Props = $props();
 
 	const url = (l: Locale) => new URL(pagePath(page, l), origin).href;
@@ -50,6 +53,14 @@
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={canonical} />
 	<meta property="og:locale" content={ogLocale(locale)} />
+	{#each LOCALES as l (l)}
+		{#if l !== locale}
+			<meta property="og:locale:alternate" content={ogLocale(l)} />
+		{/if}
+	{/each}
+	{#if markdownPath}
+		<link rel="alternate" type="text/markdown" href={new URL(markdownPath, origin).href} />
+	{/if}
 	{#if imageUrl}
 		<meta property="og:image" content={imageUrl} />
 		<meta property="og:image:width" content="1200" />

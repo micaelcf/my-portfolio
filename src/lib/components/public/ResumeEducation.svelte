@@ -3,6 +3,7 @@
 	import type { EducationVM } from '#lib/content/view-models.ts';
 	import SchoolIcon from '~icons/mingcute/school-line';
 	import Period from './Period.svelte';
+	import { linkParts } from './autolink.ts';
 
 	let { items }: { items: EducationVM[] } = $props();
 
@@ -29,7 +30,14 @@
 					</h3>
 					<p class="text-sm text-accent">{item.institution}</p>
 					{#if item.description}
-						<p class="text-muted">{item.description}</p>
+						<p class="text-muted">
+							{#each linkParts(item.description) as part, p (p)}{#if part.href}<a
+										href={part.href}
+										rel="external noopener noreferrer"
+										target="_blank"
+										class="break-all text-accent underline underline-offset-4">{part.text}</a
+									>{:else}{part.text}{/if}{/each}
+						</p>
 					{/if}
 				</div>
 			</li>

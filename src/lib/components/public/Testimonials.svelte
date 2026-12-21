@@ -109,6 +109,7 @@
 			loop
 			draggable
 			fit
+			label="What people say"
 			style={theme}
 		/>
 	</div>

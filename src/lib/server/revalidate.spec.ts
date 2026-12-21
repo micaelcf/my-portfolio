@@ -3,7 +3,15 @@ import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { db } from '#lib/server/db/index.ts';
 import { entry, revalidationPending } from '#lib/server/db/schema.ts';
 import type { TestDb } from '#lib/server/db/test-db.ts';
-import { gonePathsFor, pathsFor, revalidate, revalidateAll, type Change } from './revalidate.ts';
+import {
+	gonePathsFor,
+	pathsFor,
+	projectOrderPaths,
+	RESUME_LINK_PATHS,
+	revalidate,
+	revalidateAll,
+	type Change
+} from './revalidate.ts';
 
 const TOKEN = 'bypass-token-'.padEnd(40, 'x');
 vi.mock('$app/env/private', () => ({
@@ -37,18 +45,25 @@ function page(en: string): string[] {
 	return [en, `${en}/__data.json`, `/pt${en}`, `/pt${en}/__data.json`];
 }
 
-const ENDPOINTS = ['/sitemap.xml'];
+/** A case study: its page (with data twins) and its Markdown twins, in both locales. */
+function project(slug: string): string[] {
+	return [...page(`/projects/${slug}`), `/projects/${slug}.md`, `/pt/projects/${slug}.md`];
+}
 
-/** Every page path in the set is revalidated together with its data twin (F-02). */
+const SITEMAP = '/sitemap.xml';
+const LLMS = ['/llms.txt', '/llms-full.txt'];
+
+/** Every page path in the set is revalidated together with its data twin (F-02); endpoints never. */
 function expectDataTwins(paths: string[]) {
+	const endpoint = (path: string) => /\.(xml|txt|md)$/.test(path);
 	for (const path of paths) {
-		if (ENDPOINTS.includes(path) || path.endsWith('/__data.json')) continue;
+		if (endpoint(path) || path.endsWith('/__data.json')) continue;
 		const twin = path === '/' ? '/__data.json' : `${path}/__data.json`;
 		expect(paths.includes(twin), `pathsFor: ${path} revalidated without its __data.json`).toBe(
 			true
 		);
 	}
-	for (const endpoint of ENDPOINTS) expect(paths).not.toContain(`${endpoint}/__data.json`);
+	for (const path of paths.filter(endpoint)) expect(paths).not.toContain(`${path}/__data.json`);
 }
 
 function expectExactly(change: Change, expected: string[]) {
@@ -59,61 +74,125 @@ function expectExactly(change: Change, expected: string[]) {
 }
 
 describe('pathsFor paths', () => {
-	it('project: home, list, its page in both locales, and the sitemap once', () => {
-		const expected = [...page('/'), ...page('/projects'), ...page('/projects/dns'), '/sitemap.xml'];
-		expectExactly({ kind: 'project', slug: 'dns', previousSlug: null }, expected);
-		expectExactly({ kind: 'project', slug: 'dns', previousSlug: 'dns' }, expected);
-	});
-
-	it('project: the previous slug on slug change', () => {
-		expectExactly({ kind: 'project', slug: 'new', previousSlug: 'old' }, [
+	it('project: home, list, resume, every case study with twins, the sitemap and llms files once', () => {
+		// `projectSlugs`: every published project (related case studies), its own slug included.
+		const expected = [
 			...page('/'),
 			...page('/projects'),
-			...page('/projects/new'),
-			...page('/projects/old'),
-			'/sitemap.xml'
+			...page('/resume'),
+			...project('dns'),
+			...project('other'),
+			SITEMAP,
+			...LLMS
+		];
+		const projectSlugs = ['dns', 'other'];
+		expectExactly({ kind: 'project', slug: 'dns', previousSlug: null, projectSlugs }, expected);
+		expectExactly({ kind: 'project', slug: 'dns', previousSlug: 'dns', projectSlugs }, expected);
+	});
+
+	it('project: the previous slug and its twins on slug change', () => {
+		expectExactly({ kind: 'project', slug: 'new', previousSlug: 'old', projectSlugs: ['new'] }, [
+			...page('/'),
+			...page('/projects'),
+			...page('/resume'),
+			...project('new'),
+			...project('old'),
+			SITEMAP,
+			...LLMS
 		]);
 	});
 
-	it('experience: home, project list, resume, and the linked project pages', () => {
+	it('project unpublished: its own pages and every other case study', () => {
+		const change: Change = { kind: 'project', slug: 'dns', unpublished: true, projectSlugs: ['a'] };
+		expectExactly(change, [
+			...page('/'),
+			...page('/projects'),
+			...page('/resume'),
+			...project('dns'),
+			...project('a'),
+			SITEMAP,
+			...LLMS
+		]);
+	});
+
+	it('experience: home, project list, resume, the linked case studies and llms files', () => {
 		expectExactly({ kind: 'experience', projectSlugs: ['a', 'b'] }, [
 			...page('/'),
 			...page('/projects'),
 			...page('/resume'),
-			...page('/projects/a'),
-			...page('/projects/b')
+			...project('a'),
+			...project('b'),
+			SITEMAP,
+			...LLMS
 		]);
-		expectExactly({ kind: 'experience' }, [...page('/'), ...page('/projects'), ...page('/resume')]);
+		expectExactly({ kind: 'experience' }, [
+			...page('/'),
+			...page('/projects'),
+			...page('/resume'),
+			SITEMAP,
+			...LLMS
+		]);
 	});
 
-	it.each(['education', 'certification', 'skill_group'] as const)('%s: home and resume', (kind) => {
-		expectExactly({ kind }, [...page('/'), ...page('/resume')]);
+	it.each(['education', 'certification', 'skill_group'] as const)(
+		'%s: home, resume and the sitemap lastmod',
+		(kind) => {
+			expectExactly({ kind }, [...page('/'), ...page('/resume'), SITEMAP]);
+		}
+	);
+
+	it('testimonial: the home page in both locales and the sitemap lastmod', () => {
+		expectExactly({ kind: 'testimonial' }, [...page('/'), SITEMAP]);
 	});
 
-	it('testimonial: the home page only, in both locales', () => {
-		expectExactly({ kind: 'testimonial' }, page('/'));
-	});
-
-	it('profile: every public path', () => {
+	it('profile: every public path, Markdown twins and llms files included', () => {
 		expectExactly({ kind: 'profile', projectSlugs: ['a'] }, [
 			...page('/'),
 			...page('/projects'),
 			...page('/resume'),
-			...page('/projects/a'),
-			'/sitemap.xml'
+			...project('a'),
+			SITEMAP,
+			...LLMS
 		]);
 	});
 
-	it('paths expected to disappear: the unpublished project, or the previous slug', () => {
+	it('paths expected to disappear: the unpublished project, or the previous slug, with twins', () => {
 		expect(sorted(gonePathsFor({ kind: 'project', slug: 'dns', unpublished: true }))).toEqual(
-			sorted(page('/projects/dns'))
+			sorted(project('dns'))
 		);
 		expect(sorted(gonePathsFor({ kind: 'project', slug: 'new', previousSlug: 'old' }))).toEqual(
-			sorted(page('/projects/old'))
+			sorted(project('old'))
 		);
 		expect(gonePathsFor({ kind: 'project', slug: 'dns', previousSlug: 'dns' })).toEqual([]);
 		expect(gonePathsFor({ kind: 'project', slug: 'dns', previousSlug: null })).toEqual([]);
 		expect(gonePathsFor({ kind: 'experience', unpublished: true })).toEqual([]);
+	});
+
+	it('every gone path is also revalidated', () => {
+		for (const change of [
+			{ kind: 'project', slug: 'dns', unpublished: true },
+			{ kind: 'project', slug: 'new', previousSlug: 'old' }
+		] satisfies Change[]) {
+			const paths = pathsFor(change);
+			for (const gone of gonePathsFor(change)) expect(paths).toContain(gone);
+		}
+	});
+
+	it('reorder refreshes everything showing the order; résumé upload the llms file too', () => {
+		expect(sorted(projectOrderPaths(['a', 'b']))).toEqual(
+			sorted([
+				...page('/'),
+				...page('/projects'),
+				...page('/resume'),
+				...project('a'),
+				...project('b'),
+				SITEMAP,
+				...LLMS
+			])
+		);
+		expect(sorted(RESUME_LINK_PATHS)).toEqual(
+			sorted([...page('/'), ...page('/resume'), '/llms.txt'])
+		);
 	});
 });
 

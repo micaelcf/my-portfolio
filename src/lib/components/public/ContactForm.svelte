@@ -130,8 +130,9 @@
 		<input {...fields.locale.as('hidden', locale)} />
 		<input {...fields.token.as('hidden', token)} />
 
-		<!-- Honeypot: invisible to people and assistive tech, filled by naive bots. -->
-		<div class="sr-only" aria-hidden="true">
+		<!-- Honeypot: inert (no focus, hidden from assistive tech and agents) and visually hidden,
+			 filled by naive bots; a neutral label keeps it a trap. Inert fields still submit. -->
+		<div class="sr-only" inert>
 			<label for="contact-website">Website</label>
 			<input id="contact-website" {...fields.website.as('text')} tabindex="-1" autocomplete="off" />
 		</div>

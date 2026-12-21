@@ -4,8 +4,10 @@
 	`cs-title` / `cs-cover` view-transition names the clicked project card takes on (motion.md).
 	Images run wider than the text column, so their detail reads larger, and every one (cover, body,
 	gallery) opens the image viewer, a lazy chunk fetched when a pointer or focus first reaches one.
+	The public route passes a `byline` (author and update date) the preview has no data for.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import type { ProjectPageVM } from '#lib/content/view-models.ts';
 	import type Lightbox from '#lib/components/ui/Lightbox.svelte';
 	import Prose from '#lib/components/Prose.svelte';
@@ -23,7 +25,7 @@
 	import Period from './Period.svelte';
 	import Picture from './Picture.svelte';
 
-	let { vm }: { vm: ProjectPageVM } = $props();
+	let { vm, byline }: { vm: ProjectPageVM; byline?: Snippet } = $props();
 
 	const hasLinks = $derived(vm.links.live !== null || vm.links.repo !== null);
 	const MEDIA_SIZES = '(min-width: 68rem) 64rem, 100vw';
@@ -124,6 +126,7 @@
 			{vm.title}
 		</h1>
 		<p class="text-lg text-pretty text-muted sm:text-xl">{vm.pitch}</p>
+		{@render byline?.()}
 
 		<dl class="grid gap-4 border-y border-border py-5 text-sm sm:grid-cols-2">
 			<div class="grid gap-1">
@@ -186,7 +189,7 @@
 			<p class="flex items-start gap-2 text-sm text-muted">
 				<LockIcon aria-hidden="true" class="mt-0.5 shrink-0" />
 				<span>
-					This work is under NDA, so names and details are anonymized and there are no public links.
+					This work is under NDA, so internal details stay out and there are no public links.
 				</span>
 			</p>
 		{/if}

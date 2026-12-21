@@ -294,6 +294,11 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 			adapter: adapter({ runtime: 'nodejs24.x' }),
+			// Inline every stylesheet under 8 KiB (UTF-16 units, pre-compression) into the HTML, so the
+			// per-component sheets (Chip, Pill, Hero, Testimonials at ~7 KB, ...) stop being separate
+			// render-blocking requests. The global Tailwind sheet (~44 KB) and the larger route sheets
+			// stay linked and cached across pages.
+			inlineStyleThreshold: 8192,
 			experimental: { remoteFunctions: true }
 		})
 	]),

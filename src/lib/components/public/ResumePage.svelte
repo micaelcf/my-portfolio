@@ -1,6 +1,7 @@
 <!-- Résumé, rendered from its view model only: profile, experience, education, certifications, skills. -->
 <script lang="ts">
 	import type { ResumeVM } from '#lib/content/view-models.ts';
+	import type { Locale } from '#lib/i18n/locale.ts';
 	import ArrowRightUpIcon from '~icons/mingcute/arrow-right-up-line';
 	import BriefcaseIcon from '~icons/mingcute/briefcase-line';
 	import DownloadIcon from '~icons/mingcute/download-2-line';
@@ -15,7 +16,7 @@
 	import ResumeLinks from './ResumeLinks.svelte';
 	import ResumeSkills from './ResumeSkills.svelte';
 
-	let { vm }: { vm: ResumeVM } = $props();
+	let { vm, locale }: { vm: ResumeVM; locale: Locale } = $props();
 </script>
 
 <article class="grid gap-14">
@@ -32,13 +33,13 @@
 				><MailIcon aria-hidden="true" class="text-accent" /><span>{vm.profile.email}</span
 				></PillLink
 			>
-			<PillLink href={vm.profile.githubUrl} rel="external noopener noreferrer" target="_blank"
+			<PillLink href={vm.profile.githubUrl} rel="me external noopener noreferrer" target="_blank"
 				><GithubIcon aria-hidden="true" class="text-accent" /><span>GitHub</span><ArrowRightUpIcon
 					aria-hidden="true"
 					class="opacity-60"
 				/></PillLink
 			>
-			<PillLink href={vm.profile.linkedinUrl} rel="external noopener noreferrer" target="_blank"
+			<PillLink href={vm.profile.linkedinUrl} rel="me external noopener noreferrer" target="_blank"
 				><LinkedinIcon aria-hidden="true" class="text-accent" /><span>LinkedIn</span
 				><ArrowRightUpIcon aria-hidden="true" class="opacity-60" /></PillLink
 			>
@@ -62,7 +63,7 @@
 			</h2>
 			<div class="-mx-4 grid gap-2 sm:-mx-5">
 				{#each vm.experiences as experience, i (i)}
-					<ExperienceItem vm={experience} />
+					<ExperienceItem vm={experience} {locale} />
 				{/each}
 			</div>
 		</section>

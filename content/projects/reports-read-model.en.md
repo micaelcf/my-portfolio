@@ -1,8 +1,10 @@
-Until this project, the customers of our DNS security product had one way to take their data out. The platform logs every DNS query their devices make, and the reports page offered a manual CSV export of those logs, so an IT manager who wanted a monthly view of blocked threats for an executive had to export and build it alone. We wanted scheduled reports in CSV and PDF, delivered by email, starting with three: real-time threats, an executive summary and per-user activity.
+Scheduled reports for EdgeDNS, Starti's DNS-security SaaS for MSPs, read from ClickHouse materialized views by time grain instead of the raw DNS query log, and go out by email as CSV and PDF. Three weeks in, I load-tested the design on 1.5 billion rows. With a warm cache, the top blocked categories read 85× faster from a view than from the raw log, 30 days of daily traffic for a client with 637 million rows came back in 13 ms instead of 1.10 s, and the test found the one listing query that ran out of memory.
+
+Until this project, EdgeDNS customers had one way to take their data out. The platform logs every DNS query their devices make, and the reports page offered a manual CSV export of those logs, so an IT manager who wanted a monthly view of blocked threats for an executive had to export and build it alone. We wanted scheduled reports in CSV and PDF, delivered by email, starting with three: real-time threats, an executive summary and per-user activity.
 
 I drove it, from the discovery session to the data model, the report API, the PDF pipeline and the report screens. A teammate built the render service that turns a page into a PDF, and another one built the shared cursor table the screens use. Most of this article is about what happened three weeks in, when I load-tested what I had built against 1.5 billion rows and found one query I still haven't shipped a fix for.
 
-## Views by grain, decided on day one
+## Materialized views by time grain, decided on day one
 
 The raw query log has one row per DNS query, so a report that reads it directly does work proportional to the customer's traffic. Raw reads only was the simplest option, but any rollup added later would start with no history, and one materialized view per report would be a mess to maintain. I went with families keyed by grain: a few shared rollups by client and day, plus a small set of bounded dimensions, that many report metrics read from. The first version had three: security and blocks, traffic, and per-user and per-device activity, which is two views.
 
@@ -31,7 +33,7 @@ A family stays small if it is never keyed by domain, query name or IP, because t
 
 I also designed two-tier retention, 90 days for raw logs and 18 months for the aggregates, and wrote it into the migrations. Three days later I took the TTLs out, because retention on that cluster belongs to ops, who delete rows by hand on their own schedule. A view only sees inserts made after it exists, so each family also got a backfill script, run once at deploy from a runbook.
 
-## Three weeks in, I asked what production would do to it
+## A 1.5-billion-row load test, three weeks in
 
 By mid-July the views were live in dev and the PDFs rendered, and nobody had measured any of it at scale. So I set up a load test at the worst case I could defend: 1.5 billion rows over 30 days, across four real clients of one account, with their real user and device IDs and synthetic traffic. The biggest client had 637 million rows in those 30 days, more than any real account is allowed to send in a month.
 

@@ -11,6 +11,15 @@ export default {
 		'pt-BR':
 			'Um crash multiplayer em que o jogador recalcula qualquer rodada passada no navegador, e a carteira aplica cada aposta e cada ganho uma vez só, mesmo quando a mensagem chega duas vezes.'
 	},
+	metaTitle: {
+		en: 'Crash Game with verifiable rounds · Micael Lima',
+		'pt-BR': 'Crash Game com rodadas verificáveis · Micael Lima'
+	},
+	metaDescription: {
+		en: 'A multiplayer crash game where players recompute any past round in the browser, and the wallet applies each bet and win once, even if a message comes twice.',
+		'pt-BR':
+			'Um crash multiplayer em que o jogador recalcula qualquer rodada no navegador, e a carteira aplica cada aposta e ganho uma vez só, mesmo com mensagem repetida.'
+	},
 	role: {
 		en: 'Solo build with coding agents I directed: game engine, wallet service, frontend and infra',
 		'pt-BR':

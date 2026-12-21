@@ -1,54 +1,49 @@
-# sv
+# micaelcf.tech
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+The source of [micaelcf.tech](https://micaelcf.tech), the portfolio of Micael Lima, a senior
+full-stack engineer in Belém, Brazil. It has his case studies at
+[/projects](https://micaelcf.tech/projects) and his résumé at
+[/resume](https://micaelcf.tech/resume), in English and Brazilian Portuguese (under `/pt`), plus a
+backoffice at `/admin` where he edits the content.
 
-## Creating a project
+## Stack
 
-If you're seeing this, you've probably already done this step. Congrats!
+- SvelteKit and Svelte 5, on Bun, with Tailwind CSS 4
+- PostgreSQL through Drizzle ORM, sign-in with better-auth (GitHub)
+- wuchale for the UI strings, Markdown with custom diagram and chart blocks for case-study bodies
+- Vite+ (`vp`) for dev, build, format, lint and tests (Vitest and Playwright)
 
-```sh
-# create a new project
-npx sv create my-app
-```
+## Run it locally
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@1.10.0 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright="demo:no" tailwindcss="plugins:none" enhanced-img sveltekit-adapter="adapter:bun" drizzle="database:postgresql+postgresql:postgres.js+docker:yes" better-auth="demo:password" ai-tools="ide:claude-code+delivery:tools+tools:mcp,svelte-core-bestpractices,svelte-file-editor,svelte-code-writer+mcpSetup:remote+agentsMd:yes+optInSkills:none" experimental="features:async,remoteFunctions" --no-install my-portfolio
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
+You need [Bun](https://bun.sh), [Vite+](https://viteplus.dev) and Podman (or Docker) for the
+database.
 
 ```sh
-npx sv add
+vp install
+cp .env.example .env               # fill in the values it lists
+bun run db:start                   # PostgreSQL in a container
+vpx scripts/seed.ts --target dev   # migrations plus the real content from content/
+vp dev
 ```
 
-For example, to add Tailwind CSS:
+Checks before a change goes in:
 
 ```sh
-npx sv add tailwindcss
+vp check        # format, lint and types
+vp run check    # svelte-check
+vp test --run   # unit and component tests
+bun run test:e2e
 ```
 
-## Developing
+## Content
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+The published content lives in `content/` as files: the profile, the experience, the education,
+and one `.ts` plus an English and a Portuguese Markdown body for each case study.
+`scripts/content-import.ts` loads it into an empty production database, and the backoffice edits
+it after that.
 
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+Everything written under Micael's name follows the voice guide in [`docs/voice/`](docs/voice/):
+start with [`voice.md`](docs/voice/voice.md), then [`articles.md`](docs/voice/articles.md) for
+case studies and [`visuals.md`](docs/voice/visuals.md) for diagrams and charts. Before
+publishing, run `vp run voice:lint` on the text and `vpx scripts/visual-preview.ts <file>` to
+render a body's visuals.

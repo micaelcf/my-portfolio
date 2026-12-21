@@ -6,6 +6,7 @@
 	import EntryEditor from '../EntryEditor.svelte';
 	import LocalizedField from '../LocalizedField.svelte';
 	import MediaField from '../MediaField.svelte';
+	import MetaFields from '../MetaFields.svelte';
 	import OptionalLocalizedField from '../OptionalLocalizedField.svelte';
 	import PreviewPane from '../PreviewPane.svelte';
 	import TextField from '../TextField.svelte';
@@ -106,6 +107,12 @@
 			/>
 		</div>
 	</section>
+
+	<MetaFields
+		bind:title={() => doc.metaTitle ?? null, (next) => (doc.metaTitle = next)}
+		bind:description={() => doc.metaDescription ?? null, (next) => (doc.metaDescription = next)}
+		fallback="the name with the current role, and the headline"
+	/>
 
 	{#snippet preview()}
 		<PreviewPane

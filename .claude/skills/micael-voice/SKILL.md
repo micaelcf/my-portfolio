@@ -45,5 +45,8 @@ procedure.
 
 - Publish or post anything yourself.
 - Copy private chat content into published text, or into this public repository.
+- Put a confidential project's internals in published text: internal service, table, endpoint or
+  ticket names, pricing units or prices, customer counts, credential handling. Product and
+  company names (Starti, EdgeDNS, Vituax) are fine (see "Confidential work" in `voice.md`).
 - Let the two copies of the guide drift: `docs/voice/` here and
   Micael's local `professional-career/writing/` folder get the same change.
