@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import type {
 	CertificationDoc,
 	DocByKind,
@@ -15,6 +15,7 @@ import type {
 import { LOCALES } from '#lib/content/docs.ts';
 import type {
 	BodyImageResolver,
+	CaseStudyRef,
 	HomeInput,
 	MediaResolver,
 	ResolvedMedia,
@@ -46,17 +47,32 @@ const startDesc = desc(sql`${entry.published}->'period'->>'start'`);
 async function publishedOf<K extends EntryKind>(
 	kind: K,
 	where?: SQL
-): Promise<{ id: string; doc: DocByKind[K] }[]> {
+): Promise<{ id: string; doc: DocByKind[K]; publishedAt: Date | null }[]> {
 	const dated = kind === 'experience' || kind === 'education';
 	const rows = await db
-		.select({ id: entry.id, doc: entry.published })
+		.select({ id: entry.id, doc: entry.published, publishedAt: entry.publishedAt })
 		.from(entry)
 		.where(and(eq(entry.kind, kind), isNotNull(entry.published), where))
 		.orderBy(
 			...(dated ? [asc(entry.position), startDesc] : [asc(entry.position)]),
 			asc(entry.createdAt)
 		);
-	return rows as { id: string; doc: DocByKind[K] }[];
+	return rows as { id: string; doc: DocByKind[K]; publishedAt: Date | null }[];
+}
+
+/** Every published project as other pages link to it, in display order. Never selects bodies. */
+async function publishedCaseStudies(): Promise<CaseStudyRef[]> {
+	const rows = await db
+		.select({
+			slug: entry.slug,
+			title: sql<Localized<string>>`${entry.published}->'title'`,
+			pitch: sql<Localized<string>>`${entry.published}->'pitch'`,
+			experienceId: sql<string | null>`${entry.published}->>'experienceId'`
+		})
+		.from(entry)
+		.where(and(eq(entry.kind, 'project'), isNotNull(entry.published)))
+		.orderBy(asc(entry.position), asc(entry.createdAt));
+	return rows.flatMap(({ slug, ...ref }) => (slug === null ? [] : [{ slug, ...ref }]));
 }
 
 const docs = <T>(rows: { doc: T }[]) => rows.map((r) => r.doc);
@@ -145,29 +161,30 @@ async function mediaIndexFor(
 }
 
 export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaIndex }> {
-	const [profile, experiences, featured, skills, testimonials, resumeRows, [projects]] =
+	const [profile, experiences, featured, skills, testimonials, education, resumeRows, caseStudies] =
 		await Promise.all([
 			publishedProfile(),
 			publishedOf('experience'),
 			publishedOf('project', eq(entry.featured, true)),
 			publishedOf('skill_group'),
 			publishedOf('testimonial'),
+			publishedOf('education'),
 			db.select({ locale: resumeFile.locale }).from(resumeFile),
-			db
-				.select({ n: count() })
-				.from(entry)
-				.where(and(eq(entry.kind, 'project'), isNotNull(entry.published)))
+			publishedCaseStudies()
 		]);
 	const present = new Set(resumeRows.map((r) => r.locale));
 	return {
 		profile,
 		experiences: docs(experiences),
+		experienceIds: experiences.map((r) => r.id),
 		featured: docs(featured),
 		skills: docs(skills),
 		testimonials: docs(testimonials),
+		education: docs(education),
 		resumeLocales: LOCALES.filter((locale) => present.has(locale)),
 		experienceById: Object.fromEntries(experiences.map((r) => [r.id, r.doc])),
-		publishedProjectCount: projects.n,
+		caseStudies,
+		publishedProjectCount: caseStudies.length,
 		mediaIndex: await mediaIndexFor([
 			...refsOf(profile),
 			...experiences.flatMap((r) => refsOf(r.doc)),
@@ -177,21 +194,31 @@ export async function getHomeData(): Promise<HomeInput & { mediaIndex: MediaInde
 	};
 }
 
-export async function getProjectBySlug(
-	slug: string
-): Promise<{ doc: ProjectDoc; experience: ExperienceDoc | null; mediaIndex: MediaIndex } | null> {
+export async function getProjectBySlug(slug: string): Promise<{
+	doc: ProjectDoc;
+	experience: ExperienceDoc | null;
+	/** When the entry was last published. */
+	publishedAt: Date | null;
+	/** Every published project, in display order (related case studies). */
+	caseStudies: CaseStudyRef[];
+	mediaIndex: MediaIndex;
+} | null> {
 	const [row] = await publishedOf('project', eq(entry.slug, slug));
 	if (!row) return null;
 	const doc = row.doc;
 	const experienceId = doc.experienceId;
-	const [linked] =
+	const [[linked], caseStudies] = await Promise.all([
 		experienceId !== null && UUID.test(experienceId)
-			? await publishedOf('experience', eq(entry.id, experienceId))
-			: [];
+			? publishedOf('experience', eq(entry.id, experienceId))
+			: [],
+		publishedCaseStudies()
+	]);
 	const experience = linked?.doc ?? null;
 	return {
 		doc,
 		experience,
+		publishedAt: row.publishedAt,
+		caseStudies,
 		mediaIndex: await mediaIndexFor(
 			[...refsOf(doc), ...(experience ? refsOf(experience) : [])],
 			bodyHashes(doc)
@@ -217,18 +244,22 @@ export async function listProjects(): Promise<{
 }
 
 export async function getResumeData(): Promise<ResumeInput & { mediaIndex: MediaIndex }> {
-	const [profile, experiences, education, certifications, skills, resumeRows] = await Promise.all([
-		publishedProfile(),
-		publishedOf('experience'),
-		publishedOf('education'),
-		publishedOf('certification'),
-		publishedOf('skill_group'),
-		db.select({ locale: resumeFile.locale }).from(resumeFile)
-	]);
+	const [profile, experiences, education, certifications, skills, resumeRows, caseStudies] =
+		await Promise.all([
+			publishedProfile(),
+			publishedOf('experience'),
+			publishedOf('education'),
+			publishedOf('certification'),
+			publishedOf('skill_group'),
+			db.select({ locale: resumeFile.locale }).from(resumeFile),
+			publishedCaseStudies()
+		]);
 	const present = new Set(resumeRows.map((r) => r.locale));
 	return {
 		profile,
 		experiences: docs<ExperienceDoc>(experiences),
+		experienceIds: experiences.map((r) => r.id),
+		caseStudies,
 		education: docs<EducationDoc>(education),
 		certifications: docs<CertificationDoc>(certifications),
 		skills: docs<SkillGroupDoc>(skills),

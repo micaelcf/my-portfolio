@@ -212,7 +212,9 @@ describe('visuals', () => {
 			'en'
 		);
 
-		expect(html).toContain('aria-label="p95 latency"');
+		expect(html).toContain(
+			'aria-label="p95 latency. Before: 8,400 ms; After: 1.200 ms; Cached: 0,5 ms"'
+		);
 		expect(html).toContain('<figcaption>Lower is better</figcaption>');
 		const widths = [...html.matchAll(/<rect [^>]*width="([\d.]+)"[^>]*class="solid (\w+)"/g)];
 		expect(widths.map((m) => m[2])).toEqual(['muted', 'accent', 'ok']);

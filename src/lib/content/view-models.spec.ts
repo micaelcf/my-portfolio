@@ -3,10 +3,13 @@ import type { ExperienceDoc } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { renderMarkdown } from '#lib/content/markdown.ts';
 import {
+	relatedCaseStudies,
 	toHomeVM,
 	toProjectCardVM,
 	toProjectPageVM,
+	toResumeVM,
 	toTestimonialVM,
+	type CaseStudyRef,
 	type HomeInput,
 	type MediaResolver,
 	type ResolvedMedia
@@ -88,11 +91,13 @@ describe('home stats', () => {
 		expect(since([])).toBeNull();
 	});
 
-	it('counts distinct companies across published experiences', () => {
+	it('counts distinct organizations: units of one organization count once', () => {
 		const input = homeInput([
 			experience('Acme', '2018-01', '2019-01'),
-			experience('Globex', '2019-02', '2020-01'),
+			experience('GEDAE, UFPA', '2019-02', '2020-01'),
 			experience('Acme', '2021-01', null),
+			experience('CTIC-CSIRT, UFPA', '2017-02', '2017-12'),
+			experience('Proex,  ufpa ', '2016-02', '2016-12'),
 			experience('Initech', '2020-02', '2020-12')
 		]);
 		expect(toHomeVM(input, 'en', media).stats.companies).toBe(3);
@@ -210,5 +215,95 @@ describe('project view models', () => {
 		);
 		expect(en.end).toBeNull();
 		expect(toProjectCardVM(doc, 'pt-BR', media).period.start.label).not.toBe(en.start.label);
+	});
+});
+
+describe('case-study links', () => {
+	const ref = (slug: string, experienceId: string | null): CaseStudyRef => ({
+		slug,
+		title: { en: `${slug} title`, 'pt-BR': `título ${slug}` },
+		pitch: { en: `${slug} pitch`, 'pt-BR': `resumo ${slug}` },
+		experienceId
+	});
+	const slugs = (refs: CaseStudyRef[], slug: string) =>
+		relatedCaseStudies(refs, slug, 'en').map((study) => study.slug);
+
+	it('related: up to 3 from the same experience, in display order', () => {
+		const refs = [
+			ref('a', 'x'),
+			ref('b', 'y'),
+			ref('c', 'x'),
+			ref('d', 'x'),
+			ref('e', 'x'),
+			ref('f', 'x')
+		];
+		expect(slugs(refs, 'c')).toEqual(['a', 'd', 'e']);
+		expect(relatedCaseStudies(refs, 'c', 'pt-BR')[0]).toEqual({
+			slug: 'a',
+			title: 'título a',
+			pitch: 'resumo a'
+		});
+	});
+
+	it('related: fewer than 2 from the same experience are topped up with the nearest neighbours', () => {
+		const refs = [ref('a', null), ref('b', 'y'), ref('c', null), ref('d', 'z'), ref('e', 'y')];
+		// Same experience first, then next/previous by distance.
+		expect(slugs(refs, 'b')).toEqual(['e', 'c', 'a']);
+		// No experience: neighbours only, the next one before the previous one.
+		expect(slugs(refs, 'c')).toEqual(['d', 'b', 'e']);
+		expect(slugs(refs, 'a')).toEqual(['b', 'c', 'd']);
+		expect(slugs([ref('only', null)], 'only')).toEqual([]);
+		expect(slugs(refs, 'missing')).toEqual([]);
+	});
+
+	it('each experience lists its published case studies, home and résumé alike', () => {
+		const roles = [experience('Acme', '2020-01', null), experience('Globex', '2018-01', '2019-12')];
+		const links = {
+			experienceIds: ['id-acme', 'id-globex'],
+			caseStudies: [ref('one', 'id-acme'), ref('two', 'id-other'), ref('three', 'id-acme')]
+		};
+		const home = toHomeVM({ ...homeInput(roles), ...links }, 'en', media);
+		expect(home.experiences.map((e) => e.caseStudies.map((s) => s.slug))).toEqual([
+			['one', 'three'],
+			[]
+		]);
+		const resume = toResumeVM(
+			{
+				profile: fixtureDoc('profile'),
+				experiences: roles,
+				education: [],
+				certifications: [],
+				skills: [],
+				resumeLocales: [],
+				...links
+			},
+			'pt-BR',
+			media
+		);
+		expect(resume.experiences[0].caseStudies[0].title).toBe('título one');
+		expect(resume.now).toEqual({ role: 'Engenheiro na Acme', company: 'Acme' });
+		// Editor previews pass no ids: no links.
+		expect(toHomeVM(homeInput(roles), 'en', media).experiences[0].caseStudies).toEqual([]);
+	});
+});
+
+describe('meta overrides', () => {
+	it('blank or absent overrides are null, so pages fall back to their own copy', () => {
+		const doc = fixtureDoc('project');
+		expect(toProjectPageVM(doc, 'en', media, null).metaTitle).toBeNull();
+		doc.metaTitle = { en: '  Short title  ', 'pt-BR': ' ' };
+		doc.metaDescription = null;
+		expect(toProjectPageVM(doc, 'en', media, null).metaTitle).toBe('Short title');
+		expect(toProjectPageVM(doc, 'pt-BR', media, null).metaTitle).toBeNull();
+		expect(toProjectPageVM(doc, 'en', media, null).metaDescription).toBeNull();
+	});
+
+	it('updatedAt is the last publish as ISO 8601, null in the preview', () => {
+		const doc = fixtureDoc('project');
+		expect(toProjectPageVM(doc, 'en', media, null).updatedAt).toBeNull();
+		const at = new Date('2026-12-01T12:00:00Z');
+		expect(toProjectPageVM(doc, 'en', media, null, undefined, at).updatedAt).toBe(
+			'2026-12-01T12:00:00.000Z'
+		);
 	});
 });

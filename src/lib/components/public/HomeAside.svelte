@@ -84,7 +84,7 @@
 			{/if}
 			<a
 				href={profile.githubUrl}
-				rel="external noopener noreferrer"
+				rel="me external noopener noreferrer"
 				target="_blank"
 				class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
 				><GithubIcon aria-hidden="true" /><span>GitHub</span><ArrowRightUpIcon
@@ -94,7 +94,7 @@
 			>
 			<a
 				href={profile.linkedinUrl}
-				rel="external noopener noreferrer"
+				rel="me external noopener noreferrer"
 				target="_blank"
 				class="inline-flex items-center gap-1.5 text-muted transition-colors duration-150 hover:text-accent"
 				><LinkedinIcon aria-hidden="true" /><span>LinkedIn</span><ArrowRightUpIcon

@@ -61,13 +61,13 @@
 		</span>
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<PillLink href={linkedinUrl} rel="external noopener noreferrer" target="_blank"
+		<PillLink href={linkedinUrl} rel="me external noopener noreferrer" target="_blank"
 			><LinkedinIcon aria-hidden="true" class="text-accent" /><span>LinkedIn</span><ArrowRightUpIcon
 				aria-hidden="true"
 				class="opacity-60"
 			/></PillLink
 		>
-		<PillLink href={githubUrl} rel="external noopener noreferrer" target="_blank"
+		<PillLink href={githubUrl} rel="me external noopener noreferrer" target="_blank"
 			><GithubIcon aria-hidden="true" class="text-accent" /><span>GitHub</span><ArrowRightUpIcon
 				aria-hidden="true"
 				class="opacity-60"

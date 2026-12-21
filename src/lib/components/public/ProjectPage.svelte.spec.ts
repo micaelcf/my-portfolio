@@ -29,7 +29,10 @@ const vm: ProjectPageVM = {
 	bodyHtml:
 		`<p><button type="button" data-zoom aria-haspopup="dialog"><img src="${PORTRAIT_SRC}" alt="Body diagram" width="800" height="500"></button></p>` +
 		`<p><a href="https://example.com"><img src="${PORTRAIT_SRC}" alt="Linked badge"></a></p>`,
-	gallery: [picture('Gallery shot')]
+	gallery: [picture('Gallery shot')],
+	metaTitle: null,
+	metaDescription: null,
+	updatedAt: null
 };
 
 describe('ProjectPage image viewer', () => {

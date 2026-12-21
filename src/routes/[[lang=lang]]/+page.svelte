@@ -14,7 +14,7 @@
 	import Chip from '#lib/components/ui/Chip.svelte';
 	import { whenIdle } from '#lib/components/public/idle.ts';
 	import { pageHref, pagePath } from '#lib/components/public/links.ts';
-	import { personJsonLd } from '#lib/components/public/seo.ts';
+	import { homeJsonLd } from '#lib/components/public/seo.ts';
 	import type { DockState } from '#lib/components/public/dock.ts';
 	import { reducedMotionQuery } from '#lib/motion/preferences.ts';
 	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
@@ -108,18 +108,29 @@
 		};
 	});
 
-	const homeUrl = $derived(new URL(pagePath({ route: 'home' }, data.locale), data.origin).href);
+	const title = $derived(
+		profile.metaTitle ?? `${profile.name} · ${vm.now?.role ?? profile.headline}`
+	);
+	const jsonLd = $derived(
+		homeJsonLd(vm, {
+			url: new URL(pagePath({ route: 'home' }, data.locale), data.origin).href,
+			name: title,
+			locale: data.locale,
+			origin: data.origin,
+			image: data.ogImage
+		})
+	);
 </script>
 
 <Seo
 	origin={data.origin}
 	locale={data.locale}
 	page={{ route: 'home' }}
-	title={`${profile.name} · ${profile.headline}`}
-	description={profile.bio[0] ?? profile.headline}
+	{title}
+	description={profile.metaDescription ?? profile.headline}
 	image={data.ogImage}
 	type="profile"
-	jsonLd={personJsonLd(profile, homeUrl, data.origin)}
+	{jsonLd}
 />
 
 <Hero {vm} locale={data.locale} settled={dock.settled} springPaused={dock.flying} />
@@ -149,7 +160,7 @@
 
 		<section id="experience" aria-labelledby="experience-title">
 			<h2 id="experience-title" class="eyebrow">Experience</h2>
-			<ExperienceList experiences={vm.experiences} />
+			<ExperienceList experiences={vm.experiences} locale={data.locale} />
 			<a
 				href={pageHref({ route: 'resume' }, data.locale)}
 				class="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"

@@ -64,20 +64,24 @@
 				<Pill tone="accent">{vm.profile.availability}</Pill>
 			{/if}
 			<div>
+				<!-- The greeting is a real text node for crawlers and screen readers; the letters are
+					 decoration. The name and its full stop never break apart (no lone "." at 375 px). -->
 				<h1
-					aria-label={greeting}
 					class="text-[clamp(2.6rem,7vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-fg"
 				>
-					<span aria-hidden="true"
-						>Hi, I'm <span class="name" data-hero-name
-							>{#if Spring}<Spring
-									as="span"
-									text={vm.profile.name}
-									paused={springPaused}
-								/>{:else}{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}<span class="word"
-										>{#each [...word] as char, c (c)}<span class="letter">{char}</span>{/each}</span
-									>{/each}{/if}</span
-						>.</span
+					<span class="sr-only">{greeting}</span><span aria-hidden="true"
+						>Hi, I'm <span class="whitespace-nowrap"
+							><span class="name" data-hero-name
+								>{#if Spring}<Spring
+										as="span"
+										text={vm.profile.name}
+										paused={springPaused}
+									/>{:else}{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}<span class="word"
+											>{#each [...word] as char, c (c)}<span class="letter">{char}</span
+												>{/each}</span
+										>{/each}{/if}</span
+							>.</span
+						></span
 					>
 				</h1>
 			</div>

@@ -21,8 +21,10 @@ describe('stack chips', () => {
 					workMode: 'remote',
 					summary: 'Summary.',
 					highlights: [],
-					stack
-				}
+					stack,
+					caseStudies: []
+				},
+				locale: 'en'
 			}
 		});
 

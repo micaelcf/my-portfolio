@@ -61,10 +61,6 @@ msgid "Thanks — I'll reply within a few days."
 msgstr "Thanks — I'll reply within a few days."
 
 #: src/lib/components/public/ContactForm.svelte
-msgid "Website"
-msgstr "Website"
-
-#: src/lib/components/public/ContactForm.svelte
 msgid "Name"
 msgstr "Name"
 
@@ -113,16 +109,21 @@ msgstr "Back to home"
 #: src/routes/[[lang=lang]]/+layout.svelte
 #: src/routes/[[lang=lang]]/projects/+page.svelte
 #: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
 msgid "Projects"
 msgstr "Projects"
 
 #: src/lib/components/public/HomeAside.svelte
 #: src/lib/components/public/NowStrip.svelte
 #: src/routes/[[lang=lang]]/+layout.svelte
+#: src/routes/[[lang=lang]]/resume/+page.svelte
 msgid "Résumé"
 msgstr "Résumé"
 
 #: src/routes/[[lang=lang]]/+layout.svelte
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+#: src/routes/[[lang=lang]]/resume/+page.svelte
 msgid "Home"
 msgstr "Home"
 
@@ -206,6 +207,7 @@ msgid "Hi, I'm {0}."
 msgstr "Hi, I'm {0}."
 
 #: src/lib/components/public/Hero.svelte
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
 msgid "Get in touch"
 msgstr "Get in touch"
 
@@ -266,10 +268,6 @@ msgstr "Company"
 msgid "Stack"
 msgstr "Stack"
 
-#: src/lib/components/public/ProjectPage.svelte
-msgid "This work is under NDA, so names and details are anonymized and there are no public links."
-msgstr "This work is under NDA, so names and details are anonymized and there are no public links."
-
 #: src/lib/components/public/ResumeEducation.svelte
 msgid "Education"
 msgstr "Education"
@@ -283,15 +281,10 @@ msgid "Skills"
 msgstr "Skills"
 
 #: src/routes/[[lang=lang]]/projects/+page.svelte
-#: src/routes/[[lang=lang]]/projects/+page.svelte
-msgid "Case studies of products I designed and built, with the problem, my role and the outcome."
-msgstr "Case studies of products I designed and built, with the problem, my role and the outcome."
-
-#: src/routes/[[lang=lang]]/projects/+page.svelte
 msgid "No projects published yet."
 msgstr "No projects published yet."
 
-#. 0: data.vm.profile.name
+#. 0: profile.name
 #: src/routes/[[lang=lang]]/resume/+page.svelte
 msgid "Résumé · {0}"
 msgstr "Résumé · {0}"
@@ -299,10 +292,6 @@ msgstr "Résumé · {0}"
 #: src/lib/components/public/ContactForm.svelte
 msgid "The contact form needs JavaScript. Please write to me using the email address above."
 msgstr "The contact form needs JavaScript. Please write to me using the email address above."
-
-#: src/lib/components/public/Hero.svelte
-msgid "Hi, I'm <0/>."
-msgstr "Hi, I'm <0/>."
 
 #: src/lib/components/public/ResumePage.svelte
 msgid "Download PDF"
@@ -359,6 +348,7 @@ msgstr "Translated from English"
 msgid "{0} on LinkedIn"
 msgstr "{0} on LinkedIn"
 
+#: src/lib/components/public/Testimonials.svelte
 #: src/routes/[[lang=lang]]/+page.svelte
 #: src/routes/[[lang=lang]]/+page.svelte
 msgid "What people say"
@@ -437,10 +427,6 @@ msgstr "I'd tell you a joke about UDP, but you might not get it."
 msgid "In my defense, it works on my machine."
 msgstr "In my defense, it works on my machine."
 
-#: src/routes/[[lang=lang]]/+layout.svelte
-msgid "Made with ❤️ by Micael"
-msgstr "Made with ❤️ by Micael"
-
 #: src/lib/components/public/ScrollTop.svelte
 msgid "Back to top"
 msgstr "Back to top"
@@ -477,3 +463,61 @@ msgstr "Show {0} more certifications"
 #: src/lib/components/public/ResumeCertifications.svelte
 msgid "Show fewer certifications"
 msgstr "Show fewer certifications"
+
+#: src/routes/[[lang=lang]]/+layout.svelte
+msgid "Made with ❤️ by Micael Lima"
+msgstr "Made with ❤️ by Micael Lima"
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Leave this field empty"
+msgstr "Leave this field empty"
+
+#: src/lib/components/public/ExperienceItem.svelte
+msgid "Case studies"
+msgstr "Case studies"
+
+#: src/lib/components/public/Hero.svelte
+msgid "Hi, I'm <0/>"
+msgstr "Hi, I'm <0/>"
+
+#: src/lib/components/public/ProjectPage.svelte
+msgid "This work is under NDA, so internal details stay out and there are no public links."
+msgstr "This work is under NDA, so internal details stay out and there are no public links."
+
+#. 0: data.authorName
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Case studies · {0}"
+msgstr "Case studies · {0}"
+
+#: src/routes/[[lang=lang]]/projects/+page.svelte
+msgid "Case studies of products I designed and built, from billing and reports to an AI review pipeline, each with the problem, my role and the outcome."
+msgstr "Case studies of products I designed and built, from billing and reports to an AI review pipeline, each with the problem, my role and the outcome."
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "Updated"
+msgstr "Updated"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "By"
+msgstr "By"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "Related case studies"
+msgstr "Related case studies"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "Read the résumé"
+msgstr "Read the résumé"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "Next step"
+msgstr "Next step"
+
+#: src/routes/[[lang=lang]]/projects/[slug]/+page.svelte
+msgid "Every role and degree is on the résumé. For a question about this work, write to me."
+msgstr "Every role and degree is on the résumé. For a question about this work, write to me."
+
+#. 0: profile.name; 1: data.vm.now.role
+#: src/routes/[[lang=lang]]/resume/+page.svelte
+msgid "Résumé · {0} · {1}"
+msgstr "Résumé · {0} · {1}"

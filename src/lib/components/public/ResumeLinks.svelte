@@ -15,7 +15,7 @@
 			hreflang={l}
 			type="application/pdf"
 			data-sveltekit-reload
-			class="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 font-mono text-xs text-fg transition-colors duration-150 hover:border-accent hover:text-accent"
+			class="inline-flex min-h-6 min-w-6 items-center gap-1 rounded-md border border-border px-2 py-0.5 font-mono text-xs text-fg transition-colors duration-150 hover:border-accent hover:text-accent"
 			onclick={() => track('resume_download', { locale: l })}
 		>
 			<DownloadIcon aria-hidden="true" />

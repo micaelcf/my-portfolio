@@ -8,6 +8,14 @@ export type Localized<T> = { en: T; 'pt-BR': T };
 export type YearMonth = string; // 'YYYY-MM'
 export type Period = { start: YearMonth; end: YearMonth | null }; // null = present
 export type MediaRef = { assetId: string; alt: Localized<string> };
+/**
+ * Search/share overrides of a page's `<title>` and meta description. Absent, null or blank in a
+ * locale → the page's own fallback (project: title/pitch; profile: name + role/headline).
+ */
+export type MetaFields = {
+	metaTitle?: Localized<string> | null;
+	metaDescription?: Localized<string> | null;
+};
 
 export type ProjectDoc = {
 	slug: string;
@@ -19,12 +27,13 @@ export type ProjectDoc = {
 	metrics: { label: Localized<string>; value: string }[];
 	visibility: 'public' | 'confidential';
 	links: { live: string | null; repo: string | null }; // both null when confidential
-	anonymizedCompany: Localized<string> | null; // confidential only, optional
+	/** Confidential only, optional: the product/company label shown instead of the experience's company. */
+	anonymizedCompany: Localized<string> | null;
 	experienceId: string | null;
 	cover: MediaRef | null;
 	gallery: MediaRef[];
 	body: Localized<string>; // Markdown (Q15)
-};
+} & MetaFields;
 export type ExperienceDoc = {
 	company: string;
 	companyLogo: MediaRef | null;
@@ -73,7 +82,7 @@ export type ProfileDoc = {
 	email: string;
 	linkedinUrl: string;
 	githubUrl: string;
-};
+} & MetaFields;
 export type DocByKind = {
 	project: ProjectDoc;
 	experience: ExperienceDoc;
@@ -94,6 +103,10 @@ const period = v.object({ start: yearMonth, end: v.nullable(yearMonth) });
 const mediaRef = v.object({ assetId: v.string(), alt: localized });
 /** Kebab-case, or empty while drafting. */
 const slug = v.union([v.literal(''), v.pipe(v.string(), v.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/))]);
+const metaFields = {
+	metaTitle: v.optional(v.nullable(localized)),
+	metaDescription: v.optional(v.nullable(localized))
+};
 
 const projectSchema = v.object({
 	slug,
@@ -109,7 +122,8 @@ const projectSchema = v.object({
 	experienceId: v.nullable(v.string()),
 	cover: v.nullable(mediaRef),
 	gallery: v.array(mediaRef),
-	body: localized
+	body: localized,
+	...metaFields
 });
 
 const experienceSchema = v.object({
@@ -163,7 +177,8 @@ const profileSchema = v.object({
 	timezone: v.string(),
 	email: v.string(),
 	linkedinUrl: v.string(),
-	githubUrl: v.string()
+	githubUrl: v.string(),
+	...metaFields
 });
 
 /** Draft schemas: shape-valid, empty strings allowed. Used at save. */

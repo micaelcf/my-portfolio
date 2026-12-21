@@ -315,7 +315,7 @@ test.describe('reduced motion', () => {
 	});
 });
 
-test('seo: sitemap with alternates, robots, Person JSON-LD, per-locale project og:image', async ({
+test('seo: sitemap with alternates, robots, JSON-LD graph, per-locale project og:image', async ({
 	page,
 	request
 }) => {
@@ -356,10 +356,21 @@ test('seo: sitemap with alternates, robots, Person JSON-LD, per-locale project o
 		.evaluateAll((scripts) =>
 			scripts.map((s) => JSON.parse(s.textContent ?? '') as Record<string, unknown>)
 		);
-	expect(ld.map((d) => d['@type'])).toContain('Person');
-	expect(ld.find((d) => d['@type'] === 'Person')).toMatchObject({
+	// One connected graph per page: the Person carries the stable id every page points at.
+	const graphOf = (blocks: Record<string, unknown>[]) => {
+		expect(blocks).toHaveLength(1);
+		return blocks[0]['@graph'] as Record<string, unknown>[];
+	};
+	const personId = `${new URL(ORIGIN).origin}/#person`;
+	const home = graphOf(ld);
+	expect(home.map((n) => n['@type'])).toEqual(['WebSite', 'Person', 'ProfilePage']);
+	expect(home.find((n) => n['@type'] === 'Person')).toMatchObject({
+		'@id': personId,
 		name: fixtureDoc('profile').name
 	});
+	expect(await page.locator('meta[property="og:locale:alternate"]').getAttribute('content')).toBe(
+		'pt_BR'
+	);
 
 	const og = await arrangeProjectOg();
 	for (const [path, locale] of [
@@ -369,6 +380,24 @@ test('seo: sitemap with alternates, robots, Person JSON-LD, per-locale project o
 		await page.goto(path);
 		const content = await page.locator('meta[property="og:image"]').getAttribute('content');
 		expect(content).toBe(absolute(`/media/${og[locale]}.png`));
+		const study = graphOf(
+			await page
+				.locator('script[type="application/ld+json"]')
+				.evaluateAll((scripts) =>
+					scripts.map((s) => JSON.parse(s.textContent ?? '') as Record<string, unknown>)
+				)
+		);
+		expect(study.find((n) => n['@type'] === 'Article')).toMatchObject({
+			'@id': `${absolute(path)}#article`,
+			headline: project.title[locale],
+			inLanguage: locale,
+			author: { '@id': personId },
+			image: [absolute(`/media/${og[locale]}.png`)]
+		});
+		expect(study.find((n) => n['@type'] === 'BreadcrumbList')).toBeTruthy();
+		expect(
+			await page.locator('link[rel="alternate"][type="text/markdown"]').getAttribute('href')
+		).toBe(absolute(`${path}.md`));
 		const image = await request.get(`/media/${og[locale]}.png`);
 		expect(image.status()).toBe(200);
 		expect(image.headers()['content-type']).toBe('image/png');

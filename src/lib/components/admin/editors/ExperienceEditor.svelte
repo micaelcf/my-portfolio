@@ -111,8 +111,8 @@
 			refs={(draft) => [draft.companyLogo]}
 			map={(m, draft, locale, media) => m.toExperienceVM(draft, locale, media)}
 		>
-			{#snippet view(m, vm)}
-				<m.ExperienceItem {vm} />
+			{#snippet view(m, vm, locale)}
+				<m.ExperienceItem {vm} {locale} />
 			{/snippet}
 		</PreviewPane>
 	{/snippet}

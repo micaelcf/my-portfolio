@@ -6,6 +6,9 @@
 
 	let { items }: { items: EducationVM[] } = $props();
 
+	/** An `https:` URL, without the punctuation that closes its sentence or parenthesis. */
+	const URL_PART = /(https:\/\/\S+?)(?=[.,;:!?)]*(?:\s|$))/;
+
 	const uid = $props.id();
 	const headingId = `${uid}-education`;
 </script>
@@ -29,7 +32,15 @@
 					</h3>
 					<p class="text-sm text-accent">{item.institution}</p>
 					{#if item.description}
-						<p class="text-muted">{item.description}</p>
+						<!-- Odd parts of the split are the URLs (the capture group): they become links. -->
+						<p class="text-muted">
+							{#each item.description.split(URL_PART) as part, p (p)}{#if p % 2 === 1}<a
+										href={part}
+										rel="external noopener noreferrer"
+										target="_blank"
+										class="break-all text-accent underline underline-offset-4">{part}</a
+									>{:else}{part}{/if}{/each}
+						</p>
 					{/if}
 				</div>
 			</li>

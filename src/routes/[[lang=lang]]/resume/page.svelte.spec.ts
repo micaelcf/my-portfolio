@@ -47,7 +47,7 @@ describe('/resume', () => {
 		expect(
 			container.querySelector('[data-resume-section="experience"] time + span')?.textContent
 		).toBe('Present');
-		expect(document.title).toBe('Résumé · Alex Rivera');
+		expect(document.title).toBe('Résumé · Alex Rivera · Senior software engineer');
 	});
 
 	it('renders every label in pt-BR at /pt/resume', async () => {
@@ -63,6 +63,6 @@ describe('/resume', () => {
 		expect(
 			container.querySelector('[data-resume-section="experience"] time + span')?.textContent
 		).toBe('Atual');
-		expect(document.title).toBe('Currículo · Alex Rivera');
+		expect(document.title).toBe('Currículo · Alex Rivera · Engenheiro de software sênior');
 	});
 });

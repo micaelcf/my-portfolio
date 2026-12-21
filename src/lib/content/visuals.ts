@@ -284,15 +284,18 @@ function parseValue(shown: string): number {
 const escapeXml = (text: string) =>
 	text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
+export type ChartRow = { label: string; shown: string; value: number; color: string };
+export type Chart = { title: string; unit: string; max: number; rows: ChartRow[] };
+
 /**
- * A horizontal bar chart from `label | value | colour?` rows, after optional `title:`, `unit:`
+ * A ```chart block's grammar: `label | value | colour?` rows, after optional `title:`, `unit:`
  * and `max:` lines. Null when a row doesn't parse, so the author sees the raw block instead.
  */
-export function chartSvg(source: string): string | null {
+export function parseChart(source: string): Chart | null {
 	let title = '';
 	let unit = '';
 	let max = 0;
-	const rows: { label: string; shown: string; value: number; color: string }[] = [];
+	const rows: ChartRow[] = [];
 	for (const raw of source.split('\n')) {
 		const line = raw.trim();
 		if (line === '' || line.startsWith('#')) continue;
@@ -312,6 +315,17 @@ export function chartSvg(source: string): string | null {
 		rows.push({ label, shown, value, color });
 	}
 	if (rows.length === 0 || !Number.isFinite(max) || max < 0) return null;
+	return { title, unit, max, rows };
+}
+
+/**
+ * A horizontal bar chart (see `parseChart`). Its accessible name carries every row
+ * (`label: value unit`), so a screen reader gets the data, not only the title.
+ */
+export function chartSvg(source: string): string | null {
+	const chart = parseChart(source);
+	if (chart === null) return null;
+	const { title, unit, max, rows } = chart;
 
 	const top = Math.max(max, ...rows.map((row) => row.value)) || 1;
 	const width = 720;
@@ -327,10 +341,10 @@ export function chartSvg(source: string): string | null {
 	const y0 = pad + (title ? 34 : 0);
 	const height = y0 + rows.length * rowHeight + pad;
 	const suffix = unit ? ` ${unit}` : '';
+	const data = rows.map((row) => `${row.label}: ${row.shown}${suffix}`).join('; ');
+	const name = `${title || 'Bar chart'}. ${data}`;
 
-	const parts = [
-		`<svg viewBox="0 0 ${width} ${height}" aria-label="${escapeXml(title || 'Bar chart')}">`
-	];
+	const parts = [`<svg viewBox="0 0 ${width} ${height}" aria-label="${escapeXml(name)}">`];
 	if (title) parts.push(`<text x="${pad}" y="${pad + 14}" class="b">${escapeXml(title)}</text>`);
 	parts.push(
 		`<line x1="${barX}" y1="${y0}" x2="${barX}" y2="${height - pad}" class="faint thin"/>`
