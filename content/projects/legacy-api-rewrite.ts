@@ -16,9 +16,9 @@ export default {
 		'pt-BR': 'Reescrita de uma API legada de 374 rotas · Micael Lima'
 	},
 	metaDescription: {
-		en: "Vituax's backend, rebuilt beside the legacy API on one database: MSPs moved to a new panel while the old one ran, and public reads got 5× faster in a benchmark.",
+		en: "Vituax's backend, rebuilt beside the legacy API on one database: MSPs moved to a new panel while the old one ran, and a warm cache made public reads 5× faster.",
 		'pt-BR':
-			'A API nova da Vituax roda ao lado da legada no mesmo banco, com o painel antigo ainda no ar, e a leitura pública ficou 5× mais rápida num benchmark.'
+			'A API nova da Vituax roda ao lado da legada no mesmo banco, com o painel antigo no ar, e o cache quente deixou a leitura pública 5× mais rápida num benchmark.'
 	},
 	role: {
 		en: 'Driver: audit, migration plan, architecture and the new API, with a teammate on QA, code review and the release',

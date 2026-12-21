@@ -16,9 +16,9 @@ export default {
 		'pt-BR': 'EF Harness: plugin para agentes de código · Micael Lima'
 	},
 	metaDescription: {
-		en: 'An open-source plugin for Claude Code and omp: the agent closes the decisions before coding, names the test behind each check and passes a hostile audit.',
+		en: 'An open-source plugin for Claude Code and omp: the agent closes decisions before coding and passes a hostile audit. On CliniPay, 247 checks got a named proof.',
 		'pt-BR':
-			'Plugin open source para Claude Code e omp: o agente fecha as decisões antes do código, diz qual teste prova cada check e passa por uma auditoria hostil.'
+			'Plugin open source para Claude Code e omp: o agente fecha as decisões antes do código e passa por uma auditoria hostil, com 247 checks provados no CliniPay.'
 	},
 	role: {
 		en: 'Author and maintainer: designed the method and made every call, built with a coding agent',

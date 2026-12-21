@@ -1,8 +1,8 @@
 O Crash Game é um jogo de cassino multiplayer que construí sozinho em cinco dias com agentes de código, em que o jogador precisa confiar que o ponto de crash não foi escolhido depois das apostas e que o saldo fecha a cada aposta e ganho. O servidor publica o hash SHA-256 da seed de cada rodada antes das apostas abrirem, e qualquer jogador recalcula no navegador o ponto de crash de uma rodada passada depois do reveal. A carteira recebe apostas e ganhos por um outbox transacional e um inbox indexado pelo id da mensagem, então uma mensagem repetida mexe no dinheiro uma vez só. Roda local com um comando, não está publicado e tem 197 testes unitários.
 
-Em cada rodada, todo mundo aposta numa janela curta, um multiplicador começa a subir a partir de 1,00x, e cada jogador faz o cash-out quando quiser. Em algum momento a rodada estoura, e quem ainda está dentro perde a aposta.
-
 Construí o jogo sozinho em cinco dias, em maio de 2026, com agentes de código fazendo a maior parte da digitação, e voltei dois dias depois para refatorar o client da API. O motor do jogo, a carteira, o frontend, a infra e todas as decisões sobre como essas partes conversam são meus. Revisando o código para escrever esta página, achei falhas que tinham passado por mim, então o fim dela é a lista do que eu corrigiria agora.
+
+Em cada rodada, todo mundo aposta numa janela curta, um multiplicador começa a subir a partir de 1,00x, e cada jogador faz o cash-out quando quiser. Em algum momento a rodada estoura, e quem ainda está dentro perde a aposta.
 
 ## Como uma rodada funciona
 

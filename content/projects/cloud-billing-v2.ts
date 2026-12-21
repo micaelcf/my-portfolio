@@ -16,9 +16,9 @@ export default {
 		'pt-BR': 'Faturamento da Vituax com faturas congeladas · Micael Lima'
 	},
 	metaDescription: {
-		en: "MSPs on Vituax see what their cloud costs this month and where it's heading, buy resource pools at a fixed price, and get closed invoices that never change.",
+		en: "MSPs on Vituax see what their cloud costs this month and where it's heading, buy resource pools at a fixed price, and get closed invoices with frozen amounts.",
 		'pt-BR':
-			'Na Vituax, os MSPs veem quanto a cloud já custou no mês e para onde vai, contratam pools a preço fixo e recebem faturas fechadas que não mudam mais.'
+			'Na Vituax, os MSPs veem quanto a cloud já custou no mês e para onde vai, contratam pools a preço fixo e recebem faturas fechadas com valores congelados.'
 	},
 	role: {
 		en: 'Driver: discovery, API contract, billing backend, billing UI and backoffice',

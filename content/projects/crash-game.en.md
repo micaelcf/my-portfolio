@@ -1,8 +1,8 @@
 Crash Game is a multiplayer casino game I built alone in five days with coding agents, where players have to trust two things: the crash point wasn't picked after the bets came in, and the balance is right after every bet and every win. The server commits to each round's seed with a SHA-256 hash before betting opens, and any player can recompute a past round's crash point in the browser after the reveal. The wallet takes bets and wins through a transactional outbox and an inbox keyed by message id, so a message delivered twice moves money once. It runs locally with one command, isn't deployed, and has 197 unit tests.
 
-In each round, everyone bets during a short window, a multiplier starts climbing from 1.00x, and each player cashes out whenever they want. At some point the round crashes, and whoever is still in loses the bet.
-
 I built it alone in five days in May 2026, with coding agents doing most of the typing, and came back two days later to refactor the API client. The game engine, the wallet, the frontend, the infra and every decision about how they talk are mine. Going back through the code to write this page, I found gaps I had missed, so the end of it is the list of what I'd fix next.
+
+In each round, everyone bets during a short window, a multiplier starts climbing from 1.00x, and each player cashes out whenever they want. At some point the round crashes, and whoever is still in loses the bet.
 
 ## How a round runs
 

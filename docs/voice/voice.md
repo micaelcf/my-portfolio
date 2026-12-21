@@ -156,7 +156,9 @@ from it.
 ## Confidential work
 
 Projects marked confidential (`visibility: 'confidential'` in their metadata) are told at the level
-of the product and the engineering idea, never the company's internals:
+of the product and the engineering idea, never the company's internals. The project page tells the
+reader the same rule: "This work is under NDA, so internal details stay out and there are no public
+links." In practice:
 
 - Product and company names are fine, and they stay the same everywhere: Starti is the company,
   EdgeDNS is its DNS-security SaaS for MSPs, Vituax is its white-label cloud. The bio, the
@@ -164,8 +166,8 @@ of the product and the engineering idea, never the company's internals:
   shows instead of the plain company name, like "EdgeDNS by Starti") use those exact names.
 - No internal identifiers: table and column names, endpoints, flags, service names, ticket ids,
   branch names.
-- No business details a competitor would want: how the company prices (per device, per client
-  and so on), plan structures, customer or partner counts, revenue.
+- No business details a competitor would want: how the company prices (the units it bills by,
+  its tiers and prices), plan structures, customer or partner counts, revenue.
 - No credential handling details: how passwords are hashed, how keys and secrets are stored.
   Say the outcome instead: "existing hashes keep working, so nobody had to reset a password".
 - Open-source technology names are fine, in the stack and in the technical discussion:
