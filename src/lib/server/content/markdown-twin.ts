@@ -32,7 +32,7 @@ type Labels = {
 	chart: [item: string, value: string];
 };
 
-// Same words as the case-study page (src/locales/pt-BR.po). Plain `.ts`: outside wuchale.
+// Same words as the case-study page (msgids in src/locales/*.po). Plain `.ts`: outside wuchale.
 const t: Record<Locale, Labels> = {
 	en: {
 		author: 'Author',
@@ -46,7 +46,7 @@ const t: Record<Locale, Labels> = {
 		live: 'Live site',
 		source: 'Source code',
 		confidential:
-			'This work is under NDA, so names and details are anonymized and there are no public links.',
+			'This work is under NDA, so internal details stay out and there are no public links.',
 		chart: ['Item', 'Value']
 	},
 	'pt-BR': {
@@ -61,7 +61,7 @@ const t: Record<Locale, Labels> = {
 		live: 'Site no ar',
 		source: 'Código-fonte',
 		confidential:
-			'Este trabalho está sob NDA: nomes e detalhes foram anonimizados e não há links públicos.',
+			'Este trabalho está sob NDA, então os detalhes internos ficam de fora e não há links públicos.',
 		chart: ['Item', 'Valor']
 	}
 };
@@ -140,10 +140,16 @@ function urlEdit(
 /**
  * A case-study body for Markdown readers: ```chart → `Item | Value` table under its caption,
  * ```diagram → its caption as an italic line (never the SVG), root-relative links, images
- * (`/media/<hash>.<ext>`) and raw-HTML `src`/`href` → absolute URLs on `origin`. Everything else
- * stays byte for byte as authored.
+ * (`/media/<hash>.<ext>`) and raw-HTML `src`/`href` → absolute URLs on `origin`, and every `#`
+ * heading `headingShift` levels deeper (up to `######`). Everything else stays byte for byte as
+ * authored.
  */
-export function bodyToMarkdown(md: string, locale: Locale, origin: string): string {
+export function bodyToMarkdown(
+	md: string,
+	locale: Locale,
+	origin: string,
+	headingShift = 0
+): string {
 	const tree: Root = parser.parse(md);
 	const edits: Edit[] = [];
 	visit(tree, (node) => {
@@ -159,12 +165,19 @@ export function bodyToMarkdown(md: string, locale: Locale, origin: string): stri
 			return SKIP;
 		}
 		if (node.type === 'html') {
-			const text = node.value.replace(
+			// On the source, not `node.value`: inside a blockquote or list the source keeps the `> `
+			// and indent prefixes that `value` strips.
+			const source = md.slice(start, end);
+			const text = source.replace(
 				/(\s(?:src|href)=["'])\/(?!\/)/gi,
 				(_, attr: string) => `${attr}${origin}/`
 			);
-			if (text !== node.value) edits.push({ start, end, text });
+			if (text !== source) edits.push({ start, end, text });
 			return;
+		}
+		if (node.type === 'heading' && headingShift > 0 && md[start] === '#') {
+			const shift = Math.min(headingShift, 6 - node.depth);
+			if (shift > 0) edits.push({ start, end: start, text: '#'.repeat(shift) });
 		}
 		if (node.type !== 'link' && node.type !== 'image' && node.type !== 'definition') return;
 		if (!node.url.startsWith('/') || node.url.startsWith('//')) return;
@@ -180,12 +193,14 @@ export function bodyToMarkdown(md: string, locale: Locale, origin: string): stri
 /**
  * The whole twin: `# title`, the pitch, a labelled list of what the page header shows (author,
  * canonical URL, publish date, role, period, company, stack, links), the metrics, then the body.
+ * `titleDepth: 2` nests it in a larger document: `## title`, body headings one level deeper.
  */
 export function projectMarkdown(
 	{ doc, experience, publishedAt }: DiscoveryProject,
 	locale: Locale,
 	origin: string,
-	author: string
+	author: string,
+	titleDepth: 1 | 2 = 1
 ): string {
 	const l = t[locale];
 	const vm = toProjectCardVM(doc, locale, () => null, experience);
@@ -203,12 +218,12 @@ export function projectMarkdown(
 	];
 	const metrics = doc.metrics.map((m) => `- **${m.value}** ${m.label[locale]}`);
 	return [
-		`# ${vm.title}`,
+		`${'#'.repeat(titleDepth)} ${vm.title}`,
 		`> ${vm.pitch}`,
 		facts.join('\n'),
 		...(vm.confidential ? [l.confidential] : []),
 		...(metrics.length > 0 ? [metrics.join('\n')] : []),
-		bodyToMarkdown(doc.body[locale], locale, origin).trim()
+		bodyToMarkdown(doc.body[locale], locale, origin, titleDepth - 1).trim()
 	]
 		.join('\n\n')
 		.concat('\n');

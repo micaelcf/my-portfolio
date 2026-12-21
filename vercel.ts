@@ -25,6 +25,26 @@ const canonicalHost =
 			]
 		: [];
 
+/**
+ * Every build: the hreflang codes guessed as URL prefixes, `/en/*` → the unprefixed path and
+ * `/pt-BR/*` → `/pt/*`. At the CDN for the same reason: every page route is ISR with
+ * `allowQuery: []`, so a 308 from the app would be cached per path with the query dropped.
+ * `source` is a path-to-regexp pattern whose params take a regex (the `/:path((?!uk/).*)` example
+ * in https://vercel.com/docs/routing/redirects/configuration-redirects); no case-insensitive
+ * flag is documented, so the classes spell out each case. The request's query string passes
+ * through to the destination (same page, "Redirect based on a query string"). An empty segment never matches
+ * `:path+`, so `/en//evil.com` can't become a protocol-relative `Location`.
+ * src/hooks.server.ts keeps the same redirects for local dev.
+ */
+const EN = ':prefix([eE][nN])';
+const PT_BR = ':prefix([pP][tT]-[bB][rR])';
+const localeAliases = [
+	{ source: `/${EN}`, destination: '/', permanent: true },
+	{ source: `/${EN}/:path+`, destination: '/:path+', permanent: true },
+	{ source: `/${PT_BR}`, destination: '/pt', permanent: true },
+	{ source: `/${PT_BR}/:path+`, destination: '/pt/:path+', permanent: true }
+];
+
 export const config = {
-	redirects: canonicalHost
+	redirects: [...canonicalHost, ...localeAliases]
 };

@@ -11,6 +11,9 @@
 	const title = $derived(
 		data.vm.now ? `Résumé · ${profile.name} · ${data.vm.now.role}` : `Résumé · ${profile.name}`
 	);
+	const description = $derived(
+		`Résumé of ${profile.name}, senior full-stack engineer in ${profile.location}: each role with the case studies built in it, plus education, certifications and skills.`
+	);
 	const jsonLd = $derived.by(() => {
 		const url = (route: 'home' | 'resume') =>
 			new URL(pagePath({ route }, data.locale), data.origin).href;
@@ -36,7 +39,7 @@
 	locale={data.locale}
 	page={{ route: 'resume' }}
 	{title}
-	description={profile.headline}
+	{description}
 	image={data.ogImage}
 	type="profile"
 	{jsonLd}

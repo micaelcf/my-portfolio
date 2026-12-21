@@ -1,5 +1,5 @@
 import type { ExperienceDoc, Locale, ProfileDoc } from '#lib/content/docs.ts';
-import { toProjectCardVM } from '#lib/content/view-models.ts';
+import { currentExperience, toProjectCardVM } from '#lib/content/view-models.ts';
 import { pagePath, type PublicPage } from '#lib/components/public/links.ts';
 import type { DiscoveryProject } from './discovery.ts';
 import { periodLabel, projectMarkdown, projectMarkdownPath } from './markdown-twin.ts';
@@ -47,7 +47,7 @@ export function llmsTxt(
 	origin: string
 ): string {
 	const url = (page: PublicPage, locale: Locale) => new URL(pagePath(page, locale), origin).href;
-	const current = experiences.find((e) => e.period.end === null);
+	const current = currentExperience(experiences);
 	const n = projects.length;
 
 	const summary = [
@@ -100,7 +100,7 @@ export function llmsTxt(
 		.concat('\n');
 }
 
-/** `/llms-full.txt`: every English case-study twin, in display order, under one H1. */
+/** `/llms-full.txt`: every English case-study twin, in display order, nested under one H1. */
 export function llmsFullTxt(
 	profile: ProfileDoc,
 	projects: DiscoveryProject[],
@@ -111,7 +111,7 @@ export function llmsFullTxt(
 		`> ${profile.headline.en}`,
 		`Every case study on ${new URL('/', origin).href}, in English and in display order. Each one is also at its own URL plus \`.md\`, and in Brazilian Portuguese under /pt.`
 	].join('\n\n');
-	return [intro, ...projects.map((p) => projectMarkdown(p, 'en', origin, profile.name).trim())]
+	return [intro, ...projects.map((p) => projectMarkdown(p, 'en', origin, profile.name, 2).trim())]
 		.join('\n\n---\n\n')
 		.concat('\n');
 }

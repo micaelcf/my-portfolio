@@ -11,7 +11,8 @@
 	match upstream. `class`/`style` replace `className`/`style`. Prop changes re-run upstream's
 	`apply()` live (material, color, hideCursor) without recreating the renderer; `blend` is a
 	`style:` directive so a changing `style` prop cannot wipe it. Two load-time changes leave the
-	output alone: the first frame waits for `renderer.compileAsync`, and the PMREM environment is
+	output alone: no frame draws before `renderer.compileAsync` has linked every program it needs
+	(shadow pass included, again after any settings change), and the PMREM environment is
 	baked only once a physical material is in use (`ink` never needs it).
 
 	Additive props: `cursorTarget` is the element whose `style.cursor` `hideCursor` sets to `none`
@@ -171,6 +172,34 @@
 		spray.frustumCulled = false;
 		spray.count = 0;
 		scene.add(spray);
+
+		// `compileAsync` walks the main pass only. The shadow pass draws every caster (and, under VSM,
+		// the receiving ground) with a depth material into a render target: the blob with `cast`, the
+		// drops and the ground with three's internal `MeshDepthMaterial`, whose programs these fresh
+		// ones share (same cache key). Compiled against `shadowTarget`, as that pass renders them.
+		const shadowTarget = new THREE.WebGLRenderTarget(1, 1);
+		const dropDepth = new THREE.MeshDepthMaterial();
+		const groundDepth = new THREE.MeshDepthMaterial();
+		const dropProxy = new THREE.InstancedMesh(sphere, dropDepth, 1);
+		const shadowPass = new THREE.Scene().add(
+			new THREE.Mesh(blob.geometry, cast),
+			dropProxy,
+			new THREE.Mesh(ground.geometry, groundDepth)
+		);
+		/**
+		 * Links every program the next frame can draw off the main thread
+		 * (`KHR_parallel_shader_compile`); programs already linked resolve at once. A synchronous
+		 * compile inside `render` would block a frame for hundreds of ms, under whatever the
+		 * visitor clicks then. The main pass goes first: compiling sets up the lights state the
+		 * shadow pass then keys its programs on.
+		 */
+		const warm = () => {
+			const passes = [renderer.compileAsync(scene, camera)];
+			renderer.setRenderTarget(shadowTarget);
+			passes.push(renderer.compileAsync(shadowPass, key.shadow.camera, scene));
+			renderer.setRenderTarget(null);
+			return Promise.all(passes);
+		};
 		const placement = new THREE.Matrix4();
 		const spin = new THREE.Quaternion();
 		const stretchAxis = new THREE.Vector3();
@@ -201,9 +230,9 @@
 		let raf = 0;
 		let last = 0;
 		let alive = true;
-		/** No frame before the first `compileAsync` settles (see `apply`). */
-		let compiled = false;
-		let compiling = false;
+		/** No frame while `warm` runs for the current settings (see `apply`). */
+		let ready = false;
+		let warmRun = 0;
 		let calm = 0;
 		// Upstream's `restoreCursor` closure, split so a changed `cursorTarget` can be detected.
 		let cursorHost: HTMLElement | null = null;
@@ -300,16 +329,15 @@
 			blob.material = ink ? blobFlat : blobPhysical;
 			spray.material = ink ? sprayFlat : sprayPhysical;
 			ground.material.opacity = 0.22;
-			// Compile the shader programs off the main thread (`KHR_parallel_shader_compile`) once the
-			// first run has picked the materials; a synchronous compile on the first `render` would
-			// block a frame for hundreds of ms, under whatever the visitor clicks then.
-			if (!compiling) {
-				compiling = true;
-				void renderer.compileAsync(scene, camera).then(() => {
-					compiled = true;
-					start();
-				});
-			}
+			// Settings can switch programs (another material, tone mapping, the environment baked
+			// above): hold frames until they are linked. Unchanged programs resolve at once.
+			ready = false;
+			const run = ++warmRun;
+			void warm().then(() => {
+				if (run !== warmRun) return;
+				ready = true;
+				start();
+			});
 			const host = props.cursorTarget ?? root.parentElement;
 			if (cursorHost && (!s.hideCursor || cursorHost !== host)) restoreCursor();
 			if (s.hideCursor && host && !cursorHost) {
@@ -841,7 +869,7 @@
 				resizePending = false;
 				applyResize();
 			}
-			if (!alive) return;
+			if (!alive || !ready) return;
 			// `step` substeps at 240 Hz, so a slow frame (software WebGL renders a few per second) still
 			// advances the physics by the real time; only a long hitch is cut short.
 			const dt = Math.min(0.25, Math.max(1 / 240, (now - last) / 1000));
@@ -871,7 +899,7 @@
 		};
 
 		function start() {
-			if (raf || !alive || !compiled) return;
+			if (raf || !alive || !ready) return;
 			calm = 0;
 			last = performance.now();
 			raf = requestAnimationFrame(tick);
@@ -915,6 +943,10 @@
 			sprayFlat.dispose();
 			ground.geometry.dispose();
 			ground.material.dispose();
+			dropProxy.dispose();
+			dropDepth.dispose();
+			groundDepth.dispose();
+			shadowTarget.dispose();
 			environment?.dispose();
 			renderer.dispose();
 			canvas.remove();

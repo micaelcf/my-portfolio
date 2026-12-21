@@ -32,6 +32,16 @@ async function renderResume(locale: Locale) {
 	});
 }
 
+/** The meta description, within the 120-160 characters a search result shows. */
+function expectDescription(expected: string) {
+	const description = document.head
+		.querySelector('meta[name="description"]')
+		?.getAttribute('content');
+	expect(description).toBe(expected);
+	expect(expected.length).toBeGreaterThanOrEqual(120);
+	expect(expected.length).toBeLessThanOrEqual(160);
+}
+
 afterEach(async () => {
 	document.title = '';
 	await loadLocale('en');
@@ -48,6 +58,9 @@ describe('/resume', () => {
 			container.querySelector('[data-resume-section="experience"] time + span')?.textContent
 		).toBe('Present');
 		expect(document.title).toBe('Résumé · Alex Rivera · Senior software engineer');
+		expectDescription(
+			'Résumé of Alex Rivera, senior full-stack engineer in São Paulo, Brazil: each role with the case studies built in it, plus education, certifications and skills.'
+		);
 	});
 
 	it('renders every label in pt-BR at /pt/resume', async () => {
@@ -64,5 +77,8 @@ describe('/resume', () => {
 			container.querySelector('[data-resume-section="experience"] time + span')?.textContent
 		).toBe('Atual');
 		expect(document.title).toBe('Currículo · Alex Rivera · Engenheiro de software sênior');
+		expectDescription(
+			'Currículo de Alex Rivera, engenheiro full-stack sênior em São Paulo, Brasil: cada cargo com seus estudos de caso, mais formação, certificações e habilidades.'
+		);
 	});
 });

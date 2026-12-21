@@ -113,7 +113,12 @@ describe('locale alias redirects', () => {
 		['/pt-BR', '/pt'],
 		['/pt-br/', '/pt'],
 		['/pt-br/resume', '/pt/resume'],
-		['/PT-BR/projects/a.md', '/pt/projects/a.md']
+		['/PT-BR/projects/a.md', '/pt/projects/a.md'],
+		// Never a protocol-relative `Location` (open redirect).
+		['/en//evil.com', '/evil.com'],
+		['/en/\\evil.com', '/evil.com'],
+		['/en///evil.com?x=1', '/evil.com?x=1'],
+		['/pt-br//evil.com', '/pt/evil.com']
 	])('308s %s to %s', async (from, to) => {
 		const response = await handleLocaleAliases({ event: event(from), resolve });
 		expect(response.status).toBe(308);

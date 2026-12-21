@@ -6,7 +6,7 @@ import type { TestDb } from '#lib/server/db/test-db.ts';
 import {
 	gonePathsFor,
 	pathsFor,
-	PROJECT_ORDER_PATHS,
+	projectOrderPaths,
 	RESUME_LINK_PATHS,
 	revalidate,
 	revalidateAll,
@@ -74,18 +74,42 @@ function expectExactly(change: Change, expected: string[]) {
 }
 
 describe('pathsFor paths', () => {
-	it('project: home, list, its page and Markdown twins, the sitemap and llms files once', () => {
-		const expected = [...page('/'), ...page('/projects'), ...project('dns'), SITEMAP, ...LLMS];
-		expectExactly({ kind: 'project', slug: 'dns', previousSlug: null }, expected);
-		expectExactly({ kind: 'project', slug: 'dns', previousSlug: 'dns' }, expected);
+	it('project: home, list, resume, every case study with twins, the sitemap and llms files once', () => {
+		// `projectSlugs`: every published project (related case studies), its own slug included.
+		const expected = [
+			...page('/'),
+			...page('/projects'),
+			...page('/resume'),
+			...project('dns'),
+			...project('other'),
+			SITEMAP,
+			...LLMS
+		];
+		const projectSlugs = ['dns', 'other'];
+		expectExactly({ kind: 'project', slug: 'dns', previousSlug: null, projectSlugs }, expected);
+		expectExactly({ kind: 'project', slug: 'dns', previousSlug: 'dns', projectSlugs }, expected);
 	});
 
 	it('project: the previous slug and its twins on slug change', () => {
-		expectExactly({ kind: 'project', slug: 'new', previousSlug: 'old' }, [
+		expectExactly({ kind: 'project', slug: 'new', previousSlug: 'old', projectSlugs: ['new'] }, [
 			...page('/'),
 			...page('/projects'),
+			...page('/resume'),
 			...project('new'),
 			...project('old'),
+			SITEMAP,
+			...LLMS
+		]);
+	});
+
+	it('project unpublished: its own pages and every other case study', () => {
+		const change: Change = { kind: 'project', slug: 'dns', unpublished: true, projectSlugs: ['a'] };
+		expectExactly(change, [
+			...page('/'),
+			...page('/projects'),
+			...page('/resume'),
+			...project('dns'),
+			...project('a'),
 			SITEMAP,
 			...LLMS
 		]);
@@ -154,9 +178,17 @@ describe('pathsFor paths', () => {
 		}
 	});
 
-	it('reorder and résumé upload refresh the llms files that list them', () => {
-		expect(sorted(PROJECT_ORDER_PATHS)).toEqual(
-			sorted([...page('/'), ...page('/projects'), ...LLMS])
+	it('reorder refreshes everything showing the order; résumé upload the llms file too', () => {
+		expect(sorted(projectOrderPaths(['a', 'b']))).toEqual(
+			sorted([
+				...page('/'),
+				...page('/projects'),
+				...page('/resume'),
+				...project('a'),
+				...project('b'),
+				SITEMAP,
+				...LLMS
+			])
 		);
 		expect(sorted(RESUME_LINK_PATHS)).toEqual(
 			sorted([...page('/'), ...page('/resume'), '/llms.txt'])

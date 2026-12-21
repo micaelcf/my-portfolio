@@ -74,7 +74,7 @@
 		onChange,
 		class: className = '',
 		style = ''
-	}: CarouselProps & { label?: string } = $props();
+	}: CarouselProps = $props();
 
 	let root: HTMLDivElement;
 	let stage: HTMLDivElement;

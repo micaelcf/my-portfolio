@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { db } from '#lib/server/db/index.ts';
@@ -67,14 +68,29 @@ describe('sitemapContent', () => {
 		await seed();
 		const { projects, latest } = await sitemapContent();
 		expect(projects).toEqual([
-			{ slug: 'first', publishedAt: at('2026-04-01T00:00:00Z') },
-			{ slug: 'second', publishedAt: at('2026-05-01T00:00:00Z') }
+			{ slug: 'first', lastmod: at('2026-04-01T00:00:00Z') },
+			{ slug: 'second', lastmod: at('2026-05-01T00:00:00Z') }
 		]);
 		expect(latest).toEqual({
 			experience: at('2026-03-01T00:00:00Z'),
 			project: at('2026-05-01T00:00:00Z'),
 			skill_group: at('2026-06-01T00:00:00Z')
 		});
+	});
+});
+
+describe('sitemapContent project lastmod', () => {
+	it('moves to the linked experience publish when that is later', async () => {
+		await seed();
+		await db
+			.update(entry)
+			.set({ publishedAt: at('2026-07-01T00:00:00Z') })
+			.where(eq(entry.kind, 'experience'));
+		const { projects } = await sitemapContent();
+		expect(projects.map((p) => p.lastmod)).toEqual([
+			at('2026-07-01T00:00:00Z'),
+			at('2026-07-01T00:00:00Z')
+		]);
 	});
 });
 

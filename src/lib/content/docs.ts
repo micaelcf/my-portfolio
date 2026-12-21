@@ -210,7 +210,9 @@ const emptyDocs: { [K in EntryKind]: () => DocByKind[K] } = {
 		experienceId: null,
 		cover: null,
 		gallery: [],
-		body: emptyLocalized()
+		body: emptyLocalized(),
+		metaTitle: null,
+		metaDescription: null
 	}),
 	experience: () => ({
 		company: '',
@@ -258,7 +260,9 @@ const emptyDocs: { [K in EntryKind]: () => DocByKind[K] } = {
 		timezone: '',
 		email: '',
 		linkedinUrl: '',
-		githubUrl: ''
+		githubUrl: '',
+		metaTitle: null,
+		metaDescription: null
 	})
 };
 

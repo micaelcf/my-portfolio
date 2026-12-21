@@ -435,7 +435,7 @@ function toProfileVM(doc: ProfileDoc, locale: Locale, media: MediaResolver): Pro
 }
 
 /** The experience with `period.end = null` and the latest start, if any. */
-function currentExperience(experiences: ExperienceDoc[]): ExperienceDoc | null {
+export function currentExperience(experiences: ExperienceDoc[]): ExperienceDoc | null {
 	let current: ExperienceDoc | null = null;
 	for (const doc of experiences) {
 		if (doc.period.end === null && (current === null || doc.period.start > current.period.start))
@@ -449,12 +449,21 @@ function toNowVM(experiences: ExperienceDoc[], locale: Locale): NowVM | null {
 	return current && { role: current.title[locale], company: current.company };
 }
 
+/** A legal-form suffix written after a comma (`Acme, Inc.`): part of the name, not an organization. */
+const LEGAL_SUFFIX =
+	/^(?:inc|llc|ltd|ltda|limited|s\.?\s?a|gmbh|corp|corporation|co|company|plc|eireli|me)\.?$/i;
+
 /**
- * The organization an experience's `company` belongs to: units are written `Unit, Organization`
- * (`GEDAE, UFPA`), so the last comma-separated part names it.
+ * The organization an experience's `company` belongs to, normalized for counting: units are
+ * written `Unit, Organization` (`GEDAE, UFPA`), so the last comma-separated part names it, legal
+ * suffixes aside (`Acme, Inc.` is Acme).
  */
 export function organizationOf(company: string): string {
-	return company.split(',').at(-1)!.trim().toLowerCase();
+	const parts = company
+		.split(',')
+		.map((part) => part.trim())
+		.filter((part) => part !== '' && !LEGAL_SUFFIX.test(part));
+	return (parts.at(-1) ?? company.trim()).toLowerCase();
 }
 
 function toExperienceVMs(

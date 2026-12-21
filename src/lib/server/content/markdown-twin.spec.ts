@@ -115,6 +115,20 @@ describe('bodyToMarkdown', () => {
 			].join('\n')
 		);
 	});
+	it('keeps the `> ` prefixes of raw HTML inside a blockquote while making its URLs absolute', () => {
+		const md = '> <p>\n> <img src="/media/a.webp" alt="">\n> </p>\n\nAfter.';
+		expect(bodyToMarkdown(md, 'en', ORIGIN)).toBe(
+			'> <p>\n> <img src="https://example.test/media/a.webp" alt="">\n> </p>\n\nAfter.'
+		);
+	});
+
+	it('shifts ATX headings when asked, never past level 6', () => {
+		const md = '## Views\n\nText with ## inside.\n\n> ### Quoted\n\n###### Deepest';
+		expect(bodyToMarkdown(md, 'en', ORIGIN, 1)).toBe(
+			'### Views\n\nText with ## inside.\n\n> #### Quoted\n\n###### Deepest'
+		);
+		expect(bodyToMarkdown(md, 'en', ORIGIN)).toBe(md);
+	});
 });
 
 describe('projectMarkdown', () => {
@@ -133,6 +147,20 @@ describe('projectMarkdown', () => {
 		expect(md).toContain(`- Source code: ${doc.links.repo}`);
 		expect(md).toContain('| Raw log, 169M-row client | 0.24 s |');
 		expect(md.endsWith('After.\n')).toBe(true);
+	});
+
+	it('nests under a larger document with titleDepth 2: one level deeper throughout', () => {
+		const nested = { ...doc, body: { ...doc.body, en: '## Section\n\nText.' } };
+		const md = projectMarkdown(
+			{ doc: nested, experience: null, publishedAt },
+			'en',
+			ORIGIN,
+			'Micael Lima',
+			2
+		);
+		expect(md.startsWith(`## ${doc.title.en}\n`)).toBe(true);
+		expect(md).toContain('\n### Section\n');
+		expect(md).not.toMatch(/^# /m);
 	});
 
 	it('points a pt-BR twin at the pt-BR page and body', () => {
@@ -161,7 +189,9 @@ describe('projectMarkdown', () => {
 			'Micael Lima'
 		);
 		expect(md).toContain('- Company: A DNS-security SaaS\n');
-		expect(md).toContain('This work is under NDA');
+		expect(md).toContain(
+			'This work is under NDA, so internal details stay out and there are no public links.'
+		);
 		expect(md).not.toContain(doc.links.repo!);
 	});
 });

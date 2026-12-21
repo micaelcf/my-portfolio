@@ -20,7 +20,7 @@ import {
 	gonePathsFor,
 	localizedPages,
 	pathsFor,
-	PROJECT_ORDER_PATHS,
+	projectOrderPaths,
 	revalidate,
 	revalidateAll,
 	type Change
@@ -92,10 +92,14 @@ async function lockEntry(tx: Tx, id: string) {
 	return row;
 }
 
-/** Published project pages that render this entry too (linked projects, or all for the profile). */
+/**
+ * Published project pages that also render the change: those linked to an experience; all of
+ * them for the profile, and for a project, whose "Related case studies" pick by experience and
+ * display order.
+ */
 async function affectedProjectSlugs(tx: Tx, kind: EntryKind, id: string) {
 	if (kind === 'experience') return publishedProjectSlugs(id, tx);
-	if (kind === 'profile') return publishedProjectSlugs(undefined, tx);
+	if (kind === 'profile' || kind === 'project') return publishedProjectSlugs(undefined, tx);
 	return [];
 }
 
@@ -304,7 +308,9 @@ export async function reorder(kind: EntryKind, orderedIds: string[]): Promise<Re
 		}
 	});
 	return {
-		failed: await revalidateSafely(kind === 'project' ? PROJECT_ORDER_PATHS : pathsFor({ kind }))
+		failed: await revalidateSafely(
+			kind === 'project' ? projectOrderPaths(await publishedProjectSlugs()) : pathsFor({ kind })
+		)
 	};
 }
 

@@ -11,7 +11,8 @@ export type Change = {
 	previousSlug?: string | null;
 	/**
 	 * Published project pages that also render this change: the projects linked to an
-	 * experience, or every published project for the profile. The caller reads them from the DB.
+	 * experience, or every published project for the profile and for a project (each case study
+	 * shows related ones). The caller reads them from the DB.
 	 */
 	projectSlugs?: string[];
 	/** The entry was unpublished: its own page is expected to answer 404 from now on. */
@@ -60,11 +61,13 @@ export function pathsFor(change: Change): string[] {
 	const extra = ['/sitemap.xml'];
 	switch (change.kind) {
 		case 'project':
-			base.push('/projects');
+			// `/resume` lists the case studies under their experience; every case study shows
+			// "Related case studies" picked by experience and display order.
+			base.push('/projects', '/resume');
 			if (change.slug) extra.push(...projectPaths(change.slug));
 			if (change.previousSlug && change.previousSlug !== change.slug)
 				extra.push(...projectPaths(change.previousSlug));
-			extra.push(...LLMS);
+			extra.push(...projects, ...LLMS);
 			break;
 		case 'experience':
 			// `/projects` cards, case studies, their twins and llms.txt show the linked company.
@@ -97,8 +100,18 @@ export function gonePathsFor(change: Change): string[] {
 	return [];
 }
 
-/** After a project reorder: the lists that show the display order. */
-export const PROJECT_ORDER_PATHS = [...localizedPages(['/', '/projects']), ...LLMS];
+/**
+ * After a project reorder: everything that shows the display order (home, the list, `/resume`,
+ * every case study's related ones, the sitemap and the llms files), given the published slugs.
+ */
+export function projectOrderPaths(slugs: string[]): string[] {
+	return [
+		...localizedPages(['/', '/projects', '/resume']),
+		...slugs.flatMap(projectPaths),
+		'/sitemap.xml',
+		...LLMS
+	];
+}
 
 /**
  * After a résumé upload: what links the résumé PDFs, which depend on the locales that have one

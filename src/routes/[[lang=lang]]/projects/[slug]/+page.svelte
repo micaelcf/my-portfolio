@@ -9,6 +9,7 @@
 	import { buttonClasses } from '#lib/components/ui/variants.ts';
 	import { pageHref, pagePath, type PublicPage } from '#lib/components/public/links.ts';
 	import { caseStudyJsonLd } from '#lib/components/public/seo.ts';
+	import { META_TITLE_MAX } from '#lib/content/completeness.ts';
 	import ArrowLeftIcon from '~icons/mingcute/arrow-left-line';
 	import ArrowRightIcon from '~icons/mingcute/arrow-right-line';
 	import MailIcon from '~icons/mingcute/mail-line';
@@ -16,15 +17,13 @@
 
 	let { data }: PageProps = $props();
 
-	/** Search results cut titles past 60 characters: the name suffix only goes on when it fits. */
-	const TITLE_MAX = 60;
-
 	const vm = $derived(data.vm);
 	const page = $derived<PublicPage>({ route: 'project', slug: vm.slug });
 	const title = $derived.by(() => {
 		if (vm.metaTitle) return vm.metaTitle;
 		const named = `${vm.title} · ${data.authorName}`;
-		return named.length <= TITLE_MAX ? named : vm.title;
+		// Search results cut longer titles: the name suffix only goes on when it fits.
+		return named.length <= META_TITLE_MAX ? named : vm.title;
 	});
 	const updated = $derived(
 		vm.updatedAt &&

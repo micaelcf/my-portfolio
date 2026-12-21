@@ -3,6 +3,7 @@ import type { ExperienceDoc } from '#lib/content/docs.ts';
 import { fixtureDoc } from '#lib/content/__fixtures__/docs.ts';
 import { renderMarkdown } from '#lib/content/markdown.ts';
 import {
+	organizationOf,
 	relatedCaseStudies,
 	toHomeVM,
 	toProjectCardVM,
@@ -98,10 +99,21 @@ describe('home stats', () => {
 			experience('Acme', '2021-01', null),
 			experience('CTIC-CSIRT, UFPA', '2017-02', '2017-12'),
 			experience('Proex,  ufpa ', '2016-02', '2016-12'),
-			experience('Initech', '2020-02', '2020-12')
+			experience('Initech', '2020-02', '2020-12'),
+			experience('Acme, Inc.', '2015-01', '2015-12')
 		]);
 		expect(toHomeVM(input, 'en', media).stats.companies).toBe(3);
 		expect(toHomeVM(homeInput([]), 'en', media).stats.companies).toBe(0);
+	});
+
+	it('a legal suffix after a comma is part of the name, not the organization', () => {
+		expect(organizationOf('Acme, Inc.')).toBe('acme');
+		expect(organizationOf('Globex, LLC')).toBe('globex');
+		expect(organizationOf('Tech Ltda')).toBe('tech ltda');
+		expect(organizationOf('Lab, Empresa S.A.')).toBe('empresa s.a.');
+		expect(organizationOf('Lab, Empresa, S.A.')).toBe('empresa');
+		expect(organizationOf('Unit, Acme Corp, GmbH')).toBe('acme corp');
+		expect(organizationOf('GEDAE, UFPA')).toBe('ufpa');
 	});
 
 	it('counts every published project, not only the featured ones', () => {

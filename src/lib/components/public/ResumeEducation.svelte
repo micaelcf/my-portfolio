@@ -3,11 +3,9 @@
 	import type { EducationVM } from '#lib/content/view-models.ts';
 	import SchoolIcon from '~icons/mingcute/school-line';
 	import Period from './Period.svelte';
+	import { linkParts } from './autolink.ts';
 
 	let { items }: { items: EducationVM[] } = $props();
-
-	/** An `https:` URL, without the punctuation that closes its sentence or parenthesis. */
-	const URL_PART = /(https:\/\/\S+?)(?=[.,;:!?)]*(?:\s|$))/;
 
 	const uid = $props.id();
 	const headingId = `${uid}-education`;
@@ -32,14 +30,13 @@
 					</h3>
 					<p class="text-sm text-accent">{item.institution}</p>
 					{#if item.description}
-						<!-- Odd parts of the split are the URLs (the capture group): they become links. -->
 						<p class="text-muted">
-							{#each item.description.split(URL_PART) as part, p (p)}{#if p % 2 === 1}<a
-										href={part}
+							{#each linkParts(item.description) as part, p (p)}{#if part.href}<a
+										href={part.href}
 										rel="external noopener noreferrer"
 										target="_blank"
-										class="break-all text-accent underline underline-offset-4">{part}</a
-									>{:else}{part}{/if}{/each}
+										class="break-all text-accent underline underline-offset-4">{part.text}</a
+									>{:else}{part.text}{/if}{/each}
 						</p>
 					{/if}
 				</div>

@@ -26,12 +26,14 @@ const RENDERS: Record<'home' | 'projects' | 'resume', EntryKind[]> = {
 		'testimonial'
 	],
 	projects: ['profile', 'experience', 'project'],
-	resume: ['profile', 'experience', 'education', 'certification', 'skill_group']
+	// `/resume` lists the case studies under their experience.
+	resume: ['profile', 'experience', 'project', 'education', 'certification', 'skill_group']
 };
 
 /**
  * Every public page in both locales, each with its `xhtml:link` hreflang alternates and a
- * `lastmod`: a project's own publish time, or the latest publish among the kinds a page renders.
+ * `lastmod`: a project's (or its linked experience's) latest publish, or the latest publish among
+ * the kinds a page renders.
  */
 export const GET: RequestHandler = async () => {
 	const { projects, latest } = await sitemapContent();
@@ -43,9 +45,9 @@ export const GET: RequestHandler = async () => {
 	const pages: { page: PublicPage; lastmod: Date | null }[] = [
 		{ page: { route: 'home' }, lastmod: newest(RENDERS.home) },
 		{ page: { route: 'projects' }, lastmod: newest(RENDERS.projects) },
-		...projects.map(({ slug, publishedAt }) => ({
+		...projects.map(({ slug, lastmod }) => ({
 			page: { route: 'project' as const, slug },
-			lastmod: publishedAt
+			lastmod
 		})),
 		{ page: { route: 'resume' }, lastmod: newest(RENDERS.resume) }
 	];

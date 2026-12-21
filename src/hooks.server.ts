@@ -15,12 +15,16 @@ const LOCALE_ALIAS = /^\/(en|pt-br)(\/.*)?$/i;
 
 /**
  * The hreflang codes the site publishes, guessed as URL prefixes: `/en/*` → the unprefixed path,
- * `/pt-BR/*` (any case) → `/pt/*`, path and query kept. Everything else is untouched.
+ * `/pt-BR/*` (any case) → `/pt/*`, path and query kept. Everything else is untouched. On Vercel
+ * the CDN answers these first (vercel.ts: a 308 from here would be ISR-cached without its
+ * query); this one serves local dev and `vp preview`.
  */
 export const handleLocaleAliases: Handle = ({ event, resolve }) => {
 	const match = LOCALE_ALIAS.exec(event.url.pathname);
 	if (!match) return resolve(event);
-	const rest = match[2] === '/' ? '' : (match[2] ?? '');
+	// One leading slash only: `/en//evil.com` must not become the protocol-relative `//evil.com`.
+	const tail = (match[2] ?? '').replace(/^[/\\]+/, '');
+	const rest = tail ? `/${tail}` : '';
 	const path = match[1].toLowerCase() === 'en' ? rest || '/' : `/pt${rest}`;
 	return new Response(null, { status: 308, headers: { location: path + event.url.search } });
 };

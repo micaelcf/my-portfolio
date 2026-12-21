@@ -119,6 +119,11 @@ function person({ profile, now, education, skills }: PersonInput, origin: string
 	};
 }
 
+/** The site node, on every page so `isPartOf` resolves in each graph; home adds the site-name details. */
+function website(name: string, origin: string, extra: JsonLd = {}): JsonLd {
+	return { '@type': 'WebSite', '@id': websiteId(origin), url: abs('/', origin), name, ...extra };
+}
+
 /** The author/publisher reference of a page that does not carry the full Person node. */
 function author(name: string, origin: string): JsonLd {
 	return { '@type': 'Person', '@id': personId(origin), name, url: abs('/', origin) };
@@ -128,15 +133,11 @@ function author(name: string, origin: string): JsonLd {
 export function homeJsonLd(input: PersonInput, page: PageInfo): JsonLd {
 	const id = personId(page.origin);
 	return graph([
-		{
-			'@type': 'WebSite',
-			'@id': websiteId(page.origin),
-			url: abs('/', page.origin),
-			name: input.profile.name,
+		website(input.profile.name, page.origin, {
 			alternateName: new URL(page.origin).host,
 			inLanguage: ['en', 'pt-BR'],
 			publisher: ref(id)
-		},
+		}),
 		person(input, page.origin),
 		webPage('ProfilePage', page, { about: ref(id), mainEntity: ref(id) })
 	]);
@@ -146,6 +147,7 @@ export function homeJsonLd(input: PersonInput, page: PageInfo): JsonLd {
 export function resumeJsonLd(input: PersonInput, page: PageInfo, crumbs: Crumb[]): JsonLd {
 	const id = personId(page.origin);
 	return graph([
+		website(input.profile.name, page.origin),
 		person(input, page.origin),
 		webPage('ProfilePage', page, {
 			about: ref(id),
@@ -166,6 +168,7 @@ export function projectsJsonLd(
 ): JsonLd {
 	const listId = `${page.url}#list`;
 	return graph([
+		website(authorName, page.origin),
 		webPage('CollectionPage', page, {
 			description,
 			about: ref(personId(page.origin)),
@@ -190,8 +193,9 @@ export function projectsJsonLd(
 
 /**
  * A case study: WebPage + Article by the Person (+ SoftwareSourceCode when its repository is
- * public). `temporalCoverage` is the project period (`..` = ongoing); `dateModified` the last
- * publish. No `datePublished`: the first publication date is not recorded.
+ * public). `description` matches the meta description; `temporalCoverage` is the project period
+ * (`..` = ongoing); `dateModified` the last publish. No `datePublished`: the first publication
+ * date is not recorded.
  */
 export function caseStudyJsonLd(
 	vm: ProjectPageVM,
@@ -204,6 +208,7 @@ export function caseStudyJsonLd(
 	const image = page.image ?? vm.cover?.fallback ?? null;
 	const repo = vm.links.repo;
 	return graph([
+		website(authorName, page.origin),
 		webPage('WebPage', page, {
 			breadcrumb: ref(`${page.url}#breadcrumb`),
 			mainEntity: ref(articleId)
@@ -212,7 +217,7 @@ export function caseStudyJsonLd(
 			'@type': 'Article',
 			'@id': articleId,
 			headline: vm.title,
-			description: vm.pitch,
+			description: vm.metaDescription ?? vm.pitch,
 			url: page.url,
 			inLanguage: page.locale,
 			mainEntityOfPage: ref(`${page.url}#webpage`),

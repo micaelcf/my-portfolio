@@ -30,7 +30,13 @@ function home(locale: 'en' | 'pt-BR' = 'en') {
 			profile: fixtureDoc('profile'),
 			experiences: [fixtureDoc('experience')], // current role
 			featured: [],
-			skills: [fixtureDoc('skill_group'), fixtureDoc('skill_group')],
+			skills: [
+				fixtureDoc('skill_group'), // Svelte, TypeScript, CSS
+				{
+					name: { en: 'Back-end', 'pt-BR': 'Back-end' },
+					skills: ['Go', 'TypeScript', 'PostgreSQL']
+				}
+			],
 			testimonials: [],
 			education: [fixtureDoc('education')],
 			resumeLocales: [],
@@ -84,8 +90,8 @@ describe('JSON-LD graph', () => {
 		expect(person.alumniOf).toEqual([
 			{ '@type': 'CollegeOrUniversity', name: fixtureDoc('education').institution }
 		]);
-		// Skills from every group, each once.
-		expect(person.knowsAbout).toEqual([...new Set(fixtureDoc('skill_group').skills)]);
+		// Skills from every group, in order, each once.
+		expect(person.knowsAbout).toEqual(['Svelte', 'TypeScript', 'CSS', 'Go', 'PostgreSQL']);
 		expect(person.sameAs).toEqual([
 			fixtureDoc('profile').githubUrl,
 			fixtureDoc('profile').linkedinUrl
@@ -167,7 +173,7 @@ describe('JSON-LD graph', () => {
 		expect(article).toMatchObject({
 			'@id': `${url}#article`,
 			headline: 'Edge DNS console',
-			description: doc.pitch.en,
+			description: doc.pitch.en, // no meta description: the pitch, as the meta tag
 			inLanguage: 'en',
 			author: { '@id': `${ORIGIN}/#person`, name: 'Alex Rivera' },
 			publisher: { '@id': `${ORIGIN}/#person` },
@@ -183,10 +189,11 @@ describe('JSON-LD graph', () => {
 			codeRepository: doc.links.repo
 		});
 
-		// Every reference resolves in the page graph, except the site-wide ids home defines.
+		// Every reference resolves in the page graph but the Person, whose full node is on home and
+		// the résumé (the author reference names it).
 		const ids = new Set(nodes(ld).map((n) => n['@id']));
 		const dangling = references(ld).filter((id) => !ids.has(id));
-		expect(new Set(dangling)).toEqual(new Set([`${ORIGIN}/#website`, `${ORIGIN}/#person`]));
+		expect(new Set(dangling)).toEqual(new Set([`${ORIGIN}/#person`]));
 	});
 
 	it('case study: ongoing, confidential and unpublished work leaves out what it lacks', () => {
@@ -207,5 +214,34 @@ describe('JSON-LD graph', () => {
 		const text = scriptJson({ name: '</script><b>&' });
 		expect(text).not.toMatch(/[<>&]/);
 		expect(JSON.parse(text)).toEqual({ name: '</script><b>&' });
+	});
+	it('every page carries the WebSite node its isPartOf points at', () => {
+		const resume = resumeJsonLd(home(), page(`${ORIGIN}/resume`), []);
+		const projects = projectsJsonLd(
+			'Alex Rivera',
+			'Case studies.',
+			[],
+			page(`${ORIGIN}/projects`),
+			[]
+		);
+		const vm = toProjectPageVM(fixtureDoc('project'), 'en', media, null);
+		const study = caseStudyJsonLd(vm, 'Alex Rivera', page(`${ORIGIN}/projects/x`), []);
+		for (const ld of [resume, projects, study]) {
+			expect(node(ld, 'WebSite')).toEqual({
+				'@type': 'WebSite',
+				'@id': `${ORIGIN}/#website`,
+				url: `${ORIGIN}/`,
+				name: 'Alex Rivera'
+			});
+		}
+		// Only home states the site-name details.
+		expect(node(homeJsonLd(home(), page(`${ORIGIN}/`)), 'WebSite')).toHaveProperty('alternateName');
+	});
+
+	it('case study: the Article description is the meta description when one is set', () => {
+		const doc = { ...fixtureDoc('project'), metaDescription: { en: 'Meta.', 'pt-BR': 'Meta pt.' } };
+		const vm = toProjectPageVM(doc, 'pt-BR', media, null);
+		const ld = caseStudyJsonLd(vm, 'Alex Rivera', page(`${ORIGIN}/pt/projects/x`, 'pt-BR'), []);
+		expect(node(ld, 'Article')!.description).toBe('Meta pt.');
 	});
 });

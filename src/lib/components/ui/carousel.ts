@@ -53,6 +53,8 @@ export interface CarouselProps {
 	theme?: CarouselTheme;
 	/** Card height = the tallest card's content at the current card width, not `width / aspectRatio`. */
 	fit?: boolean;
+	/** The region's accessible name (default "Carousel"). */
+	label?: string;
 	onChange?: (index: number) => void;
 	class?: string;
 	style?: string;

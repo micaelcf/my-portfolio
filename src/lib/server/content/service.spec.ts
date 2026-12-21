@@ -7,7 +7,7 @@ import { db } from '#lib/server/db/index.ts';
 import { entry, mediaAsset } from '#lib/server/db/schema.ts';
 import type { TestDb } from '#lib/server/db/test-db.ts';
 import { generateOg } from '#lib/server/og/generate.ts';
-import { pathsFor, revalidate, revalidateAll } from '#lib/server/revalidate.ts';
+import { pathsFor, projectOrderPaths, revalidate, revalidateAll } from '#lib/server/revalidate.ts';
 import {
 	createEntry,
 	deleteEntry,
@@ -307,15 +307,34 @@ describe('content service', () => {
 	});
 
 	describe('revalidate after commit', () => {
-		it('revalidates pathsFor(change) once after a successful publish', async () => {
+		it('revalidates pathsFor(change) once after a successful publish, every case study included', async () => {
+			await publishedEntry('project', { ...fixtureDoc('project'), slug: 'other-case' });
 			const id = await draftEntry('project');
+			vi.clearAllMocks();
 			await publish(id);
 			expect(revalidate).toHaveBeenCalledTimes(1);
+			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
+			const expected = pathsFor({
+				kind: 'project',
+				slug: 'edge-dns-console',
+				previousSlug: null,
+				projectSlugs: ['edge-dns-console', 'other-case']
+			});
+			expect([...paths].sort()).toEqual([...expected].sort());
+			expect(paths).toContain('/pt/projects/other-case');
+			expect(options).toEqual({ gone: [] });
+			expect(generateOg).toHaveBeenCalledWith(id);
+		});
+
+		it('reorder of projects revalidates every published case study and the sitemap', async () => {
+			const a = await publishedEntry('project');
+			const b = await publishedEntry('project', { ...fixtureDoc('project'), slug: 'other-case' });
+			vi.clearAllMocks();
+			await reorder('project', [b, a]);
 			expect(revalidate).toHaveBeenCalledWith(
-				pathsFor({ kind: 'project', slug: 'edge-dns-console', previousSlug: null }),
+				projectOrderPaths(['other-case', 'edge-dns-console']),
 				{ gone: [] }
 			);
-			expect(generateOg).toHaveBeenCalledWith(id);
 		});
 
 		it('unpublish revalidates the old paths and expects the project page to be gone', async () => {
@@ -325,7 +344,9 @@ describe('content service', () => {
 			await unpublish(id);
 			expect(revalidate).toHaveBeenCalledTimes(1);
 			const [paths, options] = vi.mocked(revalidate).mock.calls[0];
-			expect(paths).toEqual(pathsFor({ kind: 'project', slug: 'edge-dns-console' }));
+			expect(paths).toEqual(
+				pathsFor({ kind: 'project', slug: 'edge-dns-console', unpublished: true, projectSlugs: [] })
+			);
 			expect([...(options?.gone ?? [])].sort()).toEqual(
 				[
 					...page('/projects/edge-dns-console'),
@@ -346,7 +367,8 @@ describe('content service', () => {
 			const expected = pathsFor({
 				kind: 'project',
 				slug: 'dns-console',
-				previousSlug: 'edge-dns-console'
+				previousSlug: 'edge-dns-console',
+				projectSlugs: ['dns-console']
 			});
 			expect(expected).toContain('/pt/projects/edge-dns-console');
 			expect(revalidate).toHaveBeenCalledTimes(1);
@@ -382,7 +404,12 @@ describe('content service', () => {
 
 			const result = await publish(id);
 
-			const paths = pathsFor({ kind: 'project', slug: 'edge-dns-console', previousSlug: null });
+			const paths = pathsFor({
+				kind: 'project',
+				slug: 'edge-dns-console',
+				previousSlug: null,
+				projectSlugs: ['edge-dns-console']
+			});
 			expect(result).toEqual({ ok: true, failed: paths });
 			expect((await row(id)).published).toEqual(fixtureDoc('project'));
 		});

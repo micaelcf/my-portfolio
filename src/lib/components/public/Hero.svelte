@@ -7,7 +7,7 @@
 	is compact enough that the portrait, the name and the strip's first row show without scrolling.
 -->
 <script lang="ts">
-	import type { Component } from 'svelte';
+	import { onMount, type Component } from 'svelte';
 	import type { HomeVM } from '#lib/content/view-models.ts';
 	import type { Locale } from '#lib/i18n/locale.ts';
 	import Pill from '#lib/components/ui/Pill.svelte';
@@ -37,9 +37,17 @@
 	type SpringComponent = Component<{ text: string; as?: 'span'; paused?: boolean }>;
 	let Spring = $state<SpringComponent>();
 
+	// The server HTML carries the greeting once, as plain text (crawlers, no-JS). Once mounted the
+	// name splits into letters (the dock flies them, the spring pushes them): the h1 then takes the
+	// greeting as its accessible name and the letters are hidden from assistive tech.
+	let split = $state(false);
+	onMount(() => {
+		split = true;
+	});
+
 	// RF-054: only the name springs. The effect is its own chunk, loaded after idle and only where
-	// it can run (fine pointer, no reduced motion). Until then the server-rendered letters (same
-	// structure and metrics as LetterSpring's) stay as they are, so the swap never shifts layout.
+	// it can run (fine pointer, no reduced motion). Until then the client letters (same structure
+	// and metrics as LetterSpring's) stay as they are, so the swap never shifts layout.
 	$effect(() => {
 		if (Spring || !finePointerQuery.current || reducedMotionQuery.current) return;
 		let cancelled = false;
@@ -64,23 +72,25 @@
 				<Pill tone="accent">{vm.profile.availability}</Pill>
 			{/if}
 			<div>
-				<!-- The greeting is a real text node for crawlers and screen readers; the letters are
-					 decoration. The name and its full stop never break apart (no lone "." at 375 px). -->
+				<!-- `[data-hero-name]` stays the same element across the split (the dock holds it). The
+					 full stop sits inside the last word's nowrap box, so it never wraps alone while a long
+					 name still wraps between words; it is no `.letter` (or, in the spring, the one past the
+					 aside's letters), so it never flies. -->
 				<h1
+					aria-label={split ? greeting : undefined}
 					class="text-[clamp(2.6rem,7vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-fg"
 				>
-					<span class="sr-only">{greeting}</span><span aria-hidden="true"
-						>Hi, I'm <span class="whitespace-nowrap"
-							><span class="name" data-hero-name
-								>{#if Spring}<Spring
-										as="span"
-										text={vm.profile.name}
-										paused={springPaused}
-									/>{:else}{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}<span class="word"
-											>{#each [...word] as char, c (c)}<span class="letter">{char}</span
-												>{/each}</span
-										>{/each}{/if}</span
-							>.</span
+					<span aria-hidden={split ? 'true' : undefined}
+						>Hi, I'm <span class="name" data-hero-name
+							>{#if Spring}<Spring
+									as="span"
+									text={`${vm.profile.name}.`}
+									paused={springPaused}
+								/>{:else if split}{#each nameWords as word, w (w)}{#if w > 0}{' '}{/if}<span
+										class="word"
+										>{#each [...word] as char, c (c)}<span class="letter">{char}</span
+											>{/each}{#if w === nameWords.length - 1}.{/if}</span
+									>{/each}{:else}{vm.profile.name}.{/if}</span
 						></span
 					>
 				</h1>

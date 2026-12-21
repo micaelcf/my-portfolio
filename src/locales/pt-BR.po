@@ -468,10 +468,6 @@ msgstr "Mostrar menos certificações"
 msgid "Made with ❤️ by Micael Lima"
 msgstr "Feito com ❤️ por Micael Lima"
 
-#: src/lib/components/public/ContactForm.svelte
-msgid "Leave this field empty"
-msgstr "Deixe este campo em branco"
-
 #: src/lib/components/public/ExperienceItem.svelte
 msgid "Case studies"
 msgstr "Estudos de caso"
@@ -521,3 +517,12 @@ msgstr "Todos os cargos e a formação estão no currículo. Para uma pergunta s
 #: src/routes/[[lang=lang]]/resume/+page.svelte
 msgid "Résumé · {0} · {1}"
 msgstr "Currículo · {0} · {1}"
+
+#. 0: profile.name; 1: profile.location
+#: src/routes/[[lang=lang]]/resume/+page.svelte
+msgid "Résumé of {0}, senior full-stack engineer in {1}: each role with the case studies built in it, plus education, certifications and skills."
+msgstr "Currículo de {0}, engenheiro full-stack sênior em {1}: cada cargo com seus estudos de caso, mais formação, certificações e habilidades."
+
+#: src/lib/components/public/ContactForm.svelte
+msgid "Website"
+msgstr "Site"

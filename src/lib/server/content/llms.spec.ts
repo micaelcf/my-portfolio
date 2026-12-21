@@ -82,7 +82,8 @@ describe('llmsFullTxt', () => {
 		expect(text.startsWith(`# ${profile.name}: case studies\n`)).toBe(true);
 		const parts = text.split('\n\n---\n\n');
 		expect(parts).toHaveLength(3);
-		expect(parts[1]).toContain(`# ${open.title.en}\n`);
+		expect(text.match(/^# /gm)).toHaveLength(1);
+		expect(parts[1].startsWith(`## ${open.title.en}\n`)).toBe(true);
 		expect(parts[1]).toContain(`- Canonical: ${ORIGIN}/projects/${open.slug}\n`);
 		expect(parts[2]).toContain(`- Canonical: ${ORIGIN}/projects/billing\n`);
 		expect(parts[2]).toContain('| A | 1 |');

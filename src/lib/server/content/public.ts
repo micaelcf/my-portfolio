@@ -44,7 +44,7 @@ const BODY_MEDIA = /\/media\/([0-9a-f]+)\.[a-z0-9]+/g;
 const startDesc = desc(sql`${entry.published}->'period'->>'start'`);
 
 /** Published docs of `kind`, by `position` (then period start desc for dated kinds). */
-async function publishedOf<K extends EntryKind>(
+export async function publishedOf<K extends EntryKind>(
 	kind: K,
 	where?: SQL
 ): Promise<{ id: string; doc: DocByKind[K]; publishedAt: Date | null }[]> {
