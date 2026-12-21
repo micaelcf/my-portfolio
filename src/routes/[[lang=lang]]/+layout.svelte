@@ -65,13 +65,21 @@
 			href={pageHref({ route: 'home' }, data.locale)}
 			class="mr-auto -ml-1.5 inline-flex h-10 items-center gap-2 rounded-full pl-1.5 text-fg hover:bg-surface-2 sm:pr-3"
 		>
-			<svg viewBox="0 0 32 32" class="size-7 shrink-0" aria-hidden="true">
-				<path
-					fill="var(--accent)"
-					d="M16 3c6.6 0 12.5 4.4 12.5 11.6S23.6 29 16.4 29 3.5 24.4 3.5 16.9 9.4 3 16 3Z"
-				/>
-				<circle cx="21.5" cy="9.5" r="2.6" fill="var(--bg)" />
-			</svg>
+			<!-- The mark is a goo target the size of the drawn blob (25 of its 32 units), so the blob
+			     cursor's liquid bridges into it, and it swells as the bridge forms (`--goo`, 0..1). -->
+			<span data-goo="blob" class="relative m-[3px] size-[22px] shrink-0">
+				<svg
+					viewBox="0 0 32 32"
+					class="absolute -inset-[3px] size-7 [scale:calc(1+var(--goo,0)*0.12)]"
+					aria-hidden="true"
+				>
+					<path
+						fill="var(--accent)"
+						d="M16 3c6.6 0 12.5 4.4 12.5 11.6S23.6 29 16.4 29 3.5 24.4 3.5 16.9 9.4 3 16 3Z"
+					/>
+					<circle cx="21.5" cy="9.5" r="2.6" fill="var(--bg)" />
+				</svg>
+			</span>
 			<!-- @wc-ignore -->
 			<span class="text-[1.05rem] font-semibold tracking-[-0.035em] max-sm:sr-only"
 				>micaelcf<span class="text-accent" aria-hidden="true">.</span></span
