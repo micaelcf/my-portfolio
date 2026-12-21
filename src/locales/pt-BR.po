@@ -322,6 +322,7 @@ msgstr "GitHub"
 msgid "Live site"
 msgstr "Site no ar"
 
+#: src/lib/components/public/ProjectCard.svelte
 #: src/lib/components/public/ProjectPage.svelte
 msgid "Source code"
 msgstr "Código-fonte"
@@ -526,3 +527,8 @@ msgstr "Currículo de {0}, engenheiro full-stack sênior em {1}: cada cargo com 
 #: src/lib/components/public/ContactForm.svelte
 msgid "Website"
 msgstr "Site"
+
+#. 0: vm.title
+#: src/lib/components/public/ProjectCard.svelte
+msgid "Source code of {0}"
+msgstr "Código-fonte de {0}"
