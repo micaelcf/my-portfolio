@@ -63,6 +63,22 @@
 	line-gap-override: 0%;
 }
 
+/*
+ * Geist Mono's stand-in, the same way: Courier New (Liberation Mono/Cousine on Linux) advances
+ * 0.600 em like Geist Mono (1229/2048 vs 600/1000), so the width barely scales, and its vertical
+ * metrics take Geist Mono's 1005/295/0 (divided by the size adjust). Without it the fallback
+ * (Consolas, ~0.55 em) is narrower: stack chips widen on the swap, re-wrap and push the case-study
+ * cover down (CLS).
+ */
+@font-face {
+	font-family: 'Geist Mono Fallback';
+	src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('Cousine');
+	size-adjust: 99.98%;
+	ascent-override: 100.52%;
+	descent-override: 29.51%;
+	line-gap-override: 0%;
+}
+
 /* Theme tokens. Dark is the default (app.html ships data-theme="dark"). */
 :root,
 [data-theme='dark'] {
@@ -107,7 +123,8 @@
 	--color-accent-2: var(--accent-2);
 	--color-on-accent: var(--on-accent);
 	--font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	--font-mono:
+		'Geist Mono', 'Geist Mono Fallback', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 }
 
 @layer base {

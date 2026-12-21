@@ -10,7 +10,9 @@
 	Parity: every prop, default, clamp, constant, shader, physics step and the energy-based rAF sleep
 	match upstream. `class`/`style` replace `className`/`style`. Prop changes re-run upstream's
 	`apply()` live (material, color, hideCursor) without recreating the renderer; `blend` is a
-	`style:` directive so a changing `style` prop cannot wipe it.
+	`style:` directive so a changing `style` prop cannot wipe it. Two load-time changes leave the
+	output alone: the first frame waits for `renderer.compileAsync`, and the PMREM environment is
+	baked only once a physical material is in use (`ink` never needs it).
 
 	Additive props: `cursorTarget` is the element whose `style.cursor` `hideCursor` sets to `none`
 	(default: the root's parent, as upstream; changing it while hidden restores the old element
@@ -83,11 +85,17 @@
 		root.appendChild(canvas);
 
 		const scene = new THREE.Scene();
-		const pmrem = new THREE.PMREMGenerator(renderer);
-		const room = new RoomEnvironment();
-		const environment = pmrem.fromScene(room, 0.03);
-		pmrem.dispose();
-		scene.environment = environment.texture;
+		// Image-based lighting reaches only the physical materials, so the PMREM bake (its own
+		// synchronous shader compiles and dozens of passes) waits until one is in use: `ink` (flat)
+		// never pays for it.
+		let environment: THREE.WebGLRenderTarget | undefined;
+		const bakeEnvironment = () => {
+			if (environment) return;
+			const pmrem = new THREE.PMREMGenerator(renderer);
+			environment = pmrem.fromScene(new RoomEnvironment(), 0.03);
+			pmrem.dispose();
+			scene.environment = environment.texture;
+		};
 		scene.environmentRotation.set(-0.9, 0.35, 0);
 
 		const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 6000);
@@ -193,6 +201,9 @@
 		let raf = 0;
 		let last = 0;
 		let alive = true;
+		/** No frame before the first `compileAsync` settles (see `apply`). */
+		let compiled = false;
+		let compiling = false;
 		let calm = 0;
 		// Upstream's `restoreCursor` closure, split so a changed `cursorTarget` can be detected.
 		let cursorHost: HTMLElement | null = null;
@@ -285,9 +296,20 @@
 							...acesFilmic(tint.r, tint.g, tint.b, renderer.toneMappingExposure)
 						).getStyle()
 					: tint.getStyle();
+			if (!ink) bakeEnvironment();
 			blob.material = ink ? blobFlat : blobPhysical;
 			spray.material = ink ? sprayFlat : sprayPhysical;
 			ground.material.opacity = 0.22;
+			// Compile the shader programs off the main thread (`KHR_parallel_shader_compile`) once the
+			// first run has picked the materials; a synchronous compile on the first `render` would
+			// block a frame for hundreds of ms, under whatever the visitor clicks then.
+			if (!compiling) {
+				compiling = true;
+				void renderer.compileAsync(scene, camera).then(() => {
+					compiled = true;
+					start();
+				});
+			}
 			const host = props.cursorTarget ?? root.parentElement;
 			if (cursorHost && (!s.hideCursor || cursorHost !== host)) restoreCursor();
 			if (s.hideCursor && host && !cursorHost) {
@@ -849,7 +871,7 @@
 		};
 
 		function start() {
-			if (raf || !alive) return;
+			if (raf || !alive || !compiled) return;
 			calm = 0;
 			last = performance.now();
 			raf = requestAnimationFrame(tick);
@@ -893,7 +915,7 @@
 			sprayFlat.dispose();
 			ground.geometry.dispose();
 			ground.material.dispose();
-			environment.dispose();
+			environment?.dispose();
 			renderer.dispose();
 			canvas.remove();
 		};
