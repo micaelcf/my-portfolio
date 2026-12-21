@@ -104,9 +104,11 @@
 					rel="external noopener noreferrer"
 					target="_blank"
 					data-repo-link
-					><GitBranchIcon aria-hidden="true" /><span>Source code</span><span class="sr-only"
-						>, {vm.title}</span
-					><ArrowRightUpIcon aria-hidden="true" class="opacity-60" /></a
+					aria-label={`Source code of ${vm.title}`}
+					><GitBranchIcon aria-hidden="true" /><span>Source code</span><ArrowRightUpIcon
+						aria-hidden="true"
+						class="opacity-60"
+					/></a
 				>
 			{/if}
 		</div>

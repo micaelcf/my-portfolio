@@ -527,3 +527,8 @@ msgstr "Résumé of {0}, senior full-stack engineer in {1}: each role with the c
 #: src/lib/components/public/ContactForm.svelte
 msgid "Website"
 msgstr "Website"
+
+#. 0: vm.title
+#: src/lib/components/public/ProjectCard.svelte
+msgid "Source code of {0}"
+msgstr "Source code of {0}"

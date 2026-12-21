@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
+import { page } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-svelte';
+import { loadLocale } from 'wuchale/load-utils';
 import type { ProjectCardVM } from '#lib/content/view-models.ts';
 import ProjectCard from './ProjectCard.svelte';
 // The stretched link is Tailwind classes: without the site stylesheet nothing covers the card.
@@ -43,7 +45,7 @@ describe('ProjectCard', () => {
 		// The repo link is raised above that layer.
 		expect(hitAt(repo)?.closest('a')).toBe(repo);
 		// Its accessible name says which project it belongs to.
-		expect(repo.textContent?.replace(/\s+/g, ' ').trim()).toBe('Source code, Crash Game');
+		await expect.element(page.getByRole('link', { name: 'Source code of Crash Game' })).toBe(repo);
 	});
 
 	it('a click on a stack chip opens the case study, a modifier click opens it in a new tab', async () => {
@@ -65,6 +67,19 @@ describe('ProjectCard', () => {
 		expect(opened).toEqual(['same tab']);
 		expect(open).toHaveBeenCalledExactlyOnceWith(caseStudy.href, '_blank', 'noopener');
 		open.mockRestore();
+	});
+
+	it('in pt-BR the repo link is named in Portuguese', async () => {
+		await loadLocale('pt-BR');
+		try {
+			await render(ProjectCard, { props: { vm: card(), locale: 'pt-BR' } });
+
+			await expect
+				.element(page.getByRole('link', { name: 'Código-fonte de Crash Game' }))
+				.toBeInTheDocument();
+		} finally {
+			await loadLocale('en');
+		}
 	});
 
 	it('a card without a repo, or a confidential one, shows no repo link', async () => {

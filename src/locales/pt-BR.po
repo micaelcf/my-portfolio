@@ -527,3 +527,8 @@ msgstr "Currículo de {0}, engenheiro full-stack sênior em {1}: cada cargo com 
 #: src/lib/components/public/ContactForm.svelte
 msgid "Website"
 msgstr "Site"
+
+#. 0: vm.title
+#: src/lib/components/public/ProjectCard.svelte
+msgid "Source code of {0}"
+msgstr "Código-fonte de {0}"
