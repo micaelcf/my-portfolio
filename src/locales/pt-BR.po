@@ -322,6 +322,7 @@ msgstr "GitHub"
 msgid "Live site"
 msgstr "Site no ar"
 
+#: src/lib/components/public/ProjectCard.svelte
 #: src/lib/components/public/ProjectPage.svelte
 msgid "Source code"
 msgstr "Código-fonte"
