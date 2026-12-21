@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { render } from 'vitest-browser-svelte';
 import type { ProjectCardVM } from '#lib/content/view-models.ts';
 import ProjectCard from './ProjectCard.svelte';
@@ -42,6 +42,29 @@ describe('ProjectCard', () => {
 		expect(hitAt(article)?.closest('a')).toBe(caseStudy);
 		// The repo link is raised above that layer.
 		expect(hitAt(repo)?.closest('a')).toBe(repo);
+		// Its accessible name says which project it belongs to.
+		expect(repo.textContent?.replace(/\s+/g, ' ').trim()).toBe('Source code, Crash Game');
+	});
+
+	it('a click on a stack chip opens the case study, a modifier click opens it in a new tab', async () => {
+		const { container } = await render(ProjectCard, { props: { vm: card(), locale: 'en' } });
+		const caseStudy = container.querySelector<HTMLAnchorElement>('[data-card-link]')!;
+		const chip = container.querySelector<HTMLElement>('.chip')!;
+		const opened: string[] = [];
+		caseStudy.addEventListener('click', (event) => {
+			event.preventDefault();
+			opened.push('same tab');
+		});
+		const open = vi.spyOn(window, 'open').mockReturnValue(null);
+
+		// The chip keeps its own hover, so it is above the link: the click reaches the chip.
+		expect(hitAt(chip)).toBe(chip);
+		chip.click();
+		chip.dispatchEvent(new MouseEvent('click', { bubbles: true, ctrlKey: true }));
+
+		expect(opened).toEqual(['same tab']);
+		expect(open).toHaveBeenCalledExactlyOnceWith(caseStudy.href, '_blank', 'noopener');
+		open.mockRestore();
 	});
 
 	it('a card without a repo, or a confidential one, shows no repo link', async () => {

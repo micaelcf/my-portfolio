@@ -6,7 +6,8 @@
 	one drop. On a card that is itself a goo target the chip under or near the pointer wins over the
 	card's border. With no blob cursor (touch, cursor off) the hover is its own: an accent fill sweeps
 	in from the left and the tag lifts on a spring with an accent rim and glow. Reduced motion:
-	colours only. Inside a link (a project card) it keeps the link's pointer.
+	colours only. On a project card the chips stay above the card's stretched link, keep this hover
+	and pass their clicks on to the case study (ProjectCard).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -42,10 +43,6 @@
 		transition:
 			color 0.2s,
 			border-color 0.2s;
-	}
-
-	:global(a) .chip {
-		cursor: pointer;
 	}
 
 	.chip::before {

@@ -39,6 +39,29 @@
 		if (title) title.style.viewTransitionName = 'cs-title';
 		if (cover && vm.cover) cover.style.viewTransitionName = 'cs-cover';
 	}
+
+	/**
+	 * The stack chips sit above the stretched title link (they keep their own hover, which turns
+	 * them into the cursor's liquid), so a click on them is passed on to the case-study link. A
+	 * modifier click opens it in a new tab; a click that ends a text selection does nothing.
+	 */
+	function openCaseStudy(row: HTMLElement) {
+		const onClick = (event: MouseEvent) => {
+			if (event.defaultPrevented || event.button !== 0) return;
+			if ((window.getSelection()?.toString() ?? '') !== '') return;
+			const link = row
+				.closest('[data-project-card]')
+				?.querySelector<HTMLAnchorElement>('[data-card-link]');
+			if (!link) return;
+			if (event.metaKey || event.ctrlKey || event.shiftKey) {
+				window.open(link.href, '_blank', 'noopener');
+				return;
+			}
+			link.click();
+		};
+		row.addEventListener('click', onClick);
+		return () => row.removeEventListener('click', onClick);
+	}
 </script>
 
 <article
@@ -81,10 +104,9 @@
 					rel="external noopener noreferrer"
 					target="_blank"
 					data-repo-link
-					><GitBranchIcon aria-hidden="true" /><span>Source code</span><ArrowRightUpIcon
-						aria-hidden="true"
-						class="opacity-60"
-					/></a
+					><GitBranchIcon aria-hidden="true" /><span>Source code</span><span class="sr-only"
+						>, {vm.title}</span
+					><ArrowRightUpIcon aria-hidden="true" class="opacity-60" /></a
 				>
 			{/if}
 		</div>
@@ -112,7 +134,7 @@
 				>{/if}
 		</p>
 		{#if vm.stack.length > 0}
-			<div class="flex flex-wrap gap-1.5 pt-1">
+			<div class="flex flex-wrap gap-1.5 pt-1 [&_.chip]:cursor-pointer" {@attach openCaseStudy}>
 				<!-- Index keys: a tech saved twice must not crash the page. -->
 				{#each vm.stack as tech, i (i)}
 					<Chip>{tech}</Chip>
